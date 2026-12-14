@@ -1,0 +1,18 @@
+<resources>
+    <string name="chat">المحادثة</string>
+    <string name="approvals">الموافقات</string>
+    <string name="settings">الإعدادات</string>
+    <string name="hint">ماذا أفعل لك؟</string>
+    <string name="send">إرسال</string>
+    <string name="stop">إيقاف الكل</string>
+    <string name="approve">موافقة</string>
+    <string name="reject">رفض</string>
+    <string name="save">حفظ</string>
+    <string name="api_key">مفتاح API (اتركه فارغًا للإبقاء عليه)</string>
+    <string name="model">اسم النموذج</string>
+    <string name="base_url">رابط الخدمة (https)</string>
+    <string name="working">جارٍ تنفيذ مهمتك</string>
+    <string name="no_approvals">لا توجد موافقات معلقة</string>
+    <string name="retry">إعادة المحاولة</string>
+    <string name="saved">تم الحفظ</string>
+</resources>
