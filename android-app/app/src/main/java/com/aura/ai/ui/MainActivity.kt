@@ -38,6 +38,7 @@ import com.aura.ai.data.AuraDatabase
 import com.aura.ai.data.ConversationEntity
 import com.aura.ai.data.TaskEntity
 import com.aura.ai.data.TaskStatus
+import com.aura.ai.security.AuthManager
 import com.aura.ai.security.SecureSettings
 import com.aura.ai.service.AgentService
 import kotlinx.coroutines.launch
@@ -58,6 +59,7 @@ private val AuraColors = darkColorScheme(
 class MainActivity : ComponentActivity() {
     private val dao by lazy { AuraDatabase.get(this).dao() }
     private val settings by lazy { SecureSettings(this) }
+    private val auth by lazy { AuthManager(settings) }
     private val engine by lazy { AgentEngine(dao, LlmClient(settings)) }
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -83,7 +85,15 @@ class MainActivity : ComponentActivity() {
 
     // ---------- actions ----------
 
+    /** Google ID tokens last about an hour; renew quietly before using the server. */
+    private suspend fun refreshSession() {
+        if (settings.hasKey() || !settings.signedIn) return
+        if (System.currentTimeMillis() - settings.idTokenTime < 40 * 60_000L) return
+        auth.signIn(this, silent = true)
+    }
+
     private fun send(prompt: String) = lifecycleScope.launch {
+        refreshSession()
         val conversation = current
             ?: dao.insertConversation(ConversationEntity(title = prompt.take(40))).also { current = it }
         AgentService.run(this@MainActivity, engine.createTask(prompt, conversation))
@@ -97,6 +107,7 @@ class MainActivity : ComponentActivity() {
     private fun decide(a: ApprovalEntity, approve: Boolean) = lifecycleScope.launch {
         val status = if (approve) "approved" else "rejected"
         if (dao.decide(a.id, status, System.currentTimeMillis()) == 0) dao.expire(a.id)
+        refreshSession()
         AgentService.run(this@MainActivity, a.taskId)
     }
 
@@ -162,7 +173,7 @@ class MainActivity : ComponentActivity() {
                 if (busy) TextButton(onClick = { stopAll() }) { Text(stringResource(R.string.stop)) }
                 TextButton(onClick = { current = null }) { Text("＋ " + stringResource(R.string.new_chat)) }
             }
-            if (!settings.hasKey()) {
+            if (!settings.hasKey() && !settings.signedIn) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
@@ -301,6 +312,8 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun SettingsScreen() {
+        var email by remember { mutableStateOf(settings.email) }
+        var message by remember { mutableStateOf("") }
         var key by remember { mutableStateOf("") }
         var model by remember { mutableStateOf(settings.model) }
         var url by remember { mutableStateOf(settings.baseUrl) }
@@ -311,6 +324,21 @@ class MainActivity : ComponentActivity() {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
+            if (email.isNotEmpty()) {
+                Text(stringResource(R.string.signed_as, email))
+                OutlinedButton(onClick = { settings.signOut(); email = "" }) { Text(stringResource(R.string.sign_out)) }
+            } else {
+                Button(onClick = {
+                    lifecycleScope.launch {
+                        val error = auth.signIn(this@MainActivity)
+                        if (error == null) { email = settings.email; message = "" } else message = error
+                    }
+                }) { Text(stringResource(R.string.sign_in)) }
+            }
+            if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
+
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.advanced), style = MaterialTheme.typography.titleMedium)
             Text(stringResource(if (hasKey) R.string.key_saved else R.string.key_not_set))
             OutlinedButton(onClick = {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
@@ -340,6 +368,9 @@ class MainActivity : ComponentActivity() {
                 saved = true
             }) { Text(stringResource(R.string.save)) }
             if (saved) Text(stringResource(R.string.saved))
+            if (hasKey) TextButton(onClick = { settings.clearApiKey(); hasKey = false }) {
+                Text(stringResource(R.string.use_account))
+            }
         }
     }
 }

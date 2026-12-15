@@ -12,20 +12,32 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Any OpenAI-compatible /chat/completions endpoint, with retries for busy servers. */
+/**
+ * Normal mode: sends the Google ID token to the Zerkso server (which holds the AI key).
+ * Advanced mode: if the user saved a personal API key, talks to the AI endpoint directly.
+ */
 class LlmClient(private val settings: SecureSettings) {
     private class Retryable(message: String) : IOException(message)
 
     suspend fun complete(messages: JSONArray, tools: JSONArray): JSONObject {
-        val key = settings.apiKey()
-        if (key.isEmpty() || settings.model.isEmpty()) throw IOException("Add your API key in Settings / أضف مفتاح API من الإعدادات")
-        if (!settings.baseUrl.startsWith("https://")) throw IOException("Base URL must use https")
+        val direct = settings.hasKey()
+        val url: String
+        val bearer: String
+        if (direct) {
+            if (!settings.baseUrl.startsWith("https://")) throw IOException("Base URL must use https")
+            url = "${settings.baseUrl}/chat/completions"
+            bearer = settings.apiKey()
+        } else {
+            bearer = settings.idToken()
+            if (bearer.isEmpty()) throw IOException("Sign in from Settings / سجّل الدخول من الإعدادات")
+            url = SecureSettings.SERVER_URL
+        }
 
         var last: IOException? = null
         for (attempt in 0 until 4) {
             if (attempt > 0) delay(attempt * 3000L) // 3s, 6s, 9s
             try {
-                return withContext(Dispatchers.IO) { request(key, messages, tools) }
+                return withContext(Dispatchers.IO) { request(url, bearer, direct, messages, tools) }
             } catch (e: Retryable) {
                 last = e
             } catch (e: SocketTimeoutException) {
@@ -37,35 +49,38 @@ class LlmClient(private val settings: SecureSettings) {
         throw last ?: IOException("LLM error")
     }
 
-    /** Short reason sent by the API (e.g. invalid key or model), never the request itself. */
+    /** Short reason sent by the API, never the request itself. */
     private fun errorDetail(connection: HttpURLConnection): String = try {
-        val text = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
-        val trimmed = text.trim()
+        val trimmed = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty().trim()
         val obj = if (trimmed.startsWith("[")) JSONArray(trimmed).getJSONObject(0) else JSONObject(trimmed)
-        obj.getJSONObject("error").getString("message").take(160)
+        val error = obj.get("error")
+        (if (error is JSONObject) error.getString("message") else error.toString()).take(160)
     } catch (e: Exception) {
         ""
     }
 
-    private fun request(key: String, messages: JSONArray, tools: JSONArray): JSONObject {
-        val connection = URL("${settings.baseUrl}/chat/completions").openConnection() as HttpURLConnection
+    private fun request(url: String, bearer: String, direct: Boolean, messages: JSONArray, tools: JSONArray): JSONObject {
+        val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 20_000
             connection.readTimeout = 60_000
             connection.doOutput = true
-            connection.setRequestProperty("Authorization", "Bearer $key")
+            connection.setRequestProperty("Authorization", "Bearer $bearer")
             connection.setRequestProperty("Content-Type", "application/json")
             val body = JSONObject().put("model", settings.model).put("messages", messages).put("tools", tools)
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
-            // Never surface the server's error body: it may echo sensitive data.
             when (val code = connection.responseCode) {
                 200 -> {}
-                429 -> throw Retryable("Rate limit reached, wait a minute / تجاوزت حد الطلبات، استنى دقيقة")
+                429 ->
+                    if (direct) throw Retryable("Rate limit reached, wait a minute / تجاوزت حد الطلبات، استنى دقيقة")
+                    else throw IOException("Daily limit reached / وصلت للحد اليومي")
                 500, 502, 503, 504 -> throw Retryable("The AI service is busy ($code), try again / الخدمة مشغولة، جرّب تاني")
-                401, 403 -> throw IOException("API key rejected, check Settings / المفتاح مرفوض، راجع الإعدادات")
-                404 -> throw IOException("Model or URL not found, check Settings / النموذج أو الرابط غير صحيح")
+                401, 403 ->
+                    if (direct) throw IOException("API key rejected, check Settings / المفتاح مرفوض، راجع الإعدادات")
+                    else throw IOException("Session expired, sign in again from Settings / انتهت الجلسة، سجّل الدخول تاني")
+                404 -> throw IOException("Model or URL not found / النموذج أو الرابط غير صحيح")
                 else -> throw IOException("LLM error: HTTP $code ${errorDetail(connection)}".trim())
             }
             val text = connection.inputStream.bufferedReader().use { it.readText() }

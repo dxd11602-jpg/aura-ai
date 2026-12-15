@@ -23,9 +23,14 @@
     <string name="thinking">بفكر…</string>
     <string name="waiting">بانتظار موافقتك في تبويب الموافقات</string>
     <string name="cancelled">تم الإلغاء</string>
-    <string name="key_missing">أضف مفتاح API من الإعدادات عشان أبدأ</string>
+    <string name="key_missing">سجّل الدخول بحساب جوجل من الإعدادات عشان تبدأ</string>
     <string name="get_key">احصل على مفتاح مجاني</string>
     <string name="key_saved">المفتاح محفوظ ✓</string>
     <string name="key_not_set">لم يتم حفظ مفتاح بعد</string>
     <string name="delete">حذف</string>
+    <string name="sign_in">تسجيل الدخول بحساب جوجل</string>
+    <string name="sign_out">تسجيل الخروج</string>
+    <string name="signed_as">مسجّل بـ %1$s</string>
+    <string name="advanced">متقدم: استخدم مفتاح API الخاص بك</string>
+    <string name="use_account">استخدم حسابي (احذف مفتاحي)</string>
 </resources>

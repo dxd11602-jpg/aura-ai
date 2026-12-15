@@ -1,6 +1,7 @@
 // Zerkso AI proxy: the Gemini key lives only here, as an environment variable.
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "743336532115-c56it1bkak636rgnkhggh1c03n83oktt.apps.googleusercontent.com"; // public identifier, not a secret
 const DAILY_LIMIT = Number(process.env.DAILY_LIMIT || 50);
 const MAX_BODY = 200000;
 
@@ -11,7 +12,7 @@ async function verifyGoogleToken(idToken) {
   const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken));
   if (!r.ok) return null;
   const t = await r.json();
-  if (!process.env.GOOGLE_CLIENT_ID || t.aud !== process.env.GOOGLE_CLIENT_ID) return null;
+  if (t.aud !== GOOGLE_CLIENT_ID) return null;
   if (String(t.email_verified) !== "true") return null;
   return t.sub;
 }

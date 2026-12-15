@@ -23,9 +23,14 @@ Example: save a note: doctor on Thursday</string>
     <string name="thinking">Thinking…</string>
     <string name="waiting">Waiting for your approval in the Approvals tab</string>
     <string name="cancelled">Cancelled</string>
-    <string name="key_missing">Add your API key in Settings to start</string>
+    <string name="key_missing">Sign in with Google from Settings to start</string>
     <string name="get_key">Get a free key</string>
     <string name="key_saved">Key saved ✓</string>
     <string name="key_not_set">No key saved yet</string>
     <string name="delete">Delete</string>
+    <string name="sign_in">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="signed_as">Signed in as %1$s</string>
+    <string name="advanced">Advanced: use your own API key</string>
+    <string name="use_account">Use my account (remove my key)</string>
 </resources>
