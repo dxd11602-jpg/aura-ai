@@ -1,5 +1,6 @@
 <resources>
     <string name="chat">المحادثة</string>
+    <string name="history">السجل</string>
     <string name="approvals">الموافقات</string>
     <string name="settings">الإعدادات</string>
     <string name="hint">ماذا أفعل لك؟</string>
@@ -15,4 +16,16 @@
     <string name="no_approvals">لا توجد موافقات معلقة</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="saved">تم الحفظ</string>
+    <string name="new_chat">محادثة جديدة</string>
+    <string name="no_history">لا توجد محادثات سابقة</string>
+    <string name="empty_chat">اكتب أي طلب وابدأ 👋
+مثال: احفظ ملاحظة: ميعاد الدكتور الخميس</string>
+    <string name="thinking">بفكر…</string>
+    <string name="waiting">بانتظار موافقتك في تبويب الموافقات</string>
+    <string name="cancelled">تم الإلغاء</string>
+    <string name="key_missing">أضف مفتاح API من الإعدادات عشان أبدأ</string>
+    <string name="get_key">احصل على مفتاح مجاني</string>
+    <string name="key_saved">المفتاح محفوظ ✓</string>
+    <string name="key_not_set">لم يتم حفظ مفتاح بعد</string>
+    <string name="delete">حذف</string>
 </resources>

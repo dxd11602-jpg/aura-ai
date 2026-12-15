@@ -15,11 +15,11 @@ class SecureSettings(context: Context) {
     private val prefs = context.getSharedPreferences("aura_settings", Context.MODE_PRIVATE)
 
     var baseUrl: String
-        get() = prefs.getString("base_url", "https://api.openai.com/v1")!!
+        get() = prefs.getString("base_url", DEFAULT_URL)!!
         set(v) = prefs.edit().putString("base_url", v.trim().trimEnd('/')).apply()
 
     var model: String
-        get() = prefs.getString("model", "")!!
+        get() = prefs.getString("model", "")!!.ifEmpty { DEFAULT_MODEL }
         set(v) = prefs.edit().putString("model", v.trim()).apply()
 
     fun saveApiKey(value: String) {
@@ -27,6 +27,8 @@ class SecureSettings(context: Context) {
         val data = cipher.iv + cipher.doFinal(value.trim().toByteArray())
         prefs.edit().putString("api_key", Base64.encodeToString(data, Base64.NO_WRAP)).apply()
     }
+
+    fun hasKey(): Boolean = apiKey().isNotEmpty()
 
     fun apiKey(): String = runCatching {
         val data = Base64.decode(prefs.getString("api_key", "")!!, Base64.NO_WRAP)
@@ -49,6 +51,8 @@ class SecureSettings(context: Context) {
     }
 
     private companion object {
+        const val DEFAULT_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+        const val DEFAULT_MODEL = "gemini-3.5-flash"
         const val ALIAS = "aura_api_key"
         const val TRANSFORM = "AES/GCM/NoPadding"
     }

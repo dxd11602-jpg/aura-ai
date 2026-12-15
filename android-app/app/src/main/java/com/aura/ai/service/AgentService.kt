@@ -45,10 +45,10 @@ class AgentService : Service() {
     private fun showNotification() {
         val manager = getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "AURA AI", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, "Zerkso AI", NotificationManager.IMPORTANCE_LOW)
         )
         val notification = NotificationCompat.Builder(this, CHANNEL)
-            .setContentTitle("AURA AI")
+            .setContentTitle("Zerkso AI")
             .setContentText(getString(R.string.working))
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setOngoing(true)

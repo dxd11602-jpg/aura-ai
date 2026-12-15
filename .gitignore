@@ -1,5 +1,4 @@
 .env
-*.keystore
 *.jks
 local.properties
 .gradle/

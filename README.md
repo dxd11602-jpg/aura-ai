@@ -1,9 +1,12 @@
-# AURA AI v0.1
+# Zerkso AI v0.2
 
 Security-first personal AI agent for Android (experimental prototype).
 
-## What works in v0.1
-- Arabic / English Compose UI: chat, approvals, settings.
+## What works in v0.2
+- Arabic / English dark chat UI with bubbles, conversation history and memory inside each chat.
+- Defaults preset for Gemini (URL + model); only the API key is entered once.
+- Automatic retries when the AI service is busy (503/429/timeouts).
+- Fixed signing key, so new builds install over old ones.
 - Kotlin agent loop with tool calling against any OpenAI-compatible endpoint (runs on the phone, no server).
 - Tools: time, save/list notes, delete note (requires approval).
 - Persisted, single-use, expiring approvals; audit table; "Stop all" button.

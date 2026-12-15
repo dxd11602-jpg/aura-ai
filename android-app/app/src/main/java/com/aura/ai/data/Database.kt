@@ -20,6 +20,14 @@ data class TaskEntity(
     val messages: String,
     val status: String = TaskStatus.QUEUED,
     val result: String = "",
+    val conversationId: Long = 0,
+)
+
+@Entity(tableName = "conversations")
+data class ConversationEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val createdAt: Long = System.currentTimeMillis(),
 )
 
 @Entity(tableName = "approvals", indices = [Index(value = ["taskId", "callId"], unique = true)])
@@ -47,6 +55,17 @@ data class AuditEntity(
 
 @Dao
 interface AuraDao {
+    @Insert suspend fun insertConversation(c: ConversationEntity): Long
+    @Query("SELECT * FROM conversations ORDER BY id DESC") fun conversations(): Flow<List<ConversationEntity>>
+    @Query("SELECT * FROM tasks WHERE conversationId = :id ORDER BY id DESC") fun tasksOf(id: Long): Flow<List<TaskEntity>>
+    @Query("SELECT * FROM tasks WHERE conversationId = :id AND status = 'DONE' ORDER BY id DESC LIMIT :limit")
+    suspend fun recentDone(id: Long, limit: Int): List<TaskEntity>
+    @Query("DELETE FROM tasks WHERE id = :id") suspend fun deleteTask(id: Long)
+    @Query("DELETE FROM approvals WHERE taskId IN (SELECT id FROM tasks WHERE conversationId = :id)")
+    suspend fun deleteApprovalsOf(id: Long)
+    @Query("DELETE FROM tasks WHERE conversationId = :id") suspend fun deleteTasksOf(id: Long)
+    @Query("DELETE FROM conversations WHERE id = :id") suspend fun deleteConversation(id: Long)
+
     @Insert suspend fun insertTask(task: TaskEntity): Long
     @Query("SELECT * FROM tasks WHERE id = :id") suspend fun task(id: Long): TaskEntity?
     @Query("SELECT * FROM tasks ORDER BY id DESC LIMIT 50") fun tasks(): Flow<List<TaskEntity>>
@@ -84,8 +103,8 @@ interface AuraDao {
 }
 
 @Database(
-    entities = [TaskEntity::class, ApprovalEntity::class, NoteEntity::class, AuditEntity::class],
-    version = 1,
+    entities = [TaskEntity::class, ApprovalEntity::class, NoteEntity::class, AuditEntity::class, ConversationEntity::class],
+    version = 2,
     exportSchema = false,
 )
 abstract class AuraDatabase : RoomDatabase() {
@@ -95,6 +114,7 @@ abstract class AuraDatabase : RoomDatabase() {
         @Volatile private var instance: AuraDatabase? = null
         fun get(context: Context): AuraDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AuraDatabase::class.java, "aura.db")
+                .fallbackToDestructiveMigration()
                 .build().also { instance = it }
         }
     }
