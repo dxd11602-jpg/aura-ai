@@ -1,6 +1,6 @@
 // Zerkso AI proxy: the Gemini key lives only here, as an environment variable.
 const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
-const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "743336532115-c56it1bkak636rgnkhggh1c03n83oktt.apps.googleusercontent.com"; // public identifier, not a secret
 const REASONING_EFFORT = process.env.REASONING_EFFORT || "low"; // faster replies; set to "medium" for deeper thinking
 const DAILY_LIMIT = Number(process.env.DAILY_LIMIT || 50);
@@ -40,13 +40,22 @@ module.exports = async (req, res) => {
   if (!underLimit(user)) return res.status(429).json({ error: "daily limit reached" });
 
   // The model is chosen by the server, never by the client.
-  const payload = { model: MODEL, messages: body.messages, reasoning_effort: REASONING_EFFORT };
+  const payload = { model: MODEL, messages: body.messages };
   if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools;
+  if (REASONING_EFFORT !== "off") payload.reasoning_effort = REASONING_EFFORT;
 
-  const upstream = await fetch(GEMINI_URL, {
-    method: "POST",
-    headers: { Authorization: "Bearer " + process.env.GEMINI_API_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
+  const call = (p) =>
+    fetch(GEMINI_URL, {
+      method: "POST",
+      headers: { Authorization: "Bearer " + process.env.GEMINI_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify(p),
+    });
+
+  let upstream = await call(payload);
+  // Some models reject reasoning_effort: retry once without it.
+  if (upstream.status === 400 && payload.reasoning_effort) {
+    delete payload.reasoning_effort;
+    upstream = await call(payload);
+  }
   res.status(upstream.status).setHeader("Content-Type", "application/json").send(await upstream.text());
 };
