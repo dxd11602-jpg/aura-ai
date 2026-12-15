@@ -28,11 +28,13 @@ function underLimit(user) {
 }
 
 module.exports = async (req, res) => {
+  const t0 = Date.now();
   if (req.method !== "POST") return res.status(405).json({ error: "method not allowed" });
 
   const auth = req.headers.authorization || "";
   const user = auth.startsWith("Bearer ") ? await verifyGoogleToken(auth.slice(7)) : null;
   if (!user) return res.status(401).json({ error: "sign in required" });
+  const verifyMs = Date.now() - t0;
 
   const body = req.body;
   if (!body || !Array.isArray(body.messages)) return res.status(400).json({ error: "bad request" });
@@ -44,18 +46,32 @@ module.exports = async (req, res) => {
   if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools;
   if (REASONING_EFFORT !== "off") payload.reasoning_effort = REASONING_EFFORT;
 
+  // Give up after 25s so the app gets a fast, clear error instead of hanging.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 25000);
+  const tUp = Date.now();
   const call = (p) =>
     fetch(GEMINI_URL, {
       method: "POST",
       headers: { Authorization: "Bearer " + process.env.GEMINI_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify(p),
+      signal: controller.signal,
     });
 
-  let upstream = await call(payload);
-  // Some models reject reasoning_effort: retry once without it.
-  if (upstream.status === 400 && payload.reasoning_effort) {
-    delete payload.reasoning_effort;
-    upstream = await call(payload);
+  try {
+    let upstream = await call(payload);
+    // Some models reject reasoning_effort: retry once without it.
+    if (upstream.status === 400 && payload.reasoning_effort) {
+      delete payload.reasoning_effort;
+      upstream = await call(payload);
+    }
+    const text = await upstream.text();
+    res.setHeader("x-zerkso-timing", `verify=${verifyMs};upstream=${Date.now() - tUp}`);
+    res.status(upstream.status).setHeader("Content-Type", "application/json").send(text);
+  } catch (e) {
+    res.setHeader("x-zerkso-timing", `verify=${verifyMs};upstream=${Date.now() - tUp}`);
+    res.status(504).json({ error: { message: "AI timed out" } });
+  } finally {
+    clearTimeout(timer);
   }
-  res.status(upstream.status).setHeader("Content-Type", "application/json").send(await upstream.text());
 };

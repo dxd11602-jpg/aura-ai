@@ -47,6 +47,8 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient) {
         if (task.status != TaskStatus.QUEUED && task.status != TaskStatus.WAITING) return
         val messages = JSONArray(task.messages)
         dao.setStatus(taskId, TaskStatus.RUNNING)
+        val started = System.currentTimeMillis()
+        llm.resetStats()
         try {
             loop(taskId, messages)
         } catch (e: CancellationException) {
@@ -55,6 +57,7 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient) {
             val reason = if (e is java.io.IOException) e.message.orEmpty() else "Internal error"
             dao.updateTask(taskId, messages.toString(), TaskStatus.FAILED, reason)
         }
+        dao.setInfo(taskId, llm.summary(System.currentTimeMillis() - started))
     }
 
     private suspend fun loop(taskId: Long, messages: JSONArray) {

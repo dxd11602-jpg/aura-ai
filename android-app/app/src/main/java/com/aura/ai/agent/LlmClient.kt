@@ -19,6 +19,21 @@ import org.json.JSONObject
 class LlmClient(private val settings: SecureSettings) {
     private class Retryable(message: String) : IOException(message)
 
+    private var calls = 0
+    private var netMs = 0L
+    private var verifyMs = 0L
+    private var aiMs = 0L
+
+    fun resetStats() { calls = 0; netMs = 0; verifyMs = 0; aiMs = 0 }
+
+    /** Human-readable timing, shown under the reply to find out where time goes. */
+    fun summary(totalMs: Long): String {
+        fun s(ms: Long) = "%.1f".format(ms / 1000.0)
+        var text = "⏱ ${s(totalMs)}s · $calls call(s) · network ${s(netMs)}s"
+        if (aiMs > 0 || verifyMs > 0) text += " · server: sign-in ${s(verifyMs)}s, AI ${s(aiMs)}s"
+        return text
+    }
+
     suspend fun complete(messages: JSONArray, tools: JSONArray): JSONObject {
         val direct = settings.hasKey()
         val url: String
@@ -70,13 +85,25 @@ class LlmClient(private val settings: SecureSettings) {
             connection.setRequestProperty("Authorization", "Bearer $bearer")
             connection.setRequestProperty("Content-Type", "application/json")
             val body = JSONObject().put("model", settings.model).put("messages", messages).put("tools", tools)
+            val started = System.currentTimeMillis()
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
-            when (val code = connection.responseCode) {
+            val code = connection.responseCode
+            calls++
+            netMs += System.currentTimeMillis() - started
+            connection.getHeaderField("x-zerkso-timing")?.split(";")?.forEach { part ->
+                val pieces = part.split("=")
+                val ms = pieces.getOrNull(1)?.toLongOrNull() ?: 0L
+                if (pieces[0] == "verify") verifyMs += ms else if (pieces[0] == "upstream") aiMs += ms
+            }
+            when (code) {
                 200 -> {}
                 429 ->
                     if (direct) throw Retryable("Rate limit reached, wait a minute / تجاوزت حد الطلبات، استنى دقيقة")
                     else throw IOException("Daily limit reached / وصلت للحد اليومي")
-                500, 502, 503, 504 -> throw Retryable("The AI service is busy ($code), try again / الخدمة مشغولة، جرّب تاني")
+                504 ->
+                    if (direct) throw Retryable("The AI service is busy (504) / الخدمة مشغولة")
+                    else throw IOException("The AI took too long, try again / الذكاء الاصطناعي تأخر، جرّب تاني")
+                500, 502, 503 -> throw Retryable("The AI service is busy ($code), try again / الخدمة مشغولة، جرّب تاني")
                 401, 403 ->
                     if (direct) throw IOException("API key rejected, check Settings / المفتاح مرفوض، راجع الإعدادات")
                     else throw IOException("Session expired, sign in again from Settings / انتهت الجلسة، سجّل الدخول تاني")

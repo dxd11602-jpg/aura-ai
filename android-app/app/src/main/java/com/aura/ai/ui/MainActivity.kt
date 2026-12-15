@@ -242,6 +242,13 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            if (task.info.isNotBlank() && (task.status == TaskStatus.DONE || task.status == TaskStatus.FAILED)) {
+                Text(
+                    task.info,
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                )
+            }
         }
     }
 

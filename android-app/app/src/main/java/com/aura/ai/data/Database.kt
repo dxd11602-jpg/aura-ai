@@ -21,6 +21,7 @@ data class TaskEntity(
     val status: String = TaskStatus.QUEUED,
     val result: String = "",
     val conversationId: Long = 0,
+    val info: String = "",
 )
 
 @Entity(tableName = "conversations")
@@ -66,6 +67,7 @@ interface AuraDao {
     @Query("DELETE FROM tasks WHERE conversationId = :id") suspend fun deleteTasksOf(id: Long)
     @Query("DELETE FROM conversations WHERE id = :id") suspend fun deleteConversation(id: Long)
 
+    @Query("UPDATE tasks SET info = :info WHERE id = :id") suspend fun setInfo(id: Long, info: String)
     @Insert suspend fun insertTask(task: TaskEntity): Long
     @Query("SELECT * FROM tasks WHERE id = :id") suspend fun task(id: Long): TaskEntity?
     @Query("SELECT * FROM tasks ORDER BY id DESC LIMIT 50") fun tasks(): Flow<List<TaskEntity>>
@@ -104,7 +106,7 @@ interface AuraDao {
 
 @Database(
     entities = [TaskEntity::class, ApprovalEntity::class, NoteEntity::class, AuditEntity::class, ConversationEntity::class],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AuraDatabase : RoomDatabase() {
