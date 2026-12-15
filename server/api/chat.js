@@ -1,0 +1,50 @@
+// Zerkso AI proxy: the Gemini key lives only here, as an environment variable.
+const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash";
+const DAILY_LIMIT = Number(process.env.DAILY_LIMIT || 50);
+const MAX_BODY = 200000;
+
+// Basic per-user daily counter (per server instance; replace with a database before real scale).
+const usage = new Map();
+
+async function verifyGoogleToken(idToken) {
+  const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken));
+  if (!r.ok) return null;
+  const t = await r.json();
+  if (!process.env.GOOGLE_CLIENT_ID || t.aud !== process.env.GOOGLE_CLIENT_ID) return null;
+  if (String(t.email_verified) !== "true") return null;
+  return t.sub;
+}
+
+function underLimit(user) {
+  const day = new Date().toISOString().slice(0, 10);
+  const entry = usage.get(user);
+  const count = entry && entry.day === day ? entry.count : 0;
+  if (count >= DAILY_LIMIT) return false;
+  usage.set(user, { day, count: count + 1 });
+  return true;
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== "POST") return res.status(405).json({ error: "method not allowed" });
+
+  const auth = req.headers.authorization || "";
+  const user = auth.startsWith("Bearer ") ? await verifyGoogleToken(auth.slice(7)) : null;
+  if (!user) return res.status(401).json({ error: "sign in required" });
+
+  const body = req.body;
+  if (!body || !Array.isArray(body.messages)) return res.status(400).json({ error: "bad request" });
+  if (JSON.stringify(body).length > MAX_BODY) return res.status(413).json({ error: "too large" });
+  if (!underLimit(user)) return res.status(429).json({ error: "daily limit reached" });
+
+  // The model is chosen by the server, never by the client.
+  const payload = { model: MODEL, messages: body.messages };
+  if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools;
+
+  const upstream = await fetch(GEMINI_URL, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + process.env.GEMINI_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  res.status(upstream.status).setHeader("Content-Type", "application/json").send(await upstream.text());
+};

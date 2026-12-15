@@ -37,6 +37,16 @@ class LlmClient(private val settings: SecureSettings) {
         throw last ?: IOException("LLM error")
     }
 
+    /** Short reason sent by the API (e.g. invalid key or model), never the request itself. */
+    private fun errorDetail(connection: HttpURLConnection): String = try {
+        val text = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+        val trimmed = text.trim()
+        val obj = if (trimmed.startsWith("[")) JSONArray(trimmed).getJSONObject(0) else JSONObject(trimmed)
+        obj.getJSONObject("error").getString("message").take(160)
+    } catch (e: Exception) {
+        ""
+    }
+
     private fun request(key: String, messages: JSONArray, tools: JSONArray): JSONObject {
         val connection = URL("${settings.baseUrl}/chat/completions").openConnection() as HttpURLConnection
         try {
@@ -56,7 +66,7 @@ class LlmClient(private val settings: SecureSettings) {
                 500, 502, 503, 504 -> throw Retryable("The AI service is busy ($code), try again / الخدمة مشغولة، جرّب تاني")
                 401, 403 -> throw IOException("API key rejected, check Settings / المفتاح مرفوض، راجع الإعدادات")
                 404 -> throw IOException("Model or URL not found, check Settings / النموذج أو الرابط غير صحيح")
-                else -> throw IOException("LLM error: HTTP $code")
+                else -> throw IOException("LLM error: HTTP $code ${errorDetail(connection)}".trim())
             }
             val text = connection.inputStream.bufferedReader().use { it.readText() }
             return JSONObject(text).getJSONArray("choices").getJSONObject(0).getJSONObject("message")
