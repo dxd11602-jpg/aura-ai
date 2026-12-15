@@ -1,1 +1,4 @@
-{ "functions": { "api/*.js": { "maxDuration": 60 } } }
+{
+  "regions": ["fra1"],
+  "functions": { "api/*.js": { "maxDuration": 60 } }
+}
