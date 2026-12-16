@@ -33,4 +33,17 @@ Example: save a note: doctor on Thursday</string>
     <string name="signed_as">Signed in as %1$s</string>
     <string name="advanced">Advanced: use your own API key</string>
     <string name="use_account">Use my account (remove my key)</string>
+    <string name="phone_access">Phone access</string>
+    <string name="allow_contacts">Allow contacts</string>
+    <string name="allow_notifications">Allow reading notifications</string>
+    <string name="enable_termux">Allow Termux commands</string>
+    <string name="termux_help">One-time setup in Termux (paste, then run):\nmkdir -p ~/.termux &amp;&amp; echo \'allow-external-apps=true\' &gt;&gt; ~/.termux/termux.properties &amp;&amp; termux-reload-settings</string>
+    <string name="granted">enabled</string>
+    <string name="not_granted">off</string>
+    <string name="attach_camera">Camera</string>
+    <string name="attach_photos">Photos</string>
+    <string name="attach_files">Files</string>
+    <string name="sugg1">Set an alarm for 7 AM</string>
+    <string name="sugg2">Draft an email to my boss</string>
+    <string name="sugg3">What can you do on my phone?</string>
 </resources>

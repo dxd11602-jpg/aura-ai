@@ -4,7 +4,7 @@ const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "743336532115-c56it1bkak636rgnkhggh1c03n83oktt.apps.googleusercontent.com"; // public identifier, not a secret
 const REASONING_EFFORT = process.env.REASONING_EFFORT || "low"; // faster replies; set to "medium" for deeper thinking
 const DAILY_LIMIT = Number(process.env.DAILY_LIMIT || 50);
-const MAX_BODY = 200000;
+const MAX_BODY = 3000000;
 
 // Basic per-user daily counter (per server instance; replace with a database before real scale).
 const usage = new Map();

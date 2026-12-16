@@ -1,5 +1,6 @@
 package com.aura.ai.agent
 
+import android.content.Context
 import com.aura.ai.data.AuraDao
 import com.aura.ai.data.NoteEntity
 import java.time.ZonedDateTime
@@ -26,7 +27,7 @@ class Tool(
 }
 
 /** Only tools listed here can ever run. Add new capabilities here. */
-fun toolRegistry(dao: AuraDao): Map<String, Tool> = listOf(
+fun toolRegistry(dao: AuraDao, context: Context): Map<String, Tool> = (listOf(
     Tool("get_time", "Current date and time", emptyMap()) { ZonedDateTime.now().toString() },
     Tool("save_note", "Save a note or draft locally", mapOf("text" to "string")) {
         "saved note ${dao.insertNote(NoteEntity(text = it.getString("text")))}"
@@ -37,4 +38,4 @@ fun toolRegistry(dao: AuraDao): Map<String, Tool> = listOf(
     Tool("delete_note", "Delete a note by id", mapOf("id" to "integer"), sensitive = true) {
         if (dao.deleteNote(it.getLong("id")) == 1) "deleted" else "not found"
     },
-).associateBy { it.name }
+) + phoneTools(context)).associateBy { it.name }

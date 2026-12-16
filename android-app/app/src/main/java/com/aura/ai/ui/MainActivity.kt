@@ -60,9 +60,27 @@ class MainActivity : ComponentActivity() {
     private val dao by lazy { AuraDatabase.get(this).dao() }
     private val settings by lazy { SecureSettings(this) }
     private val auth by lazy { AuthManager(settings) }
-    private val engine by lazy { AgentEngine(dao, LlmClient(settings)) }
+    private val engine by lazy { AgentEngine(dao, LlmClient(settings), applicationContext) }
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    private val contactsPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
+    private val termuxPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
+    private var tick by mutableIntStateOf(0)
+
+    override fun onResume() {
+        super.onResume()
+        tick++
+    }
+
+    private fun granted(permission: String) =
+        androidx.core.content.ContextCompat.checkSelfPermission(this, permission) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+
+    private fun listenerEnabled() =
+        androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(this).contains(packageName)
 
     private var current by mutableStateOf<Long?>(null) // open conversation, null = new chat
     private var screen by mutableIntStateOf(0)          // 0 chat, 1 history, 2 approvals, 3 settings
@@ -92,11 +110,55 @@ class MainActivity : ComponentActivity() {
         auth.signIn(this, silent = true)
     }
 
-    private fun send(prompt: String) = lifecycleScope.launch {
+    private val pendingImages = mutableStateListOf<String>()
+    private var pendingText by mutableStateOf("")
+    private var pendingName by mutableStateOf("")
+
+    private fun toDataUrl(bitmap: android.graphics.Bitmap): String {
+        val max = 800f
+        val k = minOf(1f, max / maxOf(bitmap.width, bitmap.height))
+        val small = if (k < 1f) android.graphics.Bitmap.createScaledBitmap(
+            bitmap, (bitmap.width * k).toInt(), (bitmap.height * k).toInt(), true) else bitmap
+        val out = java.io.ByteArrayOutputStream()
+        small.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, out)
+        return "data:image/jpeg;base64," + android.util.Base64.encodeToString(out.toByteArray(), android.util.Base64.NO_WRAP)
+    }
+
+    private fun addUri(uri: Uri) {
+        try {
+            val type = contentResolver.getType(uri).orEmpty()
+            if (type.startsWith("image/")) {
+                val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, bounds) }
+                val opts = android.graphics.BitmapFactory.Options().apply {
+                    inSampleSize = maxOf(1, maxOf(bounds.outWidth, bounds.outHeight) / 1600)
+                }
+                val bmp = contentResolver.openInputStream(uri)?.use { android.graphics.BitmapFactory.decodeStream(it, null, opts) }
+                if (bmp != null && pendingImages.size < 4) pendingImages.add(toDataUrl(bmp))
+            } else {
+                val text = contentResolver.openInputStream(uri)?.use { it.readBytes().let { b -> String(b, 0, minOf(b.size, 30_000)) } }.orEmpty()
+                pendingName = uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+                pendingText = text
+            }
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, "Could not read the file", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private val pickPhoto =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { it?.let(::addUri) }
+    private val pickFile =
+        registerForActivityResult(ActivityResultContracts.GetContent()) { it?.let(::addUri) }
+    private val takePhoto =
+        registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp ->
+            if (bmp != null && pendingImages.size < 4) pendingImages.add(toDataUrl(bmp))
+        }
+
+    private fun send(prompt: String, images: List<String> = emptyList()) = lifecycleScope.launch {
         refreshSession()
         val conversation = current
             ?: dao.insertConversation(ConversationEntity(title = prompt.take(40))).also { current = it }
-        AgentService.run(this@MainActivity, engine.createTask(prompt, conversation))
+        AgentService.run(this@MainActivity, engine.createTask(prompt, conversation, images))
     }
 
     private fun retry(task: TaskEntity) = lifecycleScope.launch {
@@ -183,10 +245,21 @@ class MainActivity : ComponentActivity() {
             }
             if (tasks.isEmpty()) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.empty_chat),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("✦", fontSize = 44.sp, color = MaterialTheme.colorScheme.primary)
+                        Text(stringResource(R.string.empty_chat),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
+                        Spacer(Modifier.height(8.dp))
+                        listOf(R.string.sugg1, R.string.sugg2, R.string.sugg3).forEach { id ->
+                            val t = stringResource(id)
+                            Surface(shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.fillMaxWidth(0.9f).clickable { input = t }) {
+                                Text(t, Modifier.padding(horizontal = 14.dp, vertical = 10.dp), fontSize = 14.sp)
+                            }
+                        }
+                    }
                 }
             } else {
                 LazyColumn(
@@ -198,26 +271,68 @@ class MainActivity : ComponentActivity() {
                     items(tasks, key = { it.id }) { TaskBubbles(it) }
                 }
             }
-            Row(
-                Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            if (pendingImages.isNotEmpty() || pendingText.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        (if (pendingImages.isNotEmpty()) "🖼 ${pendingImages.size}  " else "") +
+                            (if (pendingText.isNotEmpty()) "📄 $pendingName" else ""),
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.primary,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    TextButton(onClick = { pendingImages.clear(); pendingText = ""; pendingName = "" }) { Text("✕") }
+                }
+            }
+            var menu by remember { mutableStateOf(false) }
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             ) {
-                OutlinedTextField(
-                    value = input,
-                    onValueChange = { input = it.take(4000) },
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text(stringResource(R.string.hint)) },
-                    maxLines = 4,
-                    shape = RoundedCornerShape(24.dp),
-                )
-                Button(
-                    enabled = input.isNotBlank(),
-                    onClick = { send(input.trim()); input = "" },
-                    shape = CircleShape,
-                    contentPadding = PaddingValues(0.dp),
-                    modifier = Modifier.size(52.dp),
-                ) { Text("➤", fontSize = 20.sp) }
+                Row(
+                    Modifier.padding(start = 4.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Box {
+                        TextButton(onClick = { menu = true }, contentPadding = PaddingValues(0.dp),
+                            modifier = Modifier.size(48.dp)) { Text("＋", fontSize = 24.sp) }
+                        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                            DropdownMenuItem(text = { Text("📷  " + stringResource(R.string.attach_camera)) },
+                                onClick = { menu = false; takePhoto.launch(null) })
+                            DropdownMenuItem(text = { Text("🖼  " + stringResource(R.string.attach_photos)) },
+                                onClick = { menu = false; pickPhoto.launch("image/*") })
+                            DropdownMenuItem(text = { Text("📄  " + stringResource(R.string.attach_files)) },
+                                onClick = { menu = false; pickFile.launch("*/*") })
+                            DropdownMenuItem(text = { Text("🔌  " + stringResource(R.string.phone_access)) },
+                                onClick = { menu = false; screen = 3 })
+                        }
+                    }
+                    TextField(
+                        value = input,
+                        onValueChange = { input = it.take(4000) },
+                        modifier = Modifier.weight(1f),
+                        placeholder = { Text(stringResource(R.string.hint)) },
+                        maxLines = 5,
+                        colors = TextFieldDefaults.colors(
+                            focusedContainerColor = Color.Transparent,
+                            unfocusedContainerColor = Color.Transparent,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
+                    )
+                    val canSend = input.isNotBlank() || pendingImages.isNotEmpty() || pendingText.isNotEmpty()
+                    Button(
+                        enabled = canSend,
+                        onClick = {
+                            val text = (input.trim() + if (pendingText.isNotEmpty())
+                                "\n\n[file: $pendingName]\n$pendingText" else "").ifBlank { "?" }
+                            send(text, pendingImages.toList())
+                            input = ""; pendingImages.clear(); pendingText = ""; pendingName = ""
+                        },
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.size(44.dp),
+                    ) { Text("➤", fontSize = 18.sp) }
+                }
             }
         }
     }
@@ -259,7 +374,9 @@ class MainActivity : ComponentActivity() {
             horizontalArrangement = if (mine) Arrangement.End else Arrangement.Start,
         ) {
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(
+                    topStart = 18.dp, topEnd = 18.dp,
+                    bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp),
                 color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                 modifier = Modifier.widthIn(max = 320.dp),
             ) { Box(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) { content() } }
@@ -343,6 +460,31 @@ class MainActivity : ComponentActivity() {
                 }) { Text(stringResource(R.string.sign_in)) }
             }
             if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
+
+            Spacer(Modifier.height(16.dp))
+            val refresh = tick // re-read permission states after returning to the app
+            Text(stringResource(R.string.phone_access), style = MaterialTheme.typography.titleMedium)
+            val contactsOk = refresh >= 0 && granted(Manifest.permission.READ_CONTACTS)
+            OutlinedButton(onClick = { contactsPermission.launch(Manifest.permission.READ_CONTACTS) }) {
+                Text(stringResource(R.string.allow_contacts) + " — " +
+                    stringResource(if (contactsOk) R.string.granted else R.string.not_granted))
+            }
+            val listenerOk = refresh >= 0 && listenerEnabled()
+            OutlinedButton(onClick = {
+                startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            }) {
+                Text(stringResource(R.string.allow_notifications) + " — " +
+                    stringResource(if (listenerOk) R.string.granted else R.string.not_granted))
+            }
+            val termuxOk = refresh >= 0 && granted("com.termux.permission.RUN_COMMAND")
+            OutlinedButton(onClick = { termuxPermission.launch("com.termux.permission.RUN_COMMAND") }) {
+                Text(stringResource(R.string.enable_termux) + " — " +
+                    stringResource(if (termuxOk) R.string.granted else R.string.not_granted))
+            }
+            SelectionContainer {
+                Text(stringResource(R.string.termux_help), fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
 
             Spacer(Modifier.height(16.dp))
             Text(stringResource(R.string.advanced), style = MaterialTheme.typography.titleMedium)

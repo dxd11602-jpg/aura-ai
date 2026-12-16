@@ -34,7 +34,7 @@ class AgentService : Service() {
         showNotification()
         isRunning = true
         val database = AuraDatabase.get(this)
-        val engine = AgentEngine(database.dao(), LlmClient(SecureSettings(this)))
+        val engine = AgentEngine(database.dao(), LlmClient(SecureSettings(this)), applicationContext)
         scope.launch {
             mutex.withLock { engine.run(taskId) }
             stopSelf(startId)

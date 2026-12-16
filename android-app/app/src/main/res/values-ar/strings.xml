@@ -33,4 +33,17 @@
     <string name="signed_as">مسجّل بـ %1$s</string>
     <string name="advanced">متقدم: استخدم مفتاح API الخاص بك</string>
     <string name="use_account">استخدم حسابي (احذف مفتاحي)</string>
+    <string name="phone_access">صلاحيات الموبايل</string>
+    <string name="allow_contacts">السماح بجهات الاتصال</string>
+    <string name="allow_notifications">السماح بقراءة الإشعارات</string>
+    <string name="enable_termux">السماح بأوامر Termux</string>
+    <string name="termux_help">إعداد مرة واحدة في Termux (الصق وشغّل):\nmkdir -p ~/.termux &amp;&amp; echo \'allow-external-apps=true\' &gt;&gt; ~/.termux/termux.properties &amp;&amp; termux-reload-settings</string>
+    <string name="granted">مفعّل</string>
+    <string name="not_granted">مغلق</string>
+    <string name="attach_camera">الكاميرا</string>
+    <string name="attach_photos">الصور</string>
+    <string name="attach_files">الملفات</string>
+    <string name="sugg1">ظبطلي منبه الساعة 7 الصبح</string>
+    <string name="sugg2">اكتبلي ايميل لمديري</string>
+    <string name="sugg3">تقدر تعمل ايه على موبايلي؟</string>
 </resources>
