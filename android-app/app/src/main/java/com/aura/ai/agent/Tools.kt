@@ -38,4 +38,4 @@ fun toolRegistry(dao: AuraDao, context: Context): Map<String, Tool> = (listOf(
     Tool("delete_note", "Delete a note by id", mapOf("id" to "integer"), sensitive = true) {
         if (dao.deleteNote(it.getLong("id")) == 1) "deleted" else "not found"
     },
-) + phoneTools(context) + gmailTools(context)).associateBy { it.name }
+) + phoneTools(context)).associateBy { it.name }

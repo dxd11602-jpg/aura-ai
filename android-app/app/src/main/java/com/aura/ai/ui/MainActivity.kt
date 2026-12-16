@@ -69,30 +69,6 @@ class MainActivity : ComponentActivity() {
     private val termuxPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private var tick by mutableIntStateOf(0)
-    private val ui by lazy { getSharedPreferences("zerkso_ui", MODE_PRIVATE) }
-    private val gmailConsent = registerForActivityResult(
-        ActivityResultContracts.StartIntentSenderForResult()
-    ) { checkGmail() }
-
-    private fun checkGmail() = lifecycleScope.launch {
-        ui.edit().putBoolean("gmail", com.aura.ai.agent.GmailAuth.token(applicationContext) != null).apply()
-        tick++
-    }
-
-    private fun connectGmail() {
-        com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(this)
-            .authorize(com.aura.ai.agent.GmailAuth.request())
-            .addOnSuccessListener { r ->
-                val pending = r.pendingIntent
-                if (r.hasResolution() && pending != null) {
-                    gmailConsent.launch(androidx.activity.result.IntentSenderRequest.Builder(pending.intentSender).build())
-                } else checkGmail()
-            }
-            .addOnFailureListener {
-                android.widget.Toast.makeText(this, "Gmail: " + (it.message ?: "failed").take(80), android.widget.Toast.LENGTH_LONG).show()
-            }
-    }
-
     override fun onResume() {
         super.onResume()
         tick++
@@ -498,10 +474,6 @@ class MainActivity : ComponentActivity() {
             }) {
                 Text(stringResource(R.string.allow_notifications) + " — " +
                     stringResource(if (listenerOk) R.string.granted else R.string.not_granted))
-            }
-            OutlinedButton(onClick = { connectGmail() }) {
-                Text(stringResource(R.string.connect_gmail) + " — " +
-                    stringResource(if (refresh >= 0 && ui.getBoolean("gmail", false)) R.string.granted else R.string.not_granted))
             }
             val termuxOk = refresh >= 0 && granted("com.termux.permission.RUN_COMMAND")
             OutlinedButton(onClick = { termuxPermission.launch("com.termux.permission.RUN_COMMAND") }) {
