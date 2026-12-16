@@ -62,4 +62,16 @@ Example: save a note: doctor on Thursday</string>
     <string name="privacy_text">Your chats, notes and approvals are stored only on this phone. To answer, your messages (and any photos you attach) are sent through the Zerkso server to Google Gemini. Sensitive actions always ask for your approval first, and emails, SMS and WhatsApp messages are only opened as drafts.</string>
     <string name="connectors_text">Gmail: coming soon.</string>
     <string name="about_text">Zerkso is a personal assistant that can work on your phone with your approval.</string>
+    <string name="m_recents">Recents</string>
+    <string name="m_more">More</string>
+    <string name="m_search">Search</string>
+    <string name="m_pin">Pin</string>
+    <string name="m_unpin">Unpin</string>
+    <string name="m_share">Share</string>
+    <string name="m_rename">Rename</string>
+    <string name="m_outline">Conversation outline</string>
+    <string name="m_delete">Delete</string>
+    <string name="m_delete_q">Delete this chat?</string>
+    <string name="m_ok">OK</string>
+    <string name="m_cancel">Cancel</string>
 </resources>

@@ -62,4 +62,16 @@
     <string name="privacy_text">محادثاتك وملاحظاتك وموافقاتك محفوظة على هذا الموبايل فقط. عشان يرد عليك، بتتبعت رسائلك (والصور اللي ترفقها) عن طريق سيرفر Zerkso لـ Google Gemini. أي إجراء حساس بيطلب موافقتك الأول، والإيميل والرسائل وواتساب بتتفتح كمسودة بس.</string>
     <string name="connectors_text">Gmail: قريباً.</string>
     <string name="about_text">Zerkso مساعد شخصي يشتغل على موبايلك بموافقتك.</string>
+    <string name="m_recents">الأخيرة</string>
+    <string name="m_more">المزيد</string>
+    <string name="m_search">بحث</string>
+    <string name="m_pin">تثبيت</string>
+    <string name="m_unpin">إلغاء التثبيت</string>
+    <string name="m_share">مشاركة</string>
+    <string name="m_rename">إعادة تسمية</string>
+    <string name="m_outline">فهرس المحادثة</string>
+    <string name="m_delete">حذف</string>
+    <string name="m_delete_q">حذف المحادثة؟</string>
+    <string name="m_ok">تم</string>
+    <string name="m_cancel">إلغاء</string>
 </resources>

@@ -10,7 +10,9 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,7 +21,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List as ListIcon
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +76,9 @@ class MainActivity : ComponentActivity() {
     private val termuxPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private var tick by mutableIntStateOf(0)
+    private var settingsPage by mutableIntStateOf(0)
+    private var renameTarget by mutableStateOf<ConversationEntity?>(null)
+    private var deleteTarget by mutableStateOf<ConversationEntity?>(null)
     private val ui by lazy { getSharedPreferences("zerkso_ui", MODE_PRIVATE) }
 
     override fun attachBaseContext(base: android.content.Context) {
@@ -194,54 +204,258 @@ class MainActivity : ComponentActivity() {
         if (current == id) current = null
     }
 
+    private fun togglePin(c: ConversationEntity) = lifecycleScope.launch { dao.setPinned(c.id, !c.pinned) }
+
+    private fun rename(id: Long, title: String) = lifecycleScope.launch { dao.renameConversation(id, title) }
+
+    private fun shareChat(tasks: List<TaskEntity>) {
+        val text = tasks.joinToString("\n\n") { "${it.prompt}\n→ ${it.result}" }
+        startActivity(Intent.createChooser(
+            Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null))
+    }
+
     // ---------- screens ----------
 
     @Composable
     private fun App() {
         val approvals by remember { dao.pendingApprovals() }.collectAsState(emptyList())
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when (screen) {
-                    0 -> ChatScreen()
-                    1 -> HistoryScreen()
-                    2 -> ApprovalsScreen(approvals)
-                    else -> SettingsScreen()
+        val drawer = rememberDrawerState(DrawerValue.Closed)
+        val scope = rememberCoroutineScope()
+        androidx.activity.compose.BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
+        androidx.activity.compose.BackHandler(enabled = screen != 0 && !drawer.isOpen) { screen = 0 }
+        val openDrawer: () -> Unit = { scope.launch { drawer.open() } }
+        ModalNavigationDrawer(
+            drawerState = drawer,
+            drawerContent = { DrawerContent(approvals.size) { scope.launch { drawer.close() } } },
+        ) {
+            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                if (screen != 0) {
+                    IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, null) }
+                }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    when (screen) {
+                        0 -> ChatScreen(openDrawer)
+                        2 -> ApprovalsScreen(approvals)
+                        else -> SettingsScreen()
+                    }
                 }
             }
-            NavigationBar(windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)) {
-                val tabs = listOf(
-                    "💬" to stringResource(R.string.chat),
-                    "🕘" to stringResource(R.string.history),
-                    "✅" to "${stringResource(R.string.approvals)} (${approvals.size})",
-                    "⚙️" to stringResource(R.string.settings),
-                )
-                tabs.forEachIndexed { i, (icon, label) ->
-                    NavigationBarItem(
-                        selected = screen == i,
-                        onClick = { screen = i },
-                        icon = { Text(icon, fontSize = 20.sp) },
-                        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 11.sp) },
+        }
+        renameTarget?.let { c ->
+            var text by remember(c.id) { mutableStateOf(c.title) }
+            AlertDialog(
+                onDismissRequest = { renameTarget = null },
+                title = { Text(stringResource(R.string.m_rename)) },
+                text = { OutlinedTextField(text, { text = it.take(60) }, singleLine = true) },
+                confirmButton = {
+                    TextButton(onClick = { if (text.isNotBlank()) rename(c.id, text.trim()); renameTarget = null }) {
+                        Text(stringResource(R.string.m_ok))
+                    }
+                },
+                dismissButton = { TextButton(onClick = { renameTarget = null }) { Text(stringResource(R.string.m_cancel)) } },
+            )
+        }
+        deleteTarget?.let { c ->
+            AlertDialog(
+                onDismissRequest = { deleteTarget = null },
+                title = { Text(stringResource(R.string.m_delete_q)) },
+                text = { Text(c.title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                confirmButton = {
+                    TextButton(onClick = { deleteConversation(c.id); deleteTarget = null }) {
+                        Text(stringResource(R.string.m_delete), color = MaterialTheme.colorScheme.error)
+                    }
+                },
+                dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(stringResource(R.string.m_cancel)) } },
+            )
+        }
+    }
+
+    @Composable
+    private fun ConversationMenu(expanded: Boolean, c: ConversationEntity, onClose: () -> Unit) {
+        DropdownMenu(expanded = expanded, onDismissRequest = onClose) {
+            DropdownMenuItem(
+                text = { Text(stringResource(if (c.pinned) R.string.m_unpin else R.string.m_pin)) },
+                trailingIcon = { Icon(Icons.Filled.Star, null) },
+                onClick = { onClose(); togglePin(c) },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.m_rename)) },
+                trailingIcon = { Icon(Icons.Filled.Edit, null) },
+                onClick = { onClose(); renameTarget = c },
+            )
+            HorizontalDivider()
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.m_delete), color = MaterialTheme.colorScheme.error) },
+                trailingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                onClick = { onClose(); deleteTarget = c },
+            )
+        }
+    }
+
+    @OptIn(ExperimentalFoundationApi::class)
+    @Composable
+    private fun DrawerContent(approvalCount: Int, close: () -> Unit) {
+        val conversations by remember { dao.conversations() }.collectAsState(emptyList())
+        var query by remember { mutableStateOf("") }
+        val shown = conversations.filter { it.title.contains(query.trim(), ignoreCase = true) }
+        ModalDrawerSheet {
+            Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
+                Text("Zerkso ✦", style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 16.dp))
+                Text(stringResource(R.string.m_recents), fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
+                    items(shown, key = { it.id }) { c ->
+                        var menu by remember { mutableStateOf(false) }
+                        val selected = current == c.id && screen == 0
+                        Box {
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent,
+                                modifier = Modifier.fillMaxWidth().combinedClickable(
+                                    onClick = { current = c.id; screen = 0; close() },
+                                    onLongClick = { menu = true },
+                                ),
+                            ) {
+                                Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically) {
+                                    if (c.pinned) {
+                                        Icon(Icons.Filled.Star, null, Modifier.size(14.dp),
+                                            tint = MaterialTheme.colorScheme.primary)
+                                        Spacer(Modifier.width(6.dp))
+                                    }
+                                    Text(c.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            ConversationMenu(menu, c) { menu = false }
+                        }
+                    }
+                    item {
+                        Spacer(Modifier.height(20.dp))
+                        Text(stringResource(R.string.m_more), fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        DrawerItem(Icons.Filled.CheckCircle,
+                            stringResource(R.string.approvals) + " ($approvalCount)") { screen = 2; close() }
+                        DrawerItem(Icons.Filled.Build, stringResource(R.string.s_connectors)) {
+                            settingsPage = 5; screen = 3; close()
+                        }
+                    }
+                }
+                Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledIconButton(onClick = { current = null; screen = 0; close() }) {
+                        Icon(Icons.Filled.Edit, stringResource(R.string.new_chat))
+                    }
+                    TextField(
+                        value = query, onValueChange = { query = it },
+                        modifier = Modifier.weight(1f), singleLine = true,
+                        placeholder = { Text(stringResource(R.string.m_search)) },
+                        leadingIcon = { Icon(Icons.Filled.Search, null) },
+                        shape = RoundedCornerShape(24.dp),
+                        colors = TextFieldDefaults.colors(
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent,
+                        ),
                     )
+                    FilledTonalIconButton(onClick = { settingsPage = 0; screen = 3; close() }) {
+                        Icon(Icons.Filled.Settings, stringResource(R.string.settings))
+                    }
                 }
             }
         }
     }
 
     @Composable
-    private fun ChatScreen() {
+    private fun DrawerItem(icon: ImageVector, title: String, onClick: () -> Unit) {
+        Row(
+            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, null)
+            Spacer(Modifier.width(14.dp))
+            Text(title)
+        }
+    }
+
+    @Composable
+    private fun ChatScreen(openDrawer: () -> Unit) {
         val tasks by remember(current) { dao.tasksOf(current ?: -1L) }.collectAsState(emptyList())
         val recent by remember { dao.tasks() }.collectAsState(emptyList())
         val busy = recent.any {
             it.status == TaskStatus.QUEUED || it.status == TaskStatus.RUNNING || it.status == TaskStatus.WAITING
         }
         var input by remember { mutableStateOf("") }
+        val convs by remember { dao.conversations() }.collectAsState(emptyList())
+        val conv = convs.firstOrNull { it.id == current }
+        var chatMenu by remember { mutableStateOf(false) }
+        var showOutline by remember { mutableStateOf(false) }
+        if (showOutline) {
+            AlertDialog(
+                onDismissRequest = { showOutline = false },
+                title = { Text(stringResource(R.string.m_outline)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        tasks.forEachIndexed { i, t -> Text("${i + 1}. ${t.prompt.take(120)}") }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { showOutline = false }) { Text(stringResource(R.string.m_ok)) } },
+            )
+        }
 
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, null) }
                 Text("Zerkso ✦", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.weight(1f))
                 if (busy) TextButton(onClick = { stopAll() }) { Text(stringResource(R.string.stop)) }
-                TextButton(onClick = { current = null }) { Text("＋ " + stringResource(R.string.new_chat)) }
+                Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                    Row {
+                        Box {
+                            IconButton(onClick = { chatMenu = true }) { Icon(Icons.Filled.MoreVert, null) }
+                            DropdownMenu(expanded = chatMenu, onDismissRequest = { chatMenu = false }) {
+                                Text(conv?.title ?: stringResource(R.string.new_chat),
+                                    Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                DropdownMenuItem(
+                                    enabled = conv != null,
+                                    text = { Text(stringResource(if (conv?.pinned == true) R.string.m_unpin else R.string.m_pin)) },
+                                    trailingIcon = { Icon(Icons.Filled.Star, null) },
+                                    onClick = { chatMenu = false; conv?.let { togglePin(it) } },
+                                )
+                                DropdownMenuItem(
+                                    enabled = tasks.isNotEmpty(),
+                                    text = { Text(stringResource(R.string.m_share)) },
+                                    trailingIcon = { Icon(Icons.Filled.Share, null) },
+                                    onClick = { chatMenu = false; shareChat(tasks) },
+                                )
+                                DropdownMenuItem(
+                                    enabled = conv != null,
+                                    text = { Text(stringResource(R.string.m_rename)) },
+                                    trailingIcon = { Icon(Icons.Filled.Edit, null) },
+                                    onClick = { chatMenu = false; renameTarget = conv },
+                                )
+                                DropdownMenuItem(
+                                    enabled = tasks.isNotEmpty(),
+                                    text = { Text(stringResource(R.string.m_outline)) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Filled.ListIcon, null) },
+                                    onClick = { chatMenu = false; showOutline = true },
+                                )
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    enabled = conv != null,
+                                    text = { Text(stringResource(R.string.m_delete), color = MaterialTheme.colorScheme.error) },
+                                    trailingIcon = { Icon(Icons.Filled.Delete, null, tint = MaterialTheme.colorScheme.error) },
+                                    onClick = { chatMenu = false; deleteTarget = conv },
+                                )
+                            }
+                        }
+                        IconButton(onClick = { current = null }) { Icon(Icons.Filled.Edit, stringResource(R.string.new_chat)) }
+                        IconButton(onClick = { showOutline = true }, enabled = tasks.isNotEmpty()) {
+                            Icon(Icons.AutoMirrored.Filled.ListIcon, stringResource(R.string.m_outline))
+                        }
+                    }
+                }
             }
             if (!settings.hasKey() && !settings.signedIn) {
                 Surface(
@@ -302,7 +516,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Box {
                         TextButton(onClick = { menu = true }, contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier.size(48.dp)) { Text("＋", fontSize = 24.sp) }
+                            modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Add, null) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text("📷  " + stringResource(R.string.attach_camera)) },
                                 onClick = { menu = false; takePhoto.launch(null) })
@@ -339,7 +553,7 @@ class MainActivity : ComponentActivity() {
                         shape = CircleShape,
                         contentPadding = PaddingValues(0.dp),
                         modifier = Modifier.size(44.dp),
-                    ) { Text("➤", fontSize = 18.sp) }
+                    ) { Icon(Icons.AutoMirrored.Filled.Send, null) }
                 }
             }
         }
@@ -392,30 +606,6 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun HistoryScreen() {
-        val conversations by remember { dao.conversations() }.collectAsState(emptyList())
-        Column(Modifier.fillMaxSize().padding(12.dp)) {
-            Text(stringResource(R.string.history), style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(8.dp))
-            if (conversations.isEmpty()) Text(stringResource(R.string.no_history))
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(conversations, key = { it.id }) { c ->
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth().clickable { current = c.id; screen = 0 },
-                    ) {
-                        Row(Modifier.padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(c.title, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            TextButton(onClick = { deleteConversation(c.id) }) { Text("🗑") }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    @Composable
     private fun ApprovalsScreen(approvals: List<ApprovalEntity>) {
         Column(Modifier.fillMaxSize().padding(12.dp)) {
             Text(stringResource(R.string.approvals), style = MaterialTheme.typography.titleLarge)
@@ -444,29 +634,28 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun SettingsScreen() {
-        var page by remember { mutableIntStateOf(0) } // 0 menu, 1 account, 2 language, 3 phone, 4 privacy, 5 connectors, 6 advanced, 7 about
-        androidx.activity.compose.BackHandler(enabled = page != 0) { page = 0 }
+        androidx.activity.compose.BackHandler(enabled = settingsPage != 0) { settingsPage = 0 }
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            if (page == 0) {
+            if (settingsPage == 0) {
                 Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth()) {
                     Text(settings.email.ifEmpty { stringResource(R.string.not_signed) },
                         Modifier.padding(16.dp), fontSize = 16.sp)
                 }
-                SettingsRow("👤", stringResource(R.string.s_account)) { page = 1 }
-                SettingsRow("🌐", stringResource(R.string.s_language)) { page = 2 }
-                SettingsRow("🔌", stringResource(R.string.phone_access)) { page = 3 }
-                SettingsRow("🔒", stringResource(R.string.s_privacy)) { page = 4 }
-                SettingsRow("🧩", stringResource(R.string.s_connectors)) { page = 5 }
-                SettingsRow("⚙️", stringResource(R.string.s_advanced)) { page = 6 }
-                SettingsRow("ℹ️", stringResource(R.string.s_about)) { page = 7 }
+                SettingsRow(Icons.Filled.Person, stringResource(R.string.s_account)) { settingsPage = 1 }
+                SettingsRow(Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
+                SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
+                SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_privacy)) { settingsPage = 4 }
+                SettingsRow(Icons.Filled.Build, stringResource(R.string.s_connectors)) { settingsPage = 5 }
+                SettingsRow(Icons.Filled.Settings, stringResource(R.string.s_advanced)) { settingsPage = 6 }
+                SettingsRow(Icons.Filled.Info, stringResource(R.string.s_about)) { settingsPage = 7 }
             } else {
-                TextButton(onClick = { page = 0 }) { Text("← " + stringResource(R.string.settings)) }
-                when (page) {
+                TextButton(onClick = { settingsPage = 0 }) { Text("← " + stringResource(R.string.settings)) }
+                when (settingsPage) {
                     1 -> AccountPage()
                     2 -> LanguagePage()
                     3 -> PhonePage()
@@ -484,13 +673,13 @@ class MainActivity : ComponentActivity() {
     } catch (e: Exception) { "Zerkso AI" }
 
     @Composable
-    private fun SettingsRow(icon: String, title: String, onClick: () -> Unit) {
+    private fun SettingsRow(icon: ImageVector, title: String, onClick: () -> Unit) {
         Surface(
             shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         ) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(icon, fontSize = 20.sp)
+                Icon(icon, null)
                 Spacer(Modifier.width(14.dp))
                 Text(title, fontSize = 16.sp)
             }

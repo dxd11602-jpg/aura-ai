@@ -29,6 +29,7 @@ data class ConversationEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val title: String,
     val createdAt: Long = System.currentTimeMillis(),
+    val pinned: Boolean = false,
 )
 
 @Entity(tableName = "approvals", indices = [Index(value = ["taskId", "callId"], unique = true)])
@@ -57,7 +58,7 @@ data class AuditEntity(
 @Dao
 interface AuraDao {
     @Insert suspend fun insertConversation(c: ConversationEntity): Long
-    @Query("SELECT * FROM conversations ORDER BY id DESC") fun conversations(): Flow<List<ConversationEntity>>
+    @Query("SELECT * FROM conversations ORDER BY pinned DESC, id DESC") fun conversations(): Flow<List<ConversationEntity>>
     @Query("SELECT * FROM tasks WHERE conversationId = :id ORDER BY id DESC") fun tasksOf(id: Long): Flow<List<TaskEntity>>
     @Query("SELECT * FROM tasks WHERE conversationId = :id AND status = 'DONE' ORDER BY id DESC LIMIT :limit")
     suspend fun recentDone(id: Long, limit: Int): List<TaskEntity>
@@ -66,6 +67,8 @@ interface AuraDao {
     suspend fun deleteApprovalsOf(id: Long)
     @Query("DELETE FROM tasks WHERE conversationId = :id") suspend fun deleteTasksOf(id: Long)
     @Query("DELETE FROM conversations WHERE id = :id") suspend fun deleteConversation(id: Long)
+    @Query("UPDATE conversations SET title = :title WHERE id = :id") suspend fun renameConversation(id: Long, title: String)
+    @Query("UPDATE conversations SET pinned = :pinned WHERE id = :id") suspend fun setPinned(id: Long, pinned: Boolean)
 
     @Query("UPDATE tasks SET info = :info WHERE id = :id") suspend fun setInfo(id: Long, info: String)
     @Insert suspend fun insertTask(task: TaskEntity): Long
@@ -106,7 +109,7 @@ interface AuraDao {
 
 @Database(
     entities = [TaskEntity::class, ApprovalEntity::class, NoteEntity::class, AuditEntity::class, ConversationEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false,
 )
 abstract class AuraDatabase : RoomDatabase() {
