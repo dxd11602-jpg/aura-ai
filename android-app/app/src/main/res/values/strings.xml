@@ -46,4 +46,5 @@ Example: save a note: doctor on Thursday</string>
     <string name="sugg1">Set an alarm for 7 AM</string>
     <string name="sugg2">Draft an email to my boss</string>
     <string name="sugg3">What can you do on my phone?</string>
+    <string name="connect_gmail">Connect Gmail</string>
 </resources>
