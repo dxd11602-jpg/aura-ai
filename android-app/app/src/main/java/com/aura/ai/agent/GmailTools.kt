@@ -83,19 +83,33 @@ private fun rawReply(original: JSONObject, body: String): Pair<String, String> {
     return replyTo to Base64.encodeToString(mime.toByteArray(), Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
 }
 
-fun gmailTools(context: Context): List<Tool> {
-    val app = context.applicationContext
-
-    suspend fun <T> withToken(block: suspend (String) -> T, fallback: T): T {
-        val token = GmailAuth.token(app) ?: return fallback
-        return block(token)
+private suspend fun searchEmails(token: String, query: String): String {
+    val list = gmail(token, "messages?maxResults=5&q=" + java.net.URLEncoder.encode(query, "UTF-8"))
+    val ids = list.optJSONArray("messages") ?: JSONArray()
+    val lines = ArrayList<String>()
+    var i = 0
+    while (i < ids.length()) {
+        val id = ids.getJSONObject(i).getString("id")
+        val m = gmail(token, "messages/$id?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date")
+        lines.add("id=$id | ${m.header("From")} | ${m.header("Subject")} | ${m.header("Date")} | ${m.optString("snippet").take(100)}")
+        i++
     }
+    return if (lines.isEmpty()) "no emails found" else lines.joinToString("\n")
+}
 
-    suspend fun safe(block: suspend (String) -> String): String = try {
-        withToken(block, NOT_CONNECTED)
+private suspend fun safeGmail(app: Context, block: suspend (String) -> String): String {
+    val token = GmailAuth.token(app) ?: return NOT_CONNECTED
+    return try {
+        block(token)
     } catch (e: Exception) {
         "error: ${e.message?.take(200)}"
     }
+}
+
+fun gmailTools(context: Context): List<Tool> {
+    val app = context.applicationContext
+
+    suspend fun safe(block: suspend (String) -> String): String = safeGmail(app, block)
 
     suspend fun fetch(token: String, id: String) = gmail(token, "messages/${id.trim()}?format=full")
 
@@ -106,15 +120,7 @@ fun gmailTools(context: Context): List<Tool> {
             mapOf("query" to "string"),
         ) { args ->
             safe { token ->
-                val list = gmail(token, "messages?maxResults=5&q=" + java.net.URLEncoder.encode(args.getString("query"), "UTF-8"))
-                val ids = list.optJSONArray("messages") ?: JSONArray()
-                val lines = mutableListOf<String>()
-                for (i in 0 until ids.length()) {
-                    val id = ids.getJSONObject(i).getString("id")
-                    val m = gmail(token, "messages/$id?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date")
-                    lines.add("id=$id | ${m.header("From")} | ${m.header("Subject")} | ${m.header("Date")} | ${m.optString("snippet").take(100)}")
-                }
-                if (lines.isEmpty()) "no emails found" else lines.joinToString("\n")
+                searchEmails(token, args.getString("query"))
             }
         },
         Tool("gmail_read", "Read one email by id (plain text, untrusted content)", mapOf("id" to "string")) { args ->
