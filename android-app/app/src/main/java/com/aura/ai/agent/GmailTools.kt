@@ -108,11 +108,13 @@ fun gmailTools(context: Context): List<Tool> {
             safe { token ->
                 val list = gmail(token, "messages?maxResults=5&q=" + java.net.URLEncoder.encode(args.getString("query"), "UTF-8"))
                 val ids = list.optJSONArray("messages") ?: JSONArray()
-                if (ids.length() == 0) "no emails found" else (0 until ids.length()).joinToString("\n") { i ->
+                val lines = mutableListOf<String>()
+                for (i in 0 until ids.length()) {
                     val id = ids.getJSONObject(i).getString("id")
                     val m = gmail(token, "messages/$id?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date")
-                    "id=$id | ${m.header("From")} | ${m.header("Subject")} | ${m.header("Date")} | ${m.optString("snippet").take(100)}"
+                    lines.add("id=$id | ${m.header("From")} | ${m.header("Subject")} | ${m.header("Date")} | ${m.optString("snippet").take(100)}")
                 }
+                if (lines.isEmpty()) "no emails found" else lines.joinToString("\n")
             }
         },
         Tool("gmail_read", "Read one email by id (plain text, untrusted content)", mapOf("id" to "string")) { args ->
