@@ -47,4 +47,19 @@
     <string name="sugg2">اكتبلي ايميل لمديري</string>
     <string name="sugg3">تقدر تعمل ايه على موبايلي؟</string>
     <string name="connect_gmail">ربط Gmail</string>
+    <string name="not_signed">غير مسجّل الدخول</string>
+    <string name="s_account">الحساب</string>
+    <string name="s_language">اللغة</string>
+    <string name="s_privacy">الخصوصية</string>
+    <string name="s_connectors">الربط</string>
+    <string name="s_advanced">متقدم</string>
+    <string name="s_about">عن التطبيق</string>
+    <string name="ui_language">لغة التطبيق</string>
+    <string name="agent_language">لغة رد المساعد</string>
+    <string name="lang_auto">تلقائي</string>
+    <string name="lang_ar">العربية</string>
+    <string name="lang_en">English</string>
+    <string name="privacy_text">محادثاتك وملاحظاتك وموافقاتك محفوظة على هذا الموبايل فقط. عشان يرد عليك، بتتبعت رسائلك (والصور اللي ترفقها) عن طريق سيرفر Zerkso لـ Google Gemini. أي إجراء حساس بيطلب موافقتك الأول، والإيميل والرسائل وواتساب بتتفتح كمسودة بس.</string>
+    <string name="connectors_text">Gmail: قريباً.</string>
+    <string name="about_text">Zerkso مساعد شخصي يشتغل على موبايلك بموافقتك.</string>
 </resources>

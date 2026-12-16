@@ -69,6 +69,15 @@ class MainActivity : ComponentActivity() {
     private val termuxPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private var tick by mutableIntStateOf(0)
+    private val ui by lazy { getSharedPreferences("zerkso_ui", MODE_PRIVATE) }
+
+    override fun attachBaseContext(base: android.content.Context) {
+        val lang = base.getSharedPreferences("zerkso_ui", MODE_PRIVATE).getString("lang", "").orEmpty()
+        if (lang.isEmpty()) return super.attachBaseContext(base)
+        val config = android.content.res.Configuration(base.resources.configuration)
+        config.setLocale(java.util.Locale(lang))
+        super.attachBaseContext(base.createConfigurationContext(config))
+    }
     override fun onResume() {
         super.onResume()
         tick++
@@ -435,90 +444,184 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun SettingsScreen() {
+        var page by remember { mutableIntStateOf(0) } // 0 menu, 1 account, 2 language, 3 phone, 4 privacy, 5 connectors, 6 advanced, 7 about
+        androidx.activity.compose.BackHandler(enabled = page != 0) { page = 0 }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (page == 0) {
+                Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
+                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth()) {
+                    Text(settings.email.ifEmpty { stringResource(R.string.not_signed) },
+                        Modifier.padding(16.dp), fontSize = 16.sp)
+                }
+                SettingsRow("👤", stringResource(R.string.s_account)) { page = 1 }
+                SettingsRow("🌐", stringResource(R.string.s_language)) { page = 2 }
+                SettingsRow("🔌", stringResource(R.string.phone_access)) { page = 3 }
+                SettingsRow("🔒", stringResource(R.string.s_privacy)) { page = 4 }
+                SettingsRow("🧩", stringResource(R.string.s_connectors)) { page = 5 }
+                SettingsRow("⚙️", stringResource(R.string.s_advanced)) { page = 6 }
+                SettingsRow("ℹ️", stringResource(R.string.s_about)) { page = 7 }
+            } else {
+                TextButton(onClick = { page = 0 }) { Text("← " + stringResource(R.string.settings)) }
+                when (page) {
+                    1 -> AccountPage()
+                    2 -> LanguagePage()
+                    3 -> PhonePage()
+                    4 -> InfoPage(R.string.s_privacy, R.string.privacy_text)
+                    5 -> InfoPage(R.string.s_connectors, R.string.connectors_text)
+                    6 -> AdvancedPage()
+                    else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
+                }
+            }
+        }
+    }
+
+    private fun versionLine(): String = try {
+        "Zerkso AI " + packageManager.getPackageInfo(packageName, 0).versionName
+    } catch (e: Exception) { "Zerkso AI" }
+
+    @Composable
+    private fun SettingsRow(icon: String, title: String, onClick: () -> Unit) {
+        Surface(
+            shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        ) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(icon, fontSize = 20.sp)
+                Spacer(Modifier.width(14.dp))
+                Text(title, fontSize = 16.sp)
+            }
+        }
+    }
+
+    @Composable
+    private fun InfoPage(title: Int, body: Int, extra: String = "") {
+        Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
+        if (extra.isNotEmpty()) Text(extra, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(body))
+    }
+
+    @Composable
+    private fun LangChoice(label: String, selected: Boolean, onClick: () -> Unit) {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = selected, onClick = onClick)
+            Text(label)
+        }
+    }
+
+    @Composable
+    private fun LanguagePage() {
+        var uiLang by remember { mutableStateOf(ui.getString("lang", "") ?: "") }
+        var agentLang by remember { mutableStateOf(ui.getString("agent_lang", "") ?: "") }
+        val options = listOf("" to R.string.lang_auto, "ar" to R.string.lang_ar, "en" to R.string.lang_en)
+        Text(stringResource(R.string.ui_language), style = MaterialTheme.typography.titleMedium)
+        options.forEach { (code, label) ->
+            LangChoice(stringResource(label), uiLang == code) {
+                if (uiLang != code) {
+                    uiLang = code
+                    ui.edit().putString("lang", code).apply()
+                    recreate()
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.agent_language), style = MaterialTheme.typography.titleMedium)
+        options.forEach { (code, label) ->
+            LangChoice(stringResource(label), agentLang == code) {
+                agentLang = code
+                ui.edit().putString("agent_lang", code).apply()
+            }
+        }
+    }
+
+    @Composable
+    private fun AccountPage() {
         var email by remember { mutableStateOf(settings.email) }
         var message by remember { mutableStateOf("") }
+        Text(stringResource(R.string.s_account), style = MaterialTheme.typography.titleLarge)
+        if (email.isNotEmpty()) {
+            Text(stringResource(R.string.signed_as, email))
+            OutlinedButton(onClick = { settings.signOut(); email = "" }) { Text(stringResource(R.string.sign_out)) }
+        } else {
+            Button(onClick = {
+                lifecycleScope.launch {
+                    val error = auth.signIn(this@MainActivity)
+                    if (error == null) { email = settings.email; message = "" } else message = error
+                }
+            }) { Text(stringResource(R.string.sign_in)) }
+        }
+        if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
+    }
+
+    @Composable
+    private fun PhonePage() {
+        val refresh = tick // re-read permission states after returning to the app
+        Text(stringResource(R.string.phone_access), style = MaterialTheme.typography.titleLarge)
+        val contactsOk = refresh >= 0 && granted(Manifest.permission.READ_CONTACTS)
+        OutlinedButton(onClick = { contactsPermission.launch(Manifest.permission.READ_CONTACTS) }) {
+            Text(stringResource(R.string.allow_contacts) + " — " +
+                stringResource(if (contactsOk) R.string.granted else R.string.not_granted))
+        }
+        val listenerOk = refresh >= 0 && listenerEnabled()
+        OutlinedButton(onClick = {
+            startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        }) {
+            Text(stringResource(R.string.allow_notifications) + " — " +
+                stringResource(if (listenerOk) R.string.granted else R.string.not_granted))
+        }
+        val termuxOk = refresh >= 0 && granted("com.termux.permission.RUN_COMMAND")
+        OutlinedButton(onClick = { termuxPermission.launch("com.termux.permission.RUN_COMMAND") }) {
+            Text(stringResource(R.string.enable_termux) + " — " +
+                stringResource(if (termuxOk) R.string.granted else R.string.not_granted))
+        }
+        SelectionContainer {
+            Text(stringResource(R.string.termux_help), fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+
+    @Composable
+    private fun AdvancedPage() {
         var key by remember { mutableStateOf("") }
         var model by remember { mutableStateOf(settings.model) }
         var url by remember { mutableStateOf(settings.baseUrl) }
         var saved by remember { mutableStateOf(false) }
         var hasKey by remember { mutableStateOf(settings.hasKey()) }
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
-            if (email.isNotEmpty()) {
-                Text(stringResource(R.string.signed_as, email))
-                OutlinedButton(onClick = { settings.signOut(); email = "" }) { Text(stringResource(R.string.sign_out)) }
-            } else {
-                Button(onClick = {
-                    lifecycleScope.launch {
-                        val error = auth.signIn(this@MainActivity)
-                        if (error == null) { email = settings.email; message = "" } else message = error
-                    }
-                }) { Text(stringResource(R.string.sign_in)) }
-            }
-            if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
-
-            Spacer(Modifier.height(16.dp))
-            val refresh = tick // re-read permission states after returning to the app
-            Text(stringResource(R.string.phone_access), style = MaterialTheme.typography.titleMedium)
-            val contactsOk = refresh >= 0 && granted(Manifest.permission.READ_CONTACTS)
-            OutlinedButton(onClick = { contactsPermission.launch(Manifest.permission.READ_CONTACTS) }) {
-                Text(stringResource(R.string.allow_contacts) + " — " +
-                    stringResource(if (contactsOk) R.string.granted else R.string.not_granted))
-            }
-            val listenerOk = refresh >= 0 && listenerEnabled()
-            OutlinedButton(onClick = {
-                startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            }) {
-                Text(stringResource(R.string.allow_notifications) + " — " +
-                    stringResource(if (listenerOk) R.string.granted else R.string.not_granted))
-            }
-            val termuxOk = refresh >= 0 && granted("com.termux.permission.RUN_COMMAND")
-            OutlinedButton(onClick = { termuxPermission.launch("com.termux.permission.RUN_COMMAND") }) {
-                Text(stringResource(R.string.enable_termux) + " — " +
-                    stringResource(if (termuxOk) R.string.granted else R.string.not_granted))
-            }
-            SelectionContainer {
-                Text(stringResource(R.string.termux_help), fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.advanced), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(if (hasKey) R.string.key_saved else R.string.key_not_set))
-            OutlinedButton(onClick = {
-                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
-            }) { Text(stringResource(R.string.get_key)) }
-            OutlinedTextField(
-                key, { key = it; saved = false },
-                label = { Text(stringResource(R.string.api_key)) },
-                visualTransformation = PasswordVisualTransformation(),
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                model, { model = it; saved = false },
-                label = { Text(stringResource(R.string.model)) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                url, { url = it; saved = false },
-                label = { Text(stringResource(R.string.base_url)) },
-                singleLine = true, modifier = Modifier.fillMaxWidth(),
-            )
-            Button(onClick = {
-                if (key.isNotBlank()) settings.saveApiKey(key)
-                settings.model = model
-                settings.baseUrl = url
-                key = ""
-                hasKey = settings.hasKey()
-                saved = true
-            }) { Text(stringResource(R.string.save)) }
-            if (saved) Text(stringResource(R.string.saved))
-            if (hasKey) TextButton(onClick = { settings.clearApiKey(); hasKey = false }) {
-                Text(stringResource(R.string.use_account))
-            }
+        Text(stringResource(R.string.advanced), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(if (hasKey) R.string.key_saved else R.string.key_not_set))
+        OutlinedButton(onClick = {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey")))
+        }) { Text(stringResource(R.string.get_key)) }
+        OutlinedTextField(
+            key, { key = it; saved = false },
+            label = { Text(stringResource(R.string.api_key)) },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true, modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            model, { model = it; saved = false },
+            label = { Text(stringResource(R.string.model)) },
+            singleLine = true, modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            url, { url = it; saved = false },
+            label = { Text(stringResource(R.string.base_url)) },
+            singleLine = true, modifier = Modifier.fillMaxWidth(),
+        )
+        Button(onClick = {
+            if (key.isNotBlank()) settings.saveApiKey(key)
+            settings.model = model
+            settings.baseUrl = url
+            key = ""
+            hasKey = settings.hasKey()
+            saved = true
+        }) { Text(stringResource(R.string.save)) }
+        if (saved) Text(stringResource(R.string.saved))
+        if (hasKey) TextButton(onClick = { settings.clearApiKey(); hasKey = false }) {
+            Text(stringResource(R.string.use_account))
         }
     }
 }

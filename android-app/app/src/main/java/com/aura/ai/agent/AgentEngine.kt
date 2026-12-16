@@ -32,11 +32,18 @@ fun sha256(text: String): String =
  * the loop returns, and is started again after the user decides.
  */
 class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context: Context) {
-    private val tools = toolRegistry(dao, context.applicationContext)
+    private val appContext = context.applicationContext
+    private val tools = toolRegistry(dao, appContext)
 
     /** Earlier answers of the same conversation are sent as context (tool traces are not). */
     suspend fun createTask(prompt: String, conversationId: Long, images: List<String> = emptyList()): Long {
-        val messages = JSONArray().put(message("system", SYSTEM_PROMPT))
+        val messages = JSONArray().put(message("system", SYSTEM_PROMPT + when (
+            appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE).getString("agent_lang", "")
+        ) {
+            "ar" -> "\nAlways reply in Arabic."
+            "en" -> "\nAlways reply in English."
+            else -> ""
+        }))
         dao.recentDone(conversationId, 10).reversed().filter { it.result.isNotBlank() }.forEach {
             messages.put(message("user", it.prompt))
             messages.put(message("assistant", it.result))
