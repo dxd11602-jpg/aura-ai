@@ -113,11 +113,11 @@ fun phoneTools(context: Context): List<Tool> {
         },
         Tool(
             "dial_number",
-            "Open the phone dialer with a number. The call is NOT started: the user must press Call.",
+            "Open the phone dialer with a number. This tool does not start the call: afterwards use read_screen and tap_text to press Call.",
             mapOf("number" to "string"),
         ) {
             val digits = it.getString("number").filter { c -> c.isDigit() || c == '+' }
-            launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$digits")), "dialer opened; the call is NOT started, the user must press Call")
+            launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$digits")), "dialer opened; the call is NOT started yet. Next: read_screen, then tap_text on the Call button")
         },
         Tool(
             "set_alarm",
