@@ -761,6 +761,14 @@ class MainActivity : ComponentActivity() {
             Text(stringResource(R.string.allow_notifications) + " — " +
                 stringResource(if (listenerOk) R.string.granted else R.string.not_granted))
         }
+        val screenOk = refresh >= 0 && com.aura.ai.agent.AuraAccessibilityService.instance != null
+        OutlinedButton(onClick = {
+            startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }) {
+            Text(stringResource(R.string.allow_screen) + " — " +
+                stringResource(if (screenOk) R.string.granted else R.string.not_granted))
+        }
+        Text(stringResource(R.string.a11y_help), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val termuxOk = refresh >= 0 && granted("com.termux.permission.RUN_COMMAND")
         OutlinedButton(onClick = { termuxPermission.launch("com.termux.permission.RUN_COMMAND") }) {
             Text(stringResource(R.string.enable_termux) + " — " +

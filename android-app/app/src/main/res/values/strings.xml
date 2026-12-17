@@ -74,4 +74,7 @@ Example: save a note: doctor on Thursday</string>
     <string name="m_delete_q">Delete this chat?</string>
     <string name="m_ok">OK</string>
     <string name="m_cancel">Cancel</string>
+    <string name="allow_screen">Allow screen control</string>
+    <string name="a11y_desc">Lets Zerkso read the screen and press buttons, only after you approve each action.</string>
+    <string name="a11y_help">If Android blocks it: Settings > Apps > Zerkso > ⋮ > Allow restricted settings, then enable Zerkso under Accessibility.</string>
 </resources>

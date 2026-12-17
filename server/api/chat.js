@@ -23,7 +23,46 @@ async function verifyGoogleToken(idToken) {
   return sub;
 }
 
+const crypto = require("crypto");
+let certs = { keys: [], until: 0 };
+
+async function googleKeys() {
+  if (certs.until > Date.now()) return certs.keys;
+  const r = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+  if (!r.ok) throw new Error("certs");
+  certs = { keys: (await r.json()).keys, until: Date.now() + 3600 * 1000 };
+  return certs.keys;
+}
+
+// Checks the Google ID token signature locally (no per-request network call).
+// Returns sub, null when definitely invalid, undefined when inconclusive.
+async function verifyLocal(idToken) {
+  const [h, p, sig] = idToken.split(".");
+  if (!sig) return null;
+  const b64 = (x) => Buffer.from(x, "base64url");
+  const header = JSON.parse(b64(h));
+  const payload = JSON.parse(b64(p));
+  if (header.alg !== "RS256") return null;
+  const key = (await googleKeys()).find((k) => k.kid === header.kid);
+  if (!key) return undefined;
+  const valid = crypto.verify("RSA-SHA256", Buffer.from(h + "." + p), crypto.createPublicKey({ key, format: "jwk" }), b64(sig));
+  if (!valid) return null;
+  if (!["accounts.google.com", "https://accounts.google.com"].includes(payload.iss)) return null;
+  if (payload.aud !== GOOGLE_CLIENT_ID) return null;
+  if (!(payload.exp * 1000 > Date.now())) return null;
+  if (String(payload.email_verified) !== "true") return null;
+  return payload.sub;
+}
+
 async function verifyRemote(idToken) {
+  try {
+    const local = await verifyLocal(idToken);
+    if (local !== undefined) return local;
+  } catch (e) { /* fall back to tokeninfo */ }
+  return verifyTokeninfo(idToken);
+}
+
+async function verifyTokeninfo(idToken) {
   const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken));
   if (!r.ok) return null;
   const t = await r.json();
@@ -90,3 +129,5 @@ module.exports = async (req, res) => {
     clearTimeout(timer);
   }
 };
+
+module.exports.__test = { verifyLocal, setKeys: (k) => { certs = { keys: k, until: Date.now() + 1e6 }; } };
