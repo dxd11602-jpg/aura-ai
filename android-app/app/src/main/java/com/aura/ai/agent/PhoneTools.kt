@@ -73,7 +73,26 @@ fun phoneTools(context: Context): List<Tool> {
         return launch(intent, "calendar event form opened; NOT saved until the user confirms")
     }
 
+    fun deviceStatus(): String {
+        val battery = app.registerReceiver(null, android.content.IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        val level = battery?.getIntExtra("level", -1) ?: -1
+        val scale = battery?.getIntExtra("scale", 100) ?: 100
+        val plugged = (battery?.getIntExtra("plugged", 0) ?: 0) != 0
+        val stat = android.os.StatFs(android.os.Environment.getDataDirectory().path)
+        val freeGb = stat.availableBytes / 1_000_000_000.0
+        return "battery ${if (level >= 0) level * 100 / scale else "?"}% (${if (plugged) "charging" else "not charging"}), " +
+            "free storage %.1f GB".format(freeGb)
+    }
+
     return listOf(
+        Tool("device_status", "Battery level, charging state and free storage of the phone", emptyMap()) {
+            deviceStatus()
+        },
+        Tool("copy_text", "Copy text to the phone clipboard", mapOf("text" to "string")) {
+            val clipboard = app.getSystemService(android.content.ClipboardManager::class.java)
+            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Zerkso", it.getString("text")))
+            "copied to clipboard"
+        },
         Tool("open_app", "Open an installed app by its name", mapOf("name" to "string")) {
             openApp(it.getString("name"))
         },
