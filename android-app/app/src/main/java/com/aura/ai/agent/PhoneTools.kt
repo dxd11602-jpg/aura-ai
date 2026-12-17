@@ -84,32 +84,45 @@ fun phoneTools(context: Context): List<Tool> {
         },
         Tool(
             "compose_email",
-            "Open an email draft. It is NOT sent: the user must press Send.",
+            "Open an email draft. It is NOT sent until Send is pressed (use read_screen and tap_text).",
             mapOf("to" to "string", "subject" to "string", "body" to "string"),
         ) {
             val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:"))
                 .putExtra(Intent.EXTRA_EMAIL, arrayOf(it.getString("to")))
                 .putExtra(Intent.EXTRA_SUBJECT, it.getString("subject"))
                 .putExtra(Intent.EXTRA_TEXT, it.getString("body"))
-            launch(intent, "email draft opened; NOT sent, the user still has to press Send")
+            launch(intent, "email draft opened, NOT sent yet. If the user asked to send: read_screen, then tap_text on Send")
         },
         Tool(
             "compose_sms",
-            "Open an SMS draft. It is NOT sent: the user must press Send.",
+            "Open an SMS draft. It is NOT sent until Send is pressed (use read_screen and tap_text).",
             mapOf("number" to "string", "text" to "string"),
         ) {
             val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:" + Uri.encode(it.getString("number"))))
                 .putExtra("sms_body", it.getString("text"))
-            launch(intent, "SMS draft opened; NOT sent, the user still has to press Send")
+            launch(intent, "SMS draft opened, NOT sent yet. If the user asked to send: read_screen, then tap_text on Send")
         },
         Tool(
             "compose_whatsapp",
-            "Open a WhatsApp chat with the text prefilled. Number in international format. NOT sent.",
+            "Open a WhatsApp chat with the text prefilled. Number in international format. NOT sent until Send is pressed.",
             mapOf("number" to "string", "text" to "string"),
         ) {
             val digits = it.getString("number").filter { c -> c.isDigit() }
             val url = "https://wa.me/$digits?text=" + Uri.encode(it.getString("text"))
-            launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "WhatsApp opened; NOT sent, the user still has to press Send")
+            launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "WhatsApp opened, NOT sent yet. If the user asked to send: read_screen, then tap_text on Send")
+        },
+        Tool(
+            "call_number",
+            "Place a phone call to a number right away. Needs the user's approval. Prefer this when the user asks to call someone.",
+            mapOf("number" to "string"),
+            sensitive = true,
+        ) {
+            val digits = it.getString("number").filter { c -> c.isDigit() || c == '+' }
+            if (ContextCompat.checkSelfPermission(app, Manifest.permission.CALL_PHONE) != PackageManager.PERMISSION_GRANTED) {
+                "error: call permission is off. Ask the user to enable it in Zerkso Settings > Phone access."
+            } else {
+                launch(Intent(Intent.ACTION_CALL, Uri.parse("tel:$digits")), "call started")
+            }
         },
         Tool(
             "dial_number",

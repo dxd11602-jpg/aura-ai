@@ -73,6 +73,8 @@ class MainActivity : ComponentActivity() {
 
     private val contactsPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
+    private val callPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private val termuxPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private var tick by mutableIntStateOf(0)
@@ -811,6 +813,11 @@ class MainActivity : ComponentActivity() {
         OutlinedButton(onClick = { contactsPermission.launch(Manifest.permission.READ_CONTACTS) }) {
             Text(stringResource(R.string.allow_contacts) + " — " +
                 stringResource(if (contactsOk) R.string.granted else R.string.not_granted))
+        }
+        val callOk = refresh >= 0 && granted(Manifest.permission.CALL_PHONE)
+        OutlinedButton(onClick = { callPermission.launch(Manifest.permission.CALL_PHONE) }) {
+            Text(stringResource(R.string.allow_call) + " — " +
+                stringResource(if (callOk) R.string.granted else R.string.not_granted))
         }
         val listenerOk = refresh >= 0 && listenerEnabled()
         OutlinedButton(onClick = {
