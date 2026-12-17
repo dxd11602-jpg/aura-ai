@@ -126,7 +126,10 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
         val tool = tools[name] ?: return "blocked: unknown tool"
         val args = runCatching { JSONObject(raw) }.getOrNull() ?: return "error: invalid arguments"
 
-        if (tool.sensitive) {
+        val auto = appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE).getBoolean("auto_approve", false)
+        if (tool.sensitive && auto) {
+            dao.log(AuditEntity(taskId = taskId, event = "auto-approved: $name"))
+        } else if (tool.sensitive) {
             val callId = call.getString("id")
             val hash = sha256("$name\n$raw")
             val approval = dao.approval(taskId, callId)
@@ -140,6 +143,7 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
                         )
                     )
                     dao.log(AuditEntity(taskId = taskId, event = "approval requested: $name"))
+                    ApprovalNotifier.show(appContext, name)
                     return null
                 }
                 approval.status == "pending" -> {

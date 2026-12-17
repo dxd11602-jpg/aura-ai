@@ -77,4 +77,11 @@ Example: save a note: doctor on Thursday</string>
     <string name="allow_screen">Allow screen control</string>
     <string name="a11y_desc">Lets Zerkso read the screen and press buttons, only after you approve each action.</string>
     <string name="a11y_help">If Android blocks it: Settings > Apps > Zerkso > ⋮ > Allow restricted settings, then enable Zerkso under Accessibility.</string>
+    <string name="s_approvals">Approvals</string>
+    <string name="auto_approve">Run actions without asking me</string>
+    <string name="auto_help">Off (recommended): a popup asks you before every sensitive action. On: the assistant presses, types, runs commands and reads notifications on its own.</string>
+    <string name="auto_warn_title">Turn off approvals?</string>
+    <string name="auto_warn">With approvals off, Zerkso acts on your phone with no confirmation. If your phone is stolen or unlocked by someone else, or your Google account is hacked, that person gets the same full access through Zerkso: your messages, contacts, apps and files, and they can send messages, make calls and run commands. The assistant can also be fooled by text inside emails, web pages or notifications. By enabling this you accept full responsibility for everything Zerkso does while it is on, and the developers of Zerkso are not responsible for any loss or damage.</string>
+    <string name="auto_enable">Enable</string>
+    <string name="auto_accept">I understand and accept full responsibility</string>
 </resources>

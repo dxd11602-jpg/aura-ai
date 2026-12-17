@@ -241,6 +241,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        approvals.firstOrNull()?.let { a ->
+            AlertDialog(
+                onDismissRequest = {},
+                title = { Text(stringResource(R.string.approvals)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(a.tool, style = MaterialTheme.typography.titleMedium)
+                        Text(a.arguments)
+                    }
+                },
+                confirmButton = { Button(onClick = { decide(a, true) }) { Text(stringResource(R.string.approve)) } },
+                dismissButton = { OutlinedButton(onClick = { decide(a, false) }) { Text(stringResource(R.string.reject)) } },
+            )
+        }
         renameTarget?.let { c ->
             var text by remember(c.id) { mutableStateOf(c.title) }
             AlertDialog(
@@ -649,6 +663,7 @@ class MainActivity : ComponentActivity() {
                 SettingsRow(Icons.Filled.Person, stringResource(R.string.s_account)) { settingsPage = 1 }
                 SettingsRow(Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
                 SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
+                SettingsRow(Icons.Filled.CheckCircle, stringResource(R.string.s_approvals)) { settingsPage = 8 }
                 SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_privacy)) { settingsPage = 4 }
                 SettingsRow(Icons.Filled.Build, stringResource(R.string.s_connectors)) { settingsPage = 5 }
                 SettingsRow(Icons.Filled.Settings, stringResource(R.string.s_advanced)) { settingsPage = 6 }
@@ -662,6 +677,7 @@ class MainActivity : ComponentActivity() {
                     4 -> InfoPage(R.string.s_privacy, R.string.privacy_text)
                     5 -> InfoPage(R.string.s_connectors, R.string.connectors_text)
                     6 -> AdvancedPage()
+                    8 -> SafetyPage()
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
@@ -723,6 +739,48 @@ class MainActivity : ComponentActivity() {
                 agentLang = code
                 ui.edit().putString("agent_lang", code).apply()
             }
+        }
+    }
+
+    @Composable
+    private fun SafetyPage() {
+        var auto by remember { mutableStateOf(ui.getBoolean("auto_approve", false)) }
+        var confirm by remember { mutableStateOf(false) }
+        var accepted by remember { mutableStateOf(false) }
+        Text(stringResource(R.string.s_approvals), style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.auto_approve), Modifier.weight(1f))
+            Switch(checked = auto, onCheckedChange = {
+                if (it) { accepted = false; confirm = true } else {
+                    auto = false
+                    ui.edit().putBoolean("auto_approve", false).apply()
+                }
+            })
+        }
+        Text(stringResource(R.string.auto_help), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (confirm) {
+            AlertDialog(
+                onDismissRequest = { confirm = false },
+                title = { Text(stringResource(R.string.auto_warn_title)) },
+                text = {
+                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Text(stringResource(R.string.auto_warn))
+                        Spacer(Modifier.height(8.dp))
+                        Row(Modifier.clickable { accepted = !accepted }, verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(checked = accepted, onCheckedChange = { accepted = it })
+                            Text(stringResource(R.string.auto_accept), fontSize = 14.sp)
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(enabled = accepted, onClick = {
+                        auto = true
+                        ui.edit().putBoolean("auto_approve", true).putLong("auto_approve_at", System.currentTimeMillis()).apply()
+                        confirm = false
+                    }) { Text(stringResource(R.string.auto_enable), color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.m_cancel)) } },
+            )
         }
     }
 
