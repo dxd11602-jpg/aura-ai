@@ -112,6 +112,14 @@ fun phoneTools(context: Context): List<Tool> {
             launch(Intent(Intent.ACTION_VIEW, Uri.parse(url)), "WhatsApp opened; NOT sent, the user still has to press Send")
         },
         Tool(
+            "dial_number",
+            "Open the phone dialer with a number. The call is NOT started: the user must press Call.",
+            mapOf("number" to "string"),
+        ) {
+            val digits = it.getString("number").filter { c -> c.isDigit() || c == '+' }
+            launch(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$digits")), "dialer opened; the call is NOT started, the user must press Call")
+        },
+        Tool(
             "set_alarm",
             "Set an alarm clock (24-hour time)",
             mapOf("hour" to "integer", "minute" to "integer", "label" to "string"),
