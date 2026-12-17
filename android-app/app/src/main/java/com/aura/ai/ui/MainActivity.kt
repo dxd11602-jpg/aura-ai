@@ -665,6 +665,7 @@ class MainActivity : ComponentActivity() {
                 SettingsRow(Icons.Filled.Person, stringResource(R.string.s_account)) { settingsPage = 1 }
                 SettingsRow(Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
                 SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
+                SettingsRow(Icons.Filled.Favorite, stringResource(R.string.s_memory)) { settingsPage = 9 }
                 SettingsRow(Icons.Filled.CheckCircle, stringResource(R.string.s_approvals)) { settingsPage = 8 }
                 SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_privacy)) { settingsPage = 4 }
                 SettingsRow(Icons.Filled.Build, stringResource(R.string.s_connectors)) { settingsPage = 5 }
@@ -680,6 +681,7 @@ class MainActivity : ComponentActivity() {
                     5 -> InfoPage(R.string.s_connectors, R.string.connectors_text)
                     6 -> AdvancedPage()
                     8 -> SafetyPage()
+                    9 -> MemoryPage()
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
@@ -742,6 +744,21 @@ class MainActivity : ComponentActivity() {
                 ui.edit().putString("agent_lang", code).apply()
             }
         }
+    }
+
+    @Composable
+    private fun MemoryPage() {
+        val store = remember { com.aura.ai.agent.MemoryStore(applicationContext) }
+        var on by remember { mutableStateOf(store.enabled()) }
+        var count by remember { mutableIntStateOf(store.count()) }
+        Text(stringResource(R.string.s_memory), style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.memory_on), Modifier.weight(1f))
+            Switch(checked = on, onCheckedChange = { on = it; store.setEnabled(it) })
+        }
+        Text(stringResource(R.string.memory_help), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.memory_count, count))
+        OutlinedButton(onClick = { store.clear(); count = 0 }) { Text(stringResource(R.string.memory_clear)) }
     }
 
     @Composable

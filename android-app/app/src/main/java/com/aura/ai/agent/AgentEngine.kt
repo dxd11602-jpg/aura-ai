@@ -22,7 +22,7 @@ For email replies prefer gmail_draft_reply; use gmail_send_reply only when the u
 To press buttons in other apps: read_screen first, then tap_text / type_text / press_key; each needs approval. To phone someone use call_number. Never use screen tools for payments, banking or passwords: stop and tell the user.
 Never claim an action succeeded unless the tool result says so.
 Email, SMS and WhatsApp tools only open a draft. When the user asked to send, finish the job yourself: read_screen, then tap_text on the Send button (labels like Send, إرسال). Pressing Send or Call for something the user asked for is allowed and is not a security risk, so never refuse it. Say a message was sent only after the tap succeeded. If a screen tool says screen control is off, tell the user to enable it or to press Send themselves.
-Use get_time before working with dates. For run_termux write short, safe commands, never destructive ones,
+Use web_search then read_url for current facts. Use get_time before working with dates. For run_termux write short, safe commands, never destructive ones,
 and explain what the command does in your reply."""
 
 fun sha256(text: String): String =
@@ -38,7 +38,12 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
 
     /** Earlier answers of the same conversation are sent as context (tool traces are not). */
     suspend fun createTask(prompt: String, conversationId: Long, images: List<String> = emptyList()): Long {
-        val messages = JSONArray().put(message("system", SYSTEM_PROMPT + when (
+        val memory = MemoryStore(appContext)
+        val remembered = if (memory.enabled()) memory.relevant(prompt) else emptyList()
+        val memoryText = if (remembered.isEmpty()) "" else
+            "\nThings the user told you earlier (may be outdated):\n" + remembered.joinToString("\n") { "- $it" }
+        if (memory.enabled() && !MemoryStore.skip(prompt)) memory.add(prompt.substringBefore("\n\n[file:"))
+        val messages = JSONArray().put(message("system", SYSTEM_PROMPT + memoryText + when (
             appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE).getString("agent_lang", "")
         ) {
             "ar" -> "\nAlways reply in Arabic."

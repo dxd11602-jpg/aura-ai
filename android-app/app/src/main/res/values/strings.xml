@@ -85,4 +85,9 @@ Example: save a note: doctor on Thursday</string>
     <string name="auto_enable">Enable</string>
     <string name="auto_accept">I understand and accept full responsibility</string>
     <string name="allow_call">Allow phone calls</string>
+    <string name="s_memory">Memory</string>
+    <string name="memory_on">Remember what I tell you</string>
+    <string name="memory_help">Saved only on this phone. Relevant memories are sent to the AI with your question. Say "don't remember" in a message to skip it.</string>
+    <string name="memory_count">%1$d memories saved</string>
+    <string name="memory_clear">Clear memory</string>
 </resources>
