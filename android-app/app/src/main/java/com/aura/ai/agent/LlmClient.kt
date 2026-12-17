@@ -29,7 +29,7 @@ class LlmClient(private val settings: SecureSettings) {
     /** Human-readable timing, shown under the reply to find out where time goes. */
     fun summary(totalMs: Long): String {
         fun s(ms: Long) = "%.1f".format(ms / 1000.0)
-        var text = "⏱ ${s(totalMs)}s · $calls call(s) · network ${s(netMs)}s"
+        var text = "⏱ ${s(totalMs)}s · $calls call(s) · network ${s(netMs)}s · " + (if (settings.hasKey()) "own key" else "server")
         if (aiMs > 0 || verifyMs > 0) text += " · server: sign-in ${s(verifyMs)}s, AI ${s(aiMs)}s"
         return text
     }
