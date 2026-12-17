@@ -32,21 +32,31 @@ class MemoryStore(context: Context) {
         file.writeText(all.joinToString("\n"))
     }
 
-    /** Memories that share words with the question, best first (kept small to save tokens). */
+    /** Best matches (Arabic-aware, prefix-stemmed) plus the latest lines, so "remember everything" works. */
     @Synchronized
     fun relevant(query: String, limit: Int = 6): List<String> {
+        val all = load()
+        if (all.isEmpty()) return emptyList()
         val words = tokens(query)
-        if (words.isEmpty()) return emptyList()
-        return load().withIndex()
+        val matched = all.withIndex()
             .map { (i, line) -> Triple(i, line, tokens(line).count { it in words }) }
             .filter { it.third > 0 }
             .sortedWith(compareByDescending<Triple<Int, String, Int>> { it.third }.thenByDescending { it.first })
-            .take(limit)
-            .map { it.second.take(200) }
+            .take(limit).map { it.second }
+        val recent = all.takeLast(8)
+        return (matched + recent).distinct().map { it.take(200) }
     }
 
     private fun tokens(text: String): Set<String> =
-        Regex("[\\p{L}\\p{N}]{3,}").findAll(text.lowercase()).map { it.value }.toSet()
+        Regex("[\\p{L}\\p{N}]{3,}").findAll(text.lowercase()).map { stem(it.value) }.toSet()
+
+    private fun stem(w: String): String {
+        var x = w
+        for (p in listOf("ال", "وال", "بال", "لل", "و", "ب", "ل", "ف")) {
+            if (x.startsWith(p) && x.length - p.length >= 3) { x = x.removePrefix(p); break }
+        }
+        return x.take(4)
+    }
 
     companion object {
         private val OPT_OUT = listOf(
