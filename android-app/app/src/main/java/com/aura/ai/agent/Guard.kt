@@ -67,7 +67,7 @@ object Guard {
                 else -> null
             }
         }
-        "call_number" -> {
+        "call_number", "dial_number" -> {
             val n = args.optString("number").replace(" ", "").replace("-", "")
             if (!Regex("\\+?\\d{3,15}").matches(n)) "only plain phone numbers may be called (no * or # codes)" else null
         }
