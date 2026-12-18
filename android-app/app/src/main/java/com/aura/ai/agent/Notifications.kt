@@ -15,6 +15,9 @@ object NotificationStore {
     }
 
     @Synchronized
+    fun clear() = items.clear()
+
+    @Synchronized
     fun recent(): String = items.joinToString("\n").ifEmpty { "no recent notifications" }
 }
 

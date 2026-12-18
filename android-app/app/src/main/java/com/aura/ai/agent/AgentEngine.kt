@@ -34,7 +34,8 @@ fun sha256(text: String): String =
 class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context: Context) {
     private val appContext = context.applicationContext
     private val tools = toolRegistry(dao, appContext)
-    private fun voiceMode() = appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE).getBoolean("voice_mode", false)
+    private fun voiceMode() = appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE).getBoolean("voice_mode", false) ||
+        Guard.lockdown(appContext)
 
     /** Earlier answers of the same conversation are sent as context (tool traces are not). */
     suspend fun createTask(prompt: String, conversationId: Long, images: List<String> = emptyList()): Long {
@@ -93,7 +94,15 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
             val last = messages.getJSONObject(messages.length() - 1)
             val call = last.optJSONArray("tool_calls")?.getJSONObject(0)
             if (call != null) {
-                val output = handle(taskId, call) ?: run {
+                val tainted = (0 until messages.length()).any { i ->
+                    messages.getJSONObject(i).optJSONArray("tool_calls")?.getJSONObject(0)
+                        ?.optJSONObject("function")?.optString("name") in Guard.UNTRUSTED
+                }
+                val screenSeen = (0 until messages.length()).any { i ->
+                    messages.getJSONObject(i).optJSONArray("tool_calls")?.getJSONObject(0)
+                        ?.optJSONObject("function")?.optString("name") == "read_screen"
+                }
+                val output = handle(taskId, call, tainted, screenSeen) ?: run {
                     dao.updateTask(taskId, messages.toString(), TaskStatus.WAITING, "")
                     return
                 }
@@ -126,22 +135,31 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
     }
 
     /** Returns the tool output, or null when the task must wait for the user. */
-    private suspend fun handle(taskId: Long, call: JSONObject): String? {
+    private suspend fun handle(taskId: Long, call: JSONObject, tainted: Boolean, screenSeen: Boolean): String? {
         val function = call.getJSONObject("function")
         val name = function.getString("name")
         val raw = function.optString("arguments", "{}").ifBlank { "{}" }
         val tool = tools[name] ?: return "blocked: unknown tool"
         if (voiceMode()) return "blocked: voice mode, no actions allowed"
         val args = runCatching { JSONObject(raw) }.getOrNull() ?: return "error: invalid arguments"
+        Guard.blockReason(name, args)?.let {
+            dao.log(AuditEntity(taskId = taskId, event = "BLOCKED $name: $it"))
+            return "blocked: $it"
+        }
 
         val ui = appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE)
         var auto = ui.getBoolean("auto_approve", false)
         // Safety: full-auto mode switches itself off after 24 hours.
         if (auto && System.currentTimeMillis() - ui.getLong("auto_approve_at", 0L) > 24L * 3600 * 1000) {
-            ui.edit().putBoolean("auto_approve", false).apply()
+            Guard.stopAuto(appContext)
             auto = false
         }
-        if (tool.sensitive && auto) {
+        if (auto && tool.sensitive && Guard.tooFast()) {
+            Guard.stopAuto(appContext)
+            dao.log(AuditEntity(taskId = taskId, event = "auto mode stopped: too many actions"))
+            return "blocked: auto mode was switched off because actions came too fast"
+        }
+        if (tool.sensitive && auto && !Guard.needsManual(name, args, tainted, screenSeen)) {
             dao.log(AuditEntity(taskId = taskId, event = "auto-approved: $name"))
         } else if (tool.sensitive) {
             val callId = call.getString("id")

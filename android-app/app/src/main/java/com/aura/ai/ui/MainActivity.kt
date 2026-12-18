@@ -78,6 +78,7 @@ class MainActivity : ComponentActivity() {
     private val termuxPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private var voiceOn by mutableStateOf(false)
+    private var lockdownOn by mutableStateOf(false)
     private val voiceTasks = HashSet<Long>()
     private var spokenTask = 0L
     private var tts: android.speech.tts.TextToSpeech? = null
@@ -163,6 +164,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setVoice(false) // voice mode never survives a restart
+        lockdownOn = com.aura.ai.agent.Guard.lockdown(this)
+        if (getSharedPreferences("zerkso_ui", MODE_PRIVATE).getBoolean("auto_approve", false)) com.aura.ai.agent.Guard.noticeShow(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -586,6 +589,7 @@ class MainActivity : ComponentActivity() {
                 }
             }
             var menu by remember { mutableStateOf(false) }
+            if (lockdownOn) Text("🚨 " + stringResource(R.string.panic_banner), color = MaterialTheme.colorScheme.error)
             if (voiceOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("🎙 " + stringResource(R.string.voice_banner), Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
                 TextButton(onClick = { setVoice(false) }) { Text(stringResource(R.string.voice_exit)) }
@@ -843,7 +847,7 @@ class MainActivity : ComponentActivity() {
             Switch(checked = auto, onCheckedChange = {
                 if (it) { accepted = false; confirm = true } else {
                     auto = false
-                    ui.edit().putBoolean("auto_approve", false).apply()
+                    com.aura.ai.agent.Guard.stopAuto(this@MainActivity)
                 }
             })
         }
@@ -866,12 +870,51 @@ class MainActivity : ComponentActivity() {
                     TextButton(enabled = accepted, onClick = {
                         auto = true
                         ui.edit().putBoolean("auto_approve", true).putLong("auto_approve_at", System.currentTimeMillis()).apply()
+                        com.aura.ai.agent.Guard.noticeShow(this@MainActivity)
                         confirm = false
                     }) { Text(stringResource(R.string.auto_enable), color = MaterialTheme.colorScheme.error) }
                 },
                 dismissButton = { TextButton(onClick = { confirm = false }) { Text(stringResource(R.string.m_cancel)) } },
             )
         }
+        PanicSection { auto = false }
+    }
+
+    @Composable
+    private fun PanicSection(onDone: () -> Unit) {
+        var locked by remember { mutableStateOf(com.aura.ai.agent.Guard.lockdown(this)) }
+        var ask by remember { mutableStateOf(false) }
+        HorizontalDivider()
+        Text("🚨 " + stringResource(R.string.panic_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(if (locked) R.string.panic_active else R.string.panic_help), fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (locked) {
+            Button(onClick = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://myaccount.google.com/security"))) }) {
+                Text(stringResource(R.string.panic_google))
+            }
+            OutlinedButton(onClick = { startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
+                Text(stringResource(R.string.panic_access))
+            }
+            TextButton(onClick = {
+                com.aura.ai.agent.Guard.endLockdown(this); locked = false; lockdownOn = false
+            }) { Text(stringResource(R.string.panic_end)) }
+        } else {
+            Button(
+                onClick = { ask = true },
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+            ) { Text("🚨 " + stringResource(R.string.panic_button)) }
+        }
+        if (ask) AlertDialog(
+            onDismissRequest = { ask = false },
+            title = { Text(stringResource(R.string.panic_title)) },
+            text = { Text(stringResource(R.string.panic_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    com.aura.ai.agent.Guard.panic(this); locked = true; lockdownOn = true; ask = false; onDone()
+                }) { Text(stringResource(R.string.panic_button), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { ask = false }) { Text(stringResource(R.string.m_cancel)) } },
+        )
     }
 
     @Composable

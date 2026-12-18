@@ -77,8 +77,8 @@ Example: save a note: doctor on Thursday</string>
     <string name="a11y_desc">Lets Zerkso read the screen and press buttons, only after you approve each action.</string>
     <string name="a11y_help">If Android blocks it: Settings > Apps > Zerkso > ⋮ > Allow restricted settings, then enable Zerkso under Accessibility.</string>
     <string name="s_approvals">Approvals</string>
-    <string name="auto_approve">Run actions without asking me</string>
-    <string name="auto_help">Off (recommended): a popup asks you before every sensitive action. On: the assistant presses, types, runs commands and reads notifications on its own.</string>
+    <string name="auto_approve">Enable full auto-execution</string>
+    <string name="auto_help">Off (recommended): a popup asks you before every sensitive action. On: the assistant presses, types, runs commands and reads notifications on its own, and switches off after 24 hours.</string>
     <string name="auto_warn_title">Enable full auto-execution?</string>
     <string name="auto_warn">With this mode on, Zerkso runs commands on your phone without asking at each step. If the phone is lost, used by someone else, or your account is hacked, they could reach your messages, contacts, apps and files, or send messages and make calls. The assistant can also be attacked by prompt injection hidden in messages, web pages or notifications, and parts of the context may be sent to the AI model provider. By enabling it you accept responsibility for what is executed and its consequences, to the extent the law allows. You can turn it off any time in Settings, and it switches itself off after 24 hours.</string>
     <string name="auto_enable">Enable</string>
@@ -92,4 +92,13 @@ Example: save a note: doctor on Thursday</string>
     <string name="voice_banner">Voice mode: talking only, no actions</string>
     <string name="voice_exit">Exit voice</string>
     <string name="voice_unavailable">Speech recognition is not available on this phone</string>
+    <string name="panic_title">Panic mode</string>
+    <string name="panic_help">Use this if you think your account or phone was hacked. It instantly: stops all tasks, turns off auto-execution, signs you out, deletes the saved API key, switches off screen control, and blocks every action until you end it.</string>
+    <string name="panic_active">Panic mode is ON: all actions are blocked and you are signed out. Next: secure your Google account, remove Zerkso from Accessibility and Notification access, then end panic mode.</string>
+    <string name="panic_button">Panic mode</string>
+    <string name="panic_confirm">Turn on panic mode now? Everything stops, you are signed out and your saved API key is deleted. You will need to sign in again.</string>
+    <string name="panic_google">Secure my Google account</string>
+    <string name="panic_access">Open Accessibility settings</string>
+    <string name="panic_end">End panic mode (sign in again)</string>
+    <string name="panic_banner">Panic mode is on: no actions</string>
 </resources>

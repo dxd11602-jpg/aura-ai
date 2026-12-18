@@ -52,5 +52,6 @@
                 android:resource="@xml/accessibility_config" />
         </service>
         <receiver android:name=".agent.TermuxResultReceiver" android:exported="false" />
+        <receiver android:name=".agent.SafetyReceiver" android:exported="false" />
     </application>
 </manifest>
