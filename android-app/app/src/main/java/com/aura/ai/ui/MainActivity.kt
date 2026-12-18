@@ -77,9 +77,6 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private val termuxPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
-    private val gmailLauncher =
-        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { tick++ }
-    private var gmailState by mutableStateOf("")
     private var voiceOn by mutableStateOf(false)
     private val voiceTasks = HashSet<Long>()
     private var spokenTask = 0L
@@ -108,12 +105,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private var ttsReady = false
     private fun speak(text: String) {
         val clean = text.replace(Regex("[*#`_>\\[\\]]"), " ").take(1500)
-        val t = tts ?: android.speech.tts.TextToSpeech(this) { st ->
-            if (st == android.speech.tts.TextToSpeech.SUCCESS) tts?.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "z")
-        }.also { tts = it; return }
-        t.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "z")
+        val arabic = clean.count { it in '\u0600'..'\u06FF' } > clean.length / 4
+        val say = {
+            tts?.setLanguage(if (arabic) java.util.Locale("ar") else java.util.Locale.getDefault())
+            tts?.setSpeechRate(0.95f)
+            tts?.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "z")
+            Unit
+        }
+        if (ttsReady) { say(); return }
+        tts = android.speech.tts.TextToSpeech(this) { st ->
+            if (st == android.speech.tts.TextToSpeech.SUCCESS) {
+                ttsReady = true
+                tts?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(id: String?) {}
+                    override fun onError(id: String?) {}
+                    // Keep the conversation going: listen again once the reply has been spoken.
+                    override fun onDone(id: String?) { runOnUiThread { if (voiceOn) listen() } }
+                })
+                say()
+            }
+        }
     }
 
     override fun onDestroy() { tts?.shutdown(); super.onDestroy() }
@@ -735,7 +749,7 @@ class MainActivity : ComponentActivity() {
                     2 -> LanguagePage()
                     3 -> PhonePage()
                     4 -> InfoPage(R.string.s_privacy, R.string.privacy_text)
-                    5 -> ConnectorsPage()
+                    5 -> InfoPage(R.string.s_connectors, R.string.connectors_text)
                     6 -> AdvancedPage()
                     8 -> SafetyPage()
                     9 -> MemoryPage()
@@ -761,38 +775,6 @@ class MainActivity : ComponentActivity() {
                 Text(title, fontSize = 16.sp)
             }
         }
-    }
-
-    @Composable
-    private fun ConnectorsPage() {
-        val ctx = this
-        val connected = remember(tick) { mutableStateOf<Boolean?>(null) }
-        LaunchedEffect(tick) {
-            connected.value = com.aura.ai.agent.GmailAuth.token(ctx) != null
-        }
-        Text(stringResource(R.string.s_connectors), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.gmail_help))
-        Text(
-            when (connected.value) {
-                true -> stringResource(R.string.gmail_connected)
-                false -> stringResource(R.string.gmail_not_connected)
-                else -> "…"
-            },
-            color = MaterialTheme.colorScheme.primary,
-        )
-        if (gmailState.isNotEmpty()) Text(gmailState, color = MaterialTheme.colorScheme.error)
-        Button(onClick = {
-            gmailState = ""
-            com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(ctx)
-                .authorize(com.aura.ai.agent.GmailAuth.request())
-                .addOnSuccessListener { r ->
-                    val pi = r.pendingIntent
-                    if (r.hasResolution() && pi != null) {
-                        gmailLauncher.launch(androidx.activity.result.IntentSenderRequest.Builder(pi.intentSender).build())
-                    } else tick++
-                }
-                .addOnFailureListener { gmailState = it.message?.take(200).orEmpty() }
-        }) { Text(stringResource(R.string.connect_gmail)) }
     }
 
     @Composable

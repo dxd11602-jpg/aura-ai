@@ -46,7 +46,6 @@ Example: save a note: doctor on Thursday</string>
     <string name="sugg1">Set an alarm for 7 AM</string>
     <string name="sugg2">Draft an email to my boss</string>
     <string name="sugg3">What can you do on my phone?</string>
-    <string name="connect_gmail">Connect Gmail</string>
     <string name="not_signed">Not signed in</string>
     <string name="s_account">Account</string>
     <string name="s_language">Language</string>
@@ -60,7 +59,7 @@ Example: save a note: doctor on Thursday</string>
     <string name="lang_ar">العربية</string>
     <string name="lang_en">English</string>
     <string name="privacy_text">Your chats, notes and approvals are stored only on this phone. To answer, your messages (and any photos you attach) are sent through the Zerkso server to Google Gemini. Sensitive actions always ask for your approval first, and emails, SMS and WhatsApp messages are only opened as drafts.</string>
-    <string name="connectors_text">Gmail: coming soon.</string>
+    <string name="connectors_text">Connectors: none yet.</string>
     <string name="about_text">Zerkso is a personal assistant that can work on your phone with your approval.</string>
     <string name="m_recents">Recents</string>
     <string name="m_more">More</string>
@@ -90,9 +89,6 @@ Example: save a note: doctor on Thursday</string>
     <string name="memory_help">Saved only on this phone. Relevant memories are sent to the AI with your question. Say "don't remember" in a message to skip it.</string>
     <string name="memory_count">%1$d memories saved</string>
     <string name="memory_clear">Clear memory</string>
-    <string name="gmail_not_connected">Gmail is not connected</string>
-    <string name="gmail_connected">Gmail connected</string>
-    <string name="gmail_help">Let Zerkso search and read your emails and write replies. Sending a reply always needs your approval.</string>
     <string name="voice_banner">Voice mode: talking only, no actions</string>
     <string name="voice_exit">Exit voice</string>
     <string name="voice_unavailable">Speech recognition is not available on this phone</string>
