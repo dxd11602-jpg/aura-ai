@@ -80,14 +80,20 @@ Example: save a note: doctor on Thursday</string>
     <string name="s_approvals">Approvals</string>
     <string name="auto_approve">Run actions without asking me</string>
     <string name="auto_help">Off (recommended): a popup asks you before every sensitive action. On: the assistant presses, types, runs commands and reads notifications on its own.</string>
-    <string name="auto_warn_title">Turn off approvals?</string>
-    <string name="auto_warn">With approvals off, Zerkso acts on your phone with no confirmation. If your phone is stolen or unlocked by someone else, or your Google account is hacked, that person gets the same full access through Zerkso: your messages, contacts, apps and files, and they can send messages, make calls and run commands. The assistant can also be fooled by text inside emails, web pages or notifications. By enabling this you accept full responsibility for everything Zerkso does while it is on, and the developers of Zerkso are not responsible for any loss or damage.</string>
+    <string name="auto_warn_title">Enable full auto-execution?</string>
+    <string name="auto_warn">With this mode on, Zerkso runs commands on your phone without asking at each step. If the phone is lost, used by someone else, or your account is hacked, they could reach your messages, contacts, apps and files, or send messages and make calls. The assistant can also be attacked by prompt injection hidden in messages, web pages or notifications, and parts of the context may be sent to the AI model provider. By enabling it you accept responsibility for what is executed and its consequences, to the extent the law allows. You can turn it off any time in Settings, and it switches itself off after 24 hours.</string>
     <string name="auto_enable">Enable</string>
-    <string name="auto_accept">I understand and accept full responsibility</string>
+    <string name="auto_accept">I understand the risks and agree to enable</string>
     <string name="allow_call">Allow phone calls</string>
     <string name="s_memory">Memory</string>
     <string name="memory_on">Remember what I tell you</string>
     <string name="memory_help">Saved only on this phone. Relevant memories are sent to the AI with your question. Say "don't remember" in a message to skip it.</string>
     <string name="memory_count">%1$d memories saved</string>
     <string name="memory_clear">Clear memory</string>
+    <string name="gmail_not_connected">Gmail is not connected</string>
+    <string name="gmail_connected">Gmail connected</string>
+    <string name="gmail_help">Let Zerkso search and read your emails and write replies. Sending a reply always needs your approval.</string>
+    <string name="voice_banner">Voice mode: talking only, no actions</string>
+    <string name="voice_exit">Exit voice</string>
+    <string name="voice_unavailable">Speech recognition is not available on this phone</string>
 </resources>

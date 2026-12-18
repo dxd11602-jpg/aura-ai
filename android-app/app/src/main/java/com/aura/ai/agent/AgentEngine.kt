@@ -35,6 +35,7 @@ fun sha256(text: String): String =
 class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context: Context) {
     private val appContext = context.applicationContext
     private val tools = toolRegistry(dao, appContext)
+    private fun voiceMode() = appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE).getBoolean("voice_mode", false)
 
     /** Earlier answers of the same conversation are sent as context (tool traces are not). */
     suspend fun createTask(prompt: String, conversationId: Long, images: List<String> = emptyList()): Long {
@@ -49,7 +50,9 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
             "ar" -> "\nAlways reply in Arabic."
             "en" -> "\nAlways reply in English."
             else -> ""
-        }))
+        } + if (voiceMode())
+            "\nVOICE MODE: the user is talking to you by voice. You have NO tools and cannot perform any action; if asked to do something, say you can't in voice mode. Reply in short natural spoken sentences, no markdown, no lists."
+        else ""))
         dao.recentDone(conversationId, 10).reversed().filter { it.result.isNotBlank() }.forEach {
             messages.put(message("user", it.prompt))
             messages.put(message("assistant", it.result))
@@ -105,7 +108,7 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
                 dao.updateTask(taskId, messages.toString(), TaskStatus.FAILED, "Step limit reached")
                 return
             }
-            val reply = llm.complete(messages, JSONArray(tools.values.map { it.schema() }))
+            val reply = llm.complete(messages, if (voiceMode()) JSONArray() else JSONArray(tools.values.map { it.schema() }))
             coroutineContext.ensureActive()
             val calls = reply.optJSONArray("tool_calls")
             if (calls == null || calls.length() == 0) {
@@ -129,9 +132,16 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
         val name = function.getString("name")
         val raw = function.optString("arguments", "{}").ifBlank { "{}" }
         val tool = tools[name] ?: return "blocked: unknown tool"
+        if (voiceMode()) return "blocked: voice mode, no actions allowed"
         val args = runCatching { JSONObject(raw) }.getOrNull() ?: return "error: invalid arguments"
 
-        val auto = appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE).getBoolean("auto_approve", false)
+        val ui = appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE)
+        var auto = ui.getBoolean("auto_approve", false)
+        // Safety: full-auto mode switches itself off after 24 hours.
+        if (auto && System.currentTimeMillis() - ui.getLong("auto_approve_at", 0L) > 24L * 3600 * 1000) {
+            ui.edit().putBoolean("auto_approve", false).apply()
+            auto = false
+        }
         if (tool.sensitive && auto) {
             dao.log(AuditEntity(taskId = taskId, event = "auto-approved: $name"))
         } else if (tool.sensitive) {

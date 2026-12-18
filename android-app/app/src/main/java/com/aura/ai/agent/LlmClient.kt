@@ -84,7 +84,7 @@ class LlmClient(private val settings: SecureSettings) {
             connection.doOutput = true
             connection.setRequestProperty("Authorization", "Bearer $bearer")
             connection.setRequestProperty("Content-Type", "application/json")
-            val body = JSONObject().put("model", settings.model).put("messages", messages).put("tools", tools)
+            val body = JSONObject().put("model", settings.model).put("messages", messages).also { if (tools.length() > 0) it.put("tools", tools) }
             val started = System.currentTimeMillis()
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = connection.responseCode

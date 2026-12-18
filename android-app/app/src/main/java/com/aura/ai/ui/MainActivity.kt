@@ -77,6 +77,47 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private val termuxPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
+    private val gmailLauncher =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { tick++ }
+    private var gmailState by mutableStateOf("")
+    private var voiceOn by mutableStateOf(false)
+    private val voiceTasks = HashSet<Long>()
+    private var spokenTask = 0L
+    private var tts: android.speech.tts.TextToSpeech? = null
+    private val speechLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+            val said = r.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!said.isNullOrBlank()) send(said.trim(), voice = true)
+        }
+
+    private fun setVoice(on: Boolean) {
+        voiceOn = on
+        getSharedPreferences("zerkso_ui", MODE_PRIVATE).edit().putBoolean("voice_mode", on).apply()
+        if (!on) tts?.stop()
+    }
+
+    private fun listen() {
+        setVoice(true)
+        val lang = getSharedPreferences("zerkso_ui", MODE_PRIVATE).getString("agent_lang", "")
+        val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+        if (lang == "ar" || (lang.isNullOrEmpty() && java.util.Locale.getDefault().language == "ar"))
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "ar-EG")
+        try { speechLauncher.launch(i) } catch (e: Exception) {
+            android.widget.Toast.makeText(this, getString(R.string.voice_unavailable), android.widget.Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun speak(text: String) {
+        val clean = text.replace(Regex("[*#`_>\\[\\]]"), " ").take(1500)
+        val t = tts ?: android.speech.tts.TextToSpeech(this) { st ->
+            if (st == android.speech.tts.TextToSpeech.SUCCESS) tts?.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "z")
+        }.also { tts = it; return }
+        t.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "z")
+    }
+
+    override fun onDestroy() { tts?.shutdown(); super.onDestroy() }
+
     private var tick by mutableIntStateOf(0)
     private var settingsPage by mutableIntStateOf(0)
     private var renameTarget by mutableStateOf<ConversationEntity?>(null)
@@ -107,6 +148,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        setVoice(false) // voice mode never survives a restart
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -174,11 +216,13 @@ class MainActivity : ComponentActivity() {
             if (bmp != null && pendingImages.size < 4) pendingImages.add(toDataUrl(bmp))
         }
 
-    private fun send(prompt: String, images: List<String> = emptyList()) = lifecycleScope.launch {
+    private fun send(prompt: String, images: List<String> = emptyList(), voice: Boolean = false) = lifecycleScope.launch {
         refreshSession()
         val conversation = current
             ?: dao.insertConversation(ConversationEntity(title = prompt.take(40))).also { current = it }
-        AgentService.run(this@MainActivity, engine.createTask(prompt, conversation, images))
+        val id = engine.createTask(prompt, conversation, images)
+        if (voice) voiceTasks.add(id)
+        AgentService.run(this@MainActivity, id)
     }
 
     private fun retry(task: TaskEntity) = lifecycleScope.launch {
@@ -397,6 +441,13 @@ class MainActivity : ComponentActivity() {
     private fun ChatScreen(openDrawer: () -> Unit) {
         val tasks by remember(current) { dao.tasksOf(current ?: -1L) }.collectAsState(emptyList())
         val recent by remember { dao.tasks() }.collectAsState(emptyList())
+        LaunchedEffect(tasks) {
+            val t = tasks.lastOrNull()
+            if (voiceOn && t != null && t.status == TaskStatus.DONE && t.id in voiceTasks && t.id != spokenTask && t.result.isNotBlank()) {
+                spokenTask = t.id
+                speak(t.result)
+            }
+        }
         val busy = recent.any {
             it.status == TaskStatus.QUEUED || it.status == TaskStatus.RUNNING || it.status == TaskStatus.WAITING
         }
@@ -521,6 +572,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
             var menu by remember { mutableStateOf(false) }
+            if (voiceOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text("🎙 " + stringResource(R.string.voice_banner), Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+                TextButton(onClick = { setVoice(false) }) { Text(stringResource(R.string.voice_exit)) }
+            }
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
@@ -557,6 +612,8 @@ class MainActivity : ComponentActivity() {
                             unfocusedIndicatorColor = Color.Transparent,
                         ),
                     )
+                    TextButton(onClick = { listen() }, contentPadding = PaddingValues(0.dp),
+                        modifier = Modifier.size(44.dp)) { Text("🎤", fontSize = 20.sp) }
                     val canSend = input.isNotBlank() || pendingImages.isNotEmpty() || pendingText.isNotEmpty()
                     Button(
                         enabled = canSend,
@@ -678,7 +735,7 @@ class MainActivity : ComponentActivity() {
                     2 -> LanguagePage()
                     3 -> PhonePage()
                     4 -> InfoPage(R.string.s_privacy, R.string.privacy_text)
-                    5 -> InfoPage(R.string.s_connectors, R.string.connectors_text)
+                    5 -> ConnectorsPage()
                     6 -> AdvancedPage()
                     8 -> SafetyPage()
                     9 -> MemoryPage()
@@ -704,6 +761,38 @@ class MainActivity : ComponentActivity() {
                 Text(title, fontSize = 16.sp)
             }
         }
+    }
+
+    @Composable
+    private fun ConnectorsPage() {
+        val ctx = this
+        val connected = remember(tick) { mutableStateOf<Boolean?>(null) }
+        LaunchedEffect(tick) {
+            connected.value = com.aura.ai.agent.GmailAuth.token(ctx) != null
+        }
+        Text(stringResource(R.string.s_connectors), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.gmail_help))
+        Text(
+            when (connected.value) {
+                true -> stringResource(R.string.gmail_connected)
+                false -> stringResource(R.string.gmail_not_connected)
+                else -> "…"
+            },
+            color = MaterialTheme.colorScheme.primary,
+        )
+        if (gmailState.isNotEmpty()) Text(gmailState, color = MaterialTheme.colorScheme.error)
+        Button(onClick = {
+            gmailState = ""
+            com.google.android.gms.auth.api.identity.Identity.getAuthorizationClient(ctx)
+                .authorize(com.aura.ai.agent.GmailAuth.request())
+                .addOnSuccessListener { r ->
+                    val pi = r.pendingIntent
+                    if (r.hasResolution() && pi != null) {
+                        gmailLauncher.launch(androidx.activity.result.IntentSenderRequest.Builder(pi.intentSender).build())
+                    } else tick++
+                }
+                .addOnFailureListener { gmailState = it.message?.take(200).orEmpty() }
+        }) { Text(stringResource(R.string.connect_gmail)) }
     }
 
     @Composable
