@@ -91,6 +91,10 @@ Example: save a note: doctor on Thursday</string>
     <string name="memory_clear">Clear memory</string>
     <string name="voice_banner">Voice mode: talking only, no actions</string>
     <string name="voice_exit">Exit voice</string>
+    <string name="voice_listening">Listening…</string>
+    <string name="voice_thinking">Thinking…</string>
+    <string name="voice_speaking">Speaking…</string>
+    <string name="voice_muted">Microphone muted</string>
     <string name="voice_unavailable">Speech recognition is not available on this phone</string>
     <string name="panic_title">Panic mode</string>
     <string name="panic_help">Use this if you think your account or phone was hacked. It instantly: stops all tasks, turns off auto-execution, signs you out, deletes the saved API key, switches off screen control, and blocks every action until you end it.</string>

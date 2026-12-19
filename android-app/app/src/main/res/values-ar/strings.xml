@@ -91,6 +91,10 @@
     <string name="memory_clear">مسح الذاكرة</string>
     <string name="voice_banner">وضع الصوت: كلام بس، مفيش تنفيذ أوامر</string>
     <string name="voice_exit">خروج من الصوت</string>
+    <string name="voice_listening">بسمعك…</string>
+    <string name="voice_thinking">بفكر…</string>
+    <string name="voice_speaking">بتكلم…</string>
+    <string name="voice_muted">المايك مكتوم</string>
     <string name="voice_unavailable">التعرف على الصوت مش متاح على الموبايل ده</string>
     <string name="panic_title">وضع الخطر</string>
     <string name="panic_help">استخدمه لو حاسس إن حسابك أو موبايلك اتهكر. بيعمل فوراً: يوقف كل المهام، يقفل التنفيذ التلقائي، يطلّعك من الحساب، يمسح مفتاح API المحفوظ، يقفل التحكم في الشاشة، ويمنع أي إجراء لحد ما تنهيه.</string>

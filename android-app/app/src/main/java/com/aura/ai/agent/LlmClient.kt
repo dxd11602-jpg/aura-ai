@@ -34,7 +34,7 @@ class LlmClient(private val settings: SecureSettings) {
         return text
     }
 
-    suspend fun complete(messages: JSONArray, tools: JSONArray): JSONObject {
+    suspend fun complete(messages: JSONArray, tools: JSONArray, voice: Boolean = false): JSONObject {
         val direct = settings.hasKey()
         val url: String
         val bearer: String
@@ -49,10 +49,10 @@ class LlmClient(private val settings: SecureSettings) {
         }
 
         var last: IOException? = null
-        for (attempt in 0 until 4) {
-            if (attempt > 0) delay(attempt * 3000L) // 3s, 6s, 9s
+        for (attempt in 0 until (if (voice) 2 else 4)) {
+            if (attempt > 0) delay(if (voice) 1000L else attempt * 3000L) // 3s, 6s, 9s (voice: one quick retry)
             try {
-                return withContext(Dispatchers.IO) { request(url, bearer, direct, messages, tools) }
+                return withContext(Dispatchers.IO) { request(url, bearer, direct, messages, tools, voice) }
             } catch (e: Retryable) {
                 last = e
             } catch (e: SocketTimeoutException) {
@@ -74,7 +74,7 @@ class LlmClient(private val settings: SecureSettings) {
         ""
     }
 
-    private fun request(url: String, bearer: String, direct: Boolean, messages: JSONArray, tools: JSONArray): JSONObject {
+    private fun request(url: String, bearer: String, direct: Boolean, messages: JSONArray, tools: JSONArray, voice: Boolean): JSONObject {
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = "POST"
@@ -84,7 +84,7 @@ class LlmClient(private val settings: SecureSettings) {
             connection.doOutput = true
             connection.setRequestProperty("Authorization", "Bearer $bearer")
             connection.setRequestProperty("Content-Type", "application/json")
-            val body = JSONObject().put("model", settings.model).put("messages", messages).also { if (tools.length() > 0) it.put("tools", tools) }
+            val body = JSONObject().put("model", settings.model).put("messages", messages).also { if (tools.length() > 0) it.put("tools", tools); if (voice && !direct) it.put("voice", true) }
             val started = System.currentTimeMillis()
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = connection.responseCode

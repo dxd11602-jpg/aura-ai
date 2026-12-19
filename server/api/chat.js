@@ -97,7 +97,10 @@ module.exports = async (req, res) => {
   // The model is chosen by the server, never by the client.
   const payload = { model: MODEL, messages: body.messages };
   if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools;
-  if (REASONING_EFFORT !== "off" && !reasoningRejected) payload.reasoning_effort = REASONING_EFFORT;
+  // Voice chat asks for the fastest answer: almost no thinking time.
+  const voice = body.voice === true;
+  if (voice) payload.reasoning_effort = "minimal";
+  else if (REASONING_EFFORT !== "off" && !reasoningRejected) payload.reasoning_effort = REASONING_EFFORT;
 
   // Give up after 25s so the app gets a fast, clear error instead of hanging.
   const controller = new AbortController();
@@ -117,7 +120,7 @@ module.exports = async (req, res) => {
     if (upstream.status === 400 && payload.reasoning_effort) {
       delete payload.reasoning_effort;
       upstream = await call(payload);
-      if (upstream.ok) reasoningRejected = true; // remember, so later calls skip the wasted first try
+      if (upstream.ok && !voice) reasoningRejected = true; // remember, so later calls skip the wasted first try
     }
     const text = await upstream.text();
     res.setHeader("x-zerkso-timing", `verify=${verifyMs};upstream=${Date.now() - tUp}`);

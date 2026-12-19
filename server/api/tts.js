@@ -1,10 +1,12 @@
-// Zerkso AI voice: turns a reply into natural speech with Gemini TTS. The key stays on the server.
+// Zerkso AI voice: turns a reply into natural speech with Gemini TTS and streams it back as it is generated.
+// The key stays on the server. Output: raw 16-bit mono PCM at 24 kHz.
 const chat = require("./chat.js");
 
 const MODEL = process.env.TTS_MODEL || "gemini-3.1-flash-tts-preview";
 const VOICE = process.env.TTS_VOICE || "Kore"; // other prebuilt voices: Puck, Charon, Aoede, Fenrir, Leda, Zephyr, Orus
 const DAILY_LIMIT = Number(process.env.TTS_DAILY_LIMIT || 150);
 const MAX_CHARS = 600;
+const BASE = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL;
 const usage = new Map();
 
 function underLimit(user) {
@@ -15,6 +17,11 @@ function underLimit(user) {
   usage.set(user, { day, count: count + 1 });
   return true;
 }
+
+const audioOf = (data) =>
+  ((data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [])
+    .filter((p) => p.inlineData && p.inlineData.data)
+    .map((p) => Buffer.from(p.inlineData.data, "base64"));
 
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).json({ error: "method not allowed" });
@@ -27,9 +34,9 @@ module.exports = async (req, res) => {
   if (!underLimit(user)) return res.status(429).json({ error: "daily limit reached" });
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
-  try {
-    const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+  const timer = setTimeout(() => controller.abort(), 25000);
+  const call = (url) =>
+    fetch(url, {
       method: "POST",
       headers: { "x-goog-api-key": process.env.GEMINI_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -41,13 +48,55 @@ module.exports = async (req, res) => {
       }),
       signal: controller.signal,
     });
-    if (!upstream.ok) return res.status(upstream.status === 429 ? 429 : 502).json({ error: "tts failed" });
-    const data = await upstream.json();
-    const part = ((data.candidates || [])[0]?.content?.parts || []).find((p) => p.inlineData && p.inlineData.data);
-    if (!part) return res.status(502).json({ error: "no audio" });
-    // Raw 16-bit mono PCM at 24 kHz.
-    res.status(200).setHeader("Content-Type", "application/octet-stream").send(Buffer.from(part.inlineData.data, "base64"));
+
+  let sent = false;
+  const send = (buf) => {
+    if (!sent) {
+      sent = true;
+      res.status(200).setHeader("Content-Type", "application/octet-stream").setHeader("Cache-Control", "no-store");
+    }
+    res.write(buf);
+  };
+  const event = (block) => {
+    for (const line of block.split(/\r?\n/)) {
+      if (!line.startsWith("data:")) continue;
+      try { audioOf(JSON.parse(line.slice(5))).forEach(send); } catch (e) { /* skip a broken event */ }
+    }
+  };
+
+  try {
+    // Streaming first: the phone starts playing while the rest is still being generated.
+    try {
+      const up = await call(BASE + ":streamGenerateContent?alt=sse");
+      if (up.ok && up.body) {
+        const reader = up.body.getReader();
+        const decoder = new TextDecoder();
+        let pending = "";
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          pending += decoder.decode(value, { stream: true });
+          let m;
+          while ((m = /\r?\n\r?\n/.exec(pending))) {
+            event(pending.slice(0, m.index));
+            pending = pending.slice(m.index + m[0].length);
+          }
+        }
+        if (pending.trim()) event(pending);
+      }
+    } catch (e) {
+      if (sent) return res.end(); // cut off mid-way: the phone keeps what it already received
+    }
+    // Fallback: one normal request when streaming is not available for this model.
+    if (!sent) {
+      const up = await call(BASE + ":generateContent");
+      if (!up.ok) return res.status(up.status === 429 ? 429 : 502).json({ error: "tts failed" });
+      audioOf(await up.json()).forEach(send);
+    }
+    if (!sent) return res.status(502).json({ error: "no audio" });
+    res.end();
   } catch (e) {
+    if (sent) return res.end();
     res.status(504).json({ error: "tts timed out" });
   } finally {
     clearTimeout(timer);

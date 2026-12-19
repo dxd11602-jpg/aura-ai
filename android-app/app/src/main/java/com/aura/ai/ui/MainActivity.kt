@@ -109,6 +109,29 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val voice by lazy { VoiceSession(this, settings) { refreshSession() } }
+    private var voiceScreen by mutableStateOf(false)
+    private val micPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            if (ok) openVoice() else android.widget.Toast.makeText(this, getString(R.string.voice_unavailable), android.widget.Toast.LENGTH_LONG).show()
+        }
+
+    private fun openVoice() {
+        if (!granted(Manifest.permission.RECORD_AUDIO)) { micPermission.launch(Manifest.permission.RECORD_AUDIO); return }
+        voiceScreen = true
+        voice.start()
+    }
+
+    private fun closeVoice() {
+        voice.stop()
+        voiceScreen = false
+    }
+
+    override fun onStop() {
+        if (voiceScreen) closeVoice() // never keep the microphone open in the background
+        super.onStop()
+    }
+
     private val player by lazy { VoicePlayer(settings) }
     private var speakJob: Job? = null
 
@@ -168,7 +191,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onDestroy() { tts?.shutdown(); player.stop(); super.onDestroy() }
+    override fun onDestroy() { tts?.shutdown(); player.stop(); voice.release(); super.onDestroy() }
 
     private var tick by mutableIntStateOf(0)
     private var settingsPage by mutableIntStateOf(0)
@@ -212,7 +235,10 @@ class MainActivity : ComponentActivity() {
         if (!AgentService.isRunning) lifecycleScope.launch { dao.markInterrupted() }
         setContent {
             MaterialTheme(colorScheme = AuraColors) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { App() }
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    App()
+                    if (voiceScreen) VoiceScreen(voice) { closeVoice() }
+                }
             }
         }
     }
@@ -667,7 +693,7 @@ class MainActivity : ComponentActivity() {
                             unfocusedIndicatorColor = Color.Transparent,
                         ),
                     )
-                    TextButton(onClick = { listen() }, contentPadding = PaddingValues(0.dp),
+                    TextButton(onClick = { openVoice() }, contentPadding = PaddingValues(0.dp),
                         modifier = Modifier.size(44.dp)) { Text("🎤", fontSize = 20.sp) }
                     val canSend = input.isNotBlank() || pendingImages.isNotEmpty() || pendingText.isNotEmpty()
                     Button(
