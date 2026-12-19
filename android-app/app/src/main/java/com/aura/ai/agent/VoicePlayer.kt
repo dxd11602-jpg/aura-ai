@@ -31,7 +31,7 @@ class VoicePlayer(private val settings: SecureSettings) {
             c.doOutput = true
             c.setRequestProperty("Authorization", "Bearer " + settings.idToken())
             c.setRequestProperty("Content-Type", "application/json")
-            c.outputStream.use { it.write(JSONObject().put("text", text).toString().toByteArray()) }
+            c.outputStream.use { it.write(JSONObject().put("text", text).put("voice", settings.voiceId).toString().toByteArray()) }
             if (c.responseCode != 200) null else c.inputStream.use { it.readBytes() }.takeIf { it.size > 1000 }
         } catch (e: IOException) {
             null
@@ -81,7 +81,7 @@ class VoicePlayer(private val settings: SecureSettings) {
      * Streams speech: playback starts as soon as the first bit arrives from the server.
      * Returns false if nothing could be played (the caller then uses the phone's own voice).
      */
-    suspend fun stream(text: String, onLevel: (Float) -> Unit): Boolean = withContext(Dispatchers.IO) {
+    suspend fun stream(text: String, onLevel: (Float) -> Unit, voice: String = settings.voiceId): Boolean = withContext(Dispatchers.IO) {
         val c = URL(SecureSettings.TTS_URL).openConnection() as HttpURLConnection
         var t: AudioTrack? = null
         var total = 0L
@@ -93,7 +93,7 @@ class VoicePlayer(private val settings: SecureSettings) {
             c.doOutput = true
             c.setRequestProperty("Authorization", "Bearer " + settings.idToken())
             c.setRequestProperty("Content-Type", "application/json")
-            c.outputStream.use { it.write(JSONObject().put("text", text).toString().toByteArray()) }
+            c.outputStream.use { it.write(JSONObject().put("text", text).put("voice", voice).toString().toByteArray()) }
             if (c.responseCode != 200) return@withContext false
             val track = AudioTrack.Builder()
                 .setAudioAttributes(

@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.StartOffset
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -36,9 +37,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aura.ai.R
@@ -88,7 +91,7 @@ private fun RoundButton(color: Color, onClick: () -> Unit, content: @Composable 
 }
 
 @Composable
-private fun Orb(phase: VoicePhase, level: Float) {
+internal fun Orb(phase: VoicePhase, level: Float, size: Dp = 340.dp) {
     val infinite = rememberInfiniteTransition(label = "orb")
     val drift by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "drift")
     val breathe by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
@@ -99,7 +102,7 @@ private fun Orb(phase: VoicePhase, level: Float) {
     }
     val grow by animateFloatAsState(target, tween(140), label = "grow")
     val speed = if (phase == VoicePhase.THINKING) 2.2f else 1f
-    Canvas(Modifier.size(340.dp)) {
+    Canvas(Modifier.size(size)) {
         val c = Offset(size.width / 2, size.height / 2)
         val r = size.minDimension / 2 * 0.78f * (1f + grow)
         drawCircle(
@@ -123,6 +126,39 @@ private fun Orb(phase: VoicePhase, level: Float) {
                     size = Size(w, h),
                 )
             }
+        }
+    }
+}
+
+/** The small blue orb used as the app's logo. */
+@Composable
+internal fun OrbLogo(size: Dp) {
+    Canvas(Modifier.size(size)) {
+        drawCircle(
+            brush = Brush.verticalGradient(
+                0f to Color(0xFF3D76EE), 0.5f to Color(0xFF8FB0FF), 1f to Color(0xFFEFF3FF),
+            ),
+            radius = this.size.minDimension / 2,
+        )
+    }
+}
+
+/** Three softly bouncing dots shown while the AI is thinking. */
+@Composable
+internal fun TypingDots() {
+    val t = rememberInfiniteTransition(label = "dots")
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        for (i in 0..2) {
+            val a by t.animateFloat(
+                0.3f, 1f,
+                infiniteRepeatable(tween(500, easing = FastOutSlowInEasing), RepeatMode.Reverse, initialStartOffset = StartOffset(i * 160)),
+                label = "dot$i",
+            )
+            Box(
+                Modifier.size(8.dp)
+                    .graphicsLayer { alpha = a; scaleX = 0.6f + 0.4f * a; scaleY = 0.6f + 0.4f * a }
+                    .background(Color(0xFF7AB0FF), CircleShape),
+            )
         }
     }
 }

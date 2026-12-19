@@ -35,6 +35,12 @@ fun toolRegistry(dao: AuraDao, context: Context): Map<String, Tool> = (listOf(
     Tool("list_notes", "List saved notes with their ids", emptyMap()) {
         dao.notes().joinToString("\n") { n -> "${n.id}: ${n.text}" }.ifEmpty { "no notes" }
     },
+    Tool(
+        "propose_plan",
+        "Big tasks only: show the user a numbered plan and wait for approval before doing anything else",
+        mapOf("plan" to "string"),
+        sensitive = true,
+    ) { "approved: now carry out the plan step by step and keep to every detail of the brief" },
     Tool("delete_note", "Delete a note by id", mapOf("id" to "integer"), sensitive = true) {
         if (dao.deleteNote(it.getLong("id")) == 1) "deleted" else "not found"
     },

@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List as ListIcon
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -58,16 +59,39 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 private val AuraColors = darkColorScheme(
-    primary = Color(0xFF7DE3FF),
-    onPrimary = Color(0xFF00313D),
-    primaryContainer = Color(0xFF1F3A5F),
-    onPrimaryContainer = Color(0xFFD6F3FF),
-    secondary = Color(0xFFC9A7FF),
-    background = Color(0xFF0F0D1E),
-    surface = Color(0xFF0F0D1E),
-    surfaceVariant = Color(0xFF1E1B33),
-    onSurfaceVariant = Color(0xFFE6E1F5),
+    primary = Color(0xFF7AB0FF),
+    onPrimary = Color(0xFF06214A),
+    primaryContainer = Color(0xFF1B3A73),
+    onPrimaryContainer = Color(0xFFE3EDFF),
+    secondary = Color(0xFFB9A6FF),
+    background = Color(0xFF0A0F1F),
+    onBackground = Color(0xFFE8ECF6),
+    surface = Color(0xFF0A0F1F),
+    onSurface = Color(0xFFE8ECF6),
+    surfaceVariant = Color(0xFF141C33),
+    onSurfaceVariant = Color(0xFFC3CBE0),
+    surfaceContainer = Color(0xFF0F1630),
+    surfaceContainerHigh = Color(0xFF141C33),
+    surfaceContainerHighest = Color(0xFF1A2440),
+    outline = Color(0xFF3A4668),
+    outlineVariant = Color(0xFF222C4A),
     error = Color(0xFFFF8A80),
+)
+
+private val AuraTypography = Typography(
+    headlineMedium = androidx.compose.ui.text.TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+    headlineSmall = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+    titleLarge = androidx.compose.ui.text.TextStyle(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
+    titleMedium = androidx.compose.ui.text.TextStyle(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+    bodyLarge = androidx.compose.ui.text.TextStyle(fontSize = 16.sp, lineHeight = 25.sp),
+    bodyMedium = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, lineHeight = 22.sp),
+    labelLarge = androidx.compose.ui.text.TextStyle(fontSize = 14.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+)
+
+private val AuraShapes = Shapes(
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
 )
 
 class MainActivity : ComponentActivity() {
@@ -238,7 +262,7 @@ class MainActivity : ComponentActivity() {
         // Recover tasks left behind when the process was killed.
         if (!AgentService.isRunning) lifecycleScope.launch { dao.markInterrupted() }
         setContent {
-            MaterialTheme(colorScheme = AuraColors) {
+            MaterialTheme(colorScheme = AuraColors, typography = AuraTypography, shapes = AuraShapes) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     App()
                     if (voiceScreen) VoiceScreen(voice) { closeVoice() }
@@ -313,11 +337,13 @@ class MainActivity : ComponentActivity() {
             if (bmp != null && pendingImages.size < 4) pendingImages.add(toDataUrl(bmp))
         }
 
-    private fun send(prompt: String, images: List<String> = emptyList(), voice: Boolean = false) = lifecycleScope.launch {
+    private var missionOn by mutableStateOf(false)
+
+    private fun send(prompt: String, images: List<String> = emptyList(), voice: Boolean = false, mission: Boolean = false) = lifecycleScope.launch {
         refreshSession()
         val conversation = current
             ?: dao.insertConversation(ConversationEntity(title = prompt.take(40))).also { current = it }
-        val id = engine.createTask(prompt, conversation, images)
+        val id = engine.createTask(prompt, conversation, images, mission)
         if (voice) voiceTasks.add(id)
         AgentService.run(this@MainActivity, id)
     }
@@ -376,10 +402,12 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, null) }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    when (screen) {
-                        0 -> ChatScreen(openDrawer)
-                        2 -> ApprovalsScreen(approvals)
-                        else -> SettingsScreen()
+                    androidx.compose.animation.Crossfade(targetState = screen, label = "screen") { s ->
+                        when (s) {
+                            0 -> ChatScreen(openDrawer)
+                            2 -> ApprovalsScreen(approvals)
+                            else -> SettingsScreen()
+                        }
                     }
                 }
             }
@@ -390,7 +418,7 @@ class MainActivity : ComponentActivity() {
                 title = { Text(stringResource(R.string.approvals)) },
                 text = {
                     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(a.tool, style = MaterialTheme.typography.titleMedium)
+                        Text(toolTitle(a.tool), style = MaterialTheme.typography.titleMedium)
                         Text(a.arguments)
                     }
                 },
@@ -457,8 +485,7 @@ class MainActivity : ComponentActivity() {
         val shown = conversations.filter { it.title.contains(query.trim(), ignoreCase = true) }
         ModalDrawerSheet {
             Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
-                Text("Zerkso ✦", style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(vertical = 16.dp))
+                Box(Modifier.padding(vertical = 16.dp)) { Brand() }
                 Text(stringResource(R.string.m_recents), fontSize = 13.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
@@ -569,7 +596,7 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, null) }
-                Text("Zerkso ✦", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                Brand()
                 Spacer(Modifier.weight(1f))
                 if (busy) TextButton(onClick = { stopAll() }) { Text(stringResource(R.string.stop)) }
                 Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -633,7 +660,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("✦", fontSize = 44.sp, color = MaterialTheme.colorScheme.primary)
+                        Orb(VoicePhase.LISTENING, 0f, 150.dp)
                         Text(stringResource(R.string.empty_chat),
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f))
                         Spacer(Modifier.height(8.dp))
@@ -654,7 +681,7 @@ class MainActivity : ComponentActivity() {
                     contentPadding = PaddingValues(vertical = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    items(tasks, key = { it.id }) { TaskBubbles(it) }
+                    items(tasks, key = { it.id }) { Box(Modifier.animateItem()) { TaskBubbles(it) } }
                 }
             }
             if (pendingImages.isNotEmpty() || pendingText.isNotEmpty()) {
@@ -669,6 +696,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
             var menu by remember { mutableStateOf(false) }
+            if (missionOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.mission_chip), Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                TextButton(onClick = { missionOn = false }) { Text("✕") }
+            }
             if (lockdownOn) Text("🚨 " + stringResource(R.string.panic_banner), color = MaterialTheme.colorScheme.error)
             if (voiceOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("🎙 " + stringResource(R.string.voice_banner), Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
@@ -677,6 +708,7 @@ class MainActivity : ComponentActivity() {
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             ) {
                 Row(
@@ -693,6 +725,12 @@ class MainActivity : ComponentActivity() {
                                 onClick = { menu = false; pickPhoto.launch("image/*") })
                             DropdownMenuItem(text = { Text("📄  " + stringResource(R.string.attach_files)) },
                                 onClick = { menu = false; pickFile.launch("*/*") })
+                            DropdownMenuItem(text = { Text("📋  " + stringResource(R.string.mission_menu)) },
+                                onClick = {
+                                    menu = false
+                                    if (settings.hasKey() || settings.planMission) missionOn = !missionOn
+                                    else android.widget.Toast.makeText(this@MainActivity, getString(R.string.mission_paid), android.widget.Toast.LENGTH_LONG).show()
+                                })
                             DropdownMenuItem(text = { Text("🔌  " + stringResource(R.string.phone_access)) },
                                 onClick = { menu = false; screen = 3 })
                         }
@@ -718,7 +756,8 @@ class MainActivity : ComponentActivity() {
                         onClick = {
                             val text = (input.trim() + if (pendingText.isNotEmpty())
                                 "\n\n[file: $pendingName]\n$pendingText" else "").ifBlank { "?" }
-                            send(text, pendingImages.toList())
+                            send(text, pendingImages.toList(), mission = missionOn)
+                            missionOn = false
                             input = ""; pendingImages.clear(); pendingText = ""; pendingName = ""
                         },
                         shape = CircleShape,
@@ -744,9 +783,9 @@ class MainActivity : ComponentActivity() {
                     TaskStatus.WAITING -> Text(stringResource(R.string.waiting))
                     TaskStatus.CANCELLED -> Text(stringResource(R.string.cancelled))
                     else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(R.string.thinking))
+                        TypingDots()
+                        Spacer(Modifier.width(10.dp))
+                        Text(stringResource(R.string.thinking), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -761,6 +800,18 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
+    private fun Brand() {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OrbLogo(24.dp)
+            Spacer(Modifier.width(10.dp))
+            Text("Zerkso", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground)
+        }
+    }
+
+    @Composable
+    private fun toolTitle(tool: String): String = if (tool == "propose_plan") "📋 " + stringResource(R.string.plan_review) else tool
+
+    @Composable
     private fun BubbleRow(mine: Boolean, content: @Composable () -> Unit) {
         Row(
             Modifier.fillMaxWidth(),
@@ -768,11 +819,12 @@ class MainActivity : ComponentActivity() {
         ) {
             Surface(
                 shape = RoundedCornerShape(
-                    topStart = 18.dp, topEnd = 18.dp,
-                    bottomStart = if (mine) 18.dp else 4.dp, bottomEnd = if (mine) 4.dp else 18.dp),
+                    topStart = 22.dp, topEnd = 22.dp,
+                    bottomStart = if (mine) 22.dp else 6.dp, bottomEnd = if (mine) 6.dp else 22.dp),
                 color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.widthIn(max = 320.dp),
-            ) { Box(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) { content() } }
+                border = if (mine) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.widthIn(max = 330.dp),
+            ) { Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { content() } }
         }
     }
 
@@ -790,7 +842,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(a.tool, style = MaterialTheme.typography.titleMedium)
+                            Text(toolTitle(a.tool), style = MaterialTheme.typography.titleMedium)
                             Text(a.arguments)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Button(onClick = { decide(a, true) }) { Text(stringResource(R.string.approve)) }
@@ -819,6 +871,7 @@ class MainActivity : ComponentActivity() {
                 }
                 SettingsRow(Icons.Filled.Person, stringResource(R.string.s_account)) { settingsPage = 1 }
                 SettingsRow(Icons.Filled.Star, stringResource(R.string.s_plan)) { settingsPage = 10 }
+                SettingsRow(Icons.Filled.Face, stringResource(R.string.s_model_voice)) { settingsPage = 12 }
                 if (settings.isOwner) SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_owner)) { settingsPage = 11 }
                 SettingsRow(Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
                 SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
@@ -841,6 +894,7 @@ class MainActivity : ComponentActivity() {
                     9 -> MemoryPage()
                     10 -> PlanPage()
                     11 -> OwnerPage()
+                    12 -> ModelVoicePage()
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
@@ -885,6 +939,88 @@ class MainActivity : ComponentActivity() {
         }
         if (err.isNotEmpty()) Text(err, color = MaterialTheme.colorScheme.error)
         Button(onClick = { load() }, enabled = !loading) { Text(stringResource(R.string.plan_refresh)) }
+    }
+
+    @Composable
+    private fun ChoiceCard(
+        selected: Boolean, enabled: Boolean, title: String, subtitle: String, onClick: () -> Unit,
+        trailing: @Composable () -> Unit = {},
+    ) {
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            border = androidx.compose.foundation.BorderStroke(
+                if (selected) 1.5.dp else 1.dp,
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        ) {
+            Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.45f))
+                    Text(subtitle, fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.5f))
+                }
+                if (!enabled) Text("🔒", fontSize = 16.sp)
+                if (selected) Text("✓", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp)
+                trailing()
+            }
+        }
+    }
+
+    @Composable
+    private fun ModelVoicePage() {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        var info by remember { mutableStateOf<PlanInfo?>(null) }
+        var err by remember { mutableStateOf("") }
+        var tier by remember { mutableStateOf(settings.modelTier) }
+        var voiceId by remember { mutableStateOf(settings.voiceId) }
+        var playing by remember { mutableStateOf("") }
+        var sample by remember { mutableStateOf<Job?>(null) }
+        val sampleText = stringResource(R.string.mv_sample)
+        val locked = stringResource(R.string.mv_locked)
+        val failed = stringResource(R.string.mv_preview_fail)
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            if (!settings.hasKey() && settings.signedIn) {
+                try { info = withFreshToken { PlanClient(settings).fetch() } } catch (e: Exception) { err = (e.message ?: "Error").take(120) }
+            }
+        }
+        Text(stringResource(R.string.s_model_voice), style = MaterialTheme.typography.titleLarge)
+        if (settings.hasKey()) { Text(stringResource(R.string.plan_own_key)); return }
+        if (!settings.signedIn) { Text(stringResource(R.string.not_signed)); return }
+        val p = info
+        if (p == null) {
+            if (err.isEmpty()) CircularProgressIndicator() else Text(err, color = MaterialTheme.colorScheme.error)
+            return
+        }
+        Text(stringResource(R.string.mv_model), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        p.tiers.forEach { t ->
+            ChoiceCard(tier == t.key, t.allowed, t.name, stringResource(R.string.mv_weight, t.weight), {
+                if (t.allowed) { tier = t.key; settings.modelTier = t.key }
+                else android.widget.Toast.makeText(this@MainActivity, locked, android.widget.Toast.LENGTH_SHORT).show()
+            })
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.mv_voice), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+        if (p.plan == "free") Text(stringResource(R.string.mv_free_voice), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        p.voices.forEach { v ->
+            ChoiceCard(voiceId == v.id, v.allowed, v.id, v.style, {
+                if (v.allowed) { voiceId = v.id; settings.voiceId = v.id }
+                else android.widget.Toast.makeText(this@MainActivity, locked, android.widget.Toast.LENGTH_SHORT).show()
+            }) {
+                if (v.allowed) TextButton(onClick = {
+                    sample?.cancel()
+                    sample = scope.launch {
+                        playing = v.id
+                        val ok = try { VoicePlayer(settings).stream(sampleText, {}, v.id) } catch (e: java.io.IOException) { false }
+                        if (!ok) android.widget.Toast.makeText(this@MainActivity, failed, android.widget.Toast.LENGTH_SHORT).show()
+                        playing = ""
+                    }
+                }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(40.dp)) {
+                    if (playing == v.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(Icons.Filled.PlayArrow, null)
+                }
+            }
+        }
     }
 
     @Composable
@@ -995,13 +1131,15 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun SettingsRow(icon: ImageVector, title: String, onClick: () -> Unit) {
         Surface(
-            shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         ) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, null)
+                Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(14.dp))
-                Text(title, fontSize = 16.sp)
+                Text(title, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -1206,6 +1344,7 @@ class MainActivity : ComponentActivity() {
         var key by remember { mutableStateOf("") }
         var model by remember { mutableStateOf(settings.model) }
         var url by remember { mutableStateOf(settings.baseUrl) }
+        var servers by remember { mutableStateOf(settings.backupServers) }
         var saved by remember { mutableStateOf(false) }
         var hasKey by remember { mutableStateOf(settings.hasKey()) }
         Text(stringResource(R.string.advanced), style = MaterialTheme.typography.titleMedium)
@@ -1229,7 +1368,14 @@ class MainActivity : ComponentActivity() {
             label = { Text(stringResource(R.string.base_url)) },
             singleLine = true, modifier = Modifier.fillMaxWidth(),
         )
+        OutlinedTextField(
+            servers, { servers = it; saved = false },
+            label = { Text(stringResource(R.string.backup_servers)) },
+            supportingText = { Text(stringResource(R.string.backup_servers_hint)) },
+            minLines = 2, modifier = Modifier.fillMaxWidth(),
+        )
         Button(onClick = {
+            settings.backupServers = servers
             if (key.isNotBlank()) settings.saveApiKey(key)
             settings.model = model
             settings.baseUrl = url

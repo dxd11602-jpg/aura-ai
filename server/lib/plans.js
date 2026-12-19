@@ -4,12 +4,27 @@ const store = require("./store");
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const num = (name, fallback) => Number(process.env[name] || fallback);
 
+// Model tiers: what the user picks. A smarter tier uses more of the budget per token (weight).
+const TIERS = {
+  fast: { name: "سريع", model: MODEL, weight: 1 },
+  balanced: { name: "متوازن", model: process.env.MODEL_BALANCED || "gemini-3.5-flash", weight: 3 },
+  smart: { name: "ذكي", model: process.env.MODEL_SMART || "gemini-3.8-flash", weight: 6 },
+  deep: { name: "عميق", model: process.env.MODEL_DEEP || "gemini-3.1-pro-preview", weight: 12 },
+  open: { name: "مفتوح المصدر", model: "llama-3.3-70b-versatile", weight: 1 },
+};
+
+// Gemini prebuilt voices, with a short style note.
+const VOICES = {
+  Kore: "هادي وواثق", Puck: "حيوي ومرح", Aoede: "خفيف ومريح", Charon: "رصين ومعلوماتي", Leda: "شبابي",
+  Zephyr: "مشرق", Sulafat: "دافئ", Achird: "ودود", Fenrir: "متحمس", Orus: "قوي وثابت",
+};
+
 // Budgets are tokens per period. Models default to MODEL until MODEL_<PLAN> is set in Vercel.
 const PLANS = {
-  free: { name: "مجاني", period: "day", budget: num("BUDGET_FREE", 100000), history: 10, voice: "system", model: MODEL },
-  cloud: { name: "سحابة", period: "month", budget: num("BUDGET_CLOUD", 3000000), history: 40, voice: "natural", model: process.env.MODEL_CLOUD || MODEL, ttsModel: process.env.TTS_MODEL_CLOUD },
-  sky: { name: "سماء", period: "month", budget: num("BUDGET_SKY", 8000000), history: 60, voice: "natural", model: process.env.MODEL_SKY || MODEL, ttsModel: process.env.TTS_MODEL_SKY },
-  orbit: { name: "مدار", period: "month", budget: num("BUDGET_ORBIT", 20000000), history: 80, voice: "natural", model: process.env.MODEL_ORBIT || MODEL, ttsModel: process.env.TTS_MODEL_ORBIT },
+  free: { name: "مجاني", period: "day", budget: num("BUDGET_FREE", 100000), history: 10, voice: "system", model: MODEL, tiers: ["fast"], voices: [] },
+  cloud: { name: "سحابة", period: "month", budget: num("BUDGET_CLOUD", 3000000), history: 40, voice: "natural", model: process.env.MODEL_CLOUD || MODEL, ttsModel: process.env.TTS_MODEL_CLOUD, tiers: ["fast", "balanced", "open"], voices: ["Kore", "Puck", "Aoede"] },
+  sky: { name: "سماء", period: "month", budget: num("BUDGET_SKY", 8000000), history: 60, voice: "natural", model: process.env.MODEL_SKY || MODEL, ttsModel: process.env.TTS_MODEL_SKY, tiers: ["fast", "balanced", "open", "smart"], voices: ["Kore", "Puck", "Aoede", "Charon", "Leda", "Zephyr", "Sulafat"] },
+  orbit: { name: "مدار", period: "month", budget: num("BUDGET_ORBIT", 20000000), history: 80, voice: "natural", model: process.env.MODEL_ORBIT || MODEL, ttsModel: process.env.TTS_MODEL_ORBIT, tiers: ["fast", "balanced", "open", "smart", "deep"], voices: Object.keys(VOICES) },
 };
 
 const owners = new Set((process.env.OWNER_EMAILS || "dxd11602@gmail.com").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean));
@@ -57,6 +72,17 @@ async function usedTokens(id, plan) {
   try { return Number((await store.get(`use:${id}:${periodInfo(plan).key}`)) || 0); } catch (e) { return 0; }
 }
 
+/** The tier to use: the user's choice if their plan allows it, else the plan's first. Voice chat is capped at "balanced" for speed. */
+function pickTier(plan, wanted, forVoice) {
+  let tier = plan.tiers.includes(wanted) ? wanted : plan.tiers[0];
+  if (forVoice && (tier === "smart" || tier === "deep")) tier = plan.tiers.includes("balanced") ? "balanced" : plan.tiers[0];
+  return tier;
+}
+
+function pickVoice(plan, wanted) {
+  return plan.voices.includes(wanted) ? wanted : plan.voices[0] || "Kore";
+}
+
 async function charge(id, plan, tokens) {
   if (!(tokens > 0)) return;
   try { await store.incrBy(`use:${id}:${periodInfo(plan).key}`, Math.ceil(tokens), periodInfo(plan).ttl); } catch (e) { /* never block a reply */ }
@@ -77,4 +103,4 @@ async function setPlan(id, key, months) {
   return until;
 }
 
-module.exports = { PLANS, planOf, getPlan, isOwner, touch, periodInfo, usedTokens, charge, setPlan };
+module.exports = { PLANS, TIERS, VOICES, pickTier, pickVoice, planOf, getPlan, isOwner, touch, periodInfo, usedTokens, charge, setPlan };

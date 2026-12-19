@@ -27,6 +27,7 @@ module.exports = async (req, res) => {
   if (plan.voice !== "natural") return res.status(403).json({ error: "plan" });
   if ((await plans.usedTokens(id, plan)) >= plan.budget) return res.status(429).json({ error: "plan limit reached" });
   const base = BASE + (plan.ttsModel || MODEL);
+  const voice = plans.pickVoice(plan, req.body && req.body.voice);
   await plans.charge(id, plan, Math.ceil(text.length / 2)); // speech is billed to the same token budget
 
   const controller = new AbortController();
@@ -39,7 +40,7 @@ module.exports = async (req, res) => {
         contents: [{ parts: [{ text: "Say in a warm, natural, relaxed, friendly voice, like a real person chatting: " + text }] }],
         generationConfig: {
           responseModalities: ["AUDIO"],
-          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: VOICE } } },
+          speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
         },
       }),
       signal: controller.signal,
@@ -85,9 +86,31 @@ module.exports = async (req, res) => {
     }
     // Fallback: one normal request when streaming is not available for this model.
     if (!sent) {
-      const up = await call(base + ":generateContent");
-      if (!up.ok) return res.status(up.status === 429 ? 429 : 502).json({ error: "tts failed" });
-      audioOf(await up.json()).forEach(send);
+      try {
+        const up = await call(base + ":generateContent");
+        if (up.ok) audioOf(await up.json()).forEach(send);
+      } catch (e) { /* try the alternative voice */ }
+    }
+    // Alternative voice: OpenAI speech (raw 24 kHz PCM too) when Gemini could not speak.
+    if (!sent && process.env.OPENAI_API_KEY) {
+      try {
+        const up = await fetch("https://api.openai.com/v1/audio/speech", {
+          method: "POST",
+          headers: { Authorization: "Bearer " + process.env.OPENAI_API_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ model: process.env.OPENAI_TTS_MODEL || "gpt-4o-mini-tts", voice: process.env.OPENAI_TTS_VOICE || "nova", input: text, response_format: "pcm" }),
+          signal: controller.signal,
+        });
+        if (up.ok && up.body) {
+          const reader = up.body.getReader();
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            send(Buffer.from(value));
+          }
+        }
+      } catch (e) {
+        if (sent) return res.end();
+      }
     }
     if (!sent) return res.status(502).json({ error: "no audio" });
     res.end();

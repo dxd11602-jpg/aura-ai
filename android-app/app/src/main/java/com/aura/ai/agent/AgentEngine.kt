@@ -14,6 +14,14 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private const val MAX_STEPS = 8
+private const val MISSION_STEPS = 40
+private const val MISSION_MARK = "BIG TASK MODE"
+private const val MISSION_RULES = """
+BIG TASK MODE. The user's message is a big task with detailed requirements (the brief).
+1. Your FIRST action must be propose_plan: a numbered plan of at most 12 steps that restates every requirement of the brief that matters (numbers, order, style, timing, names). Do nothing else until the plan is approved.
+2. After approval, do the steps in order. After each step check the result against the brief. Never drop, soften or change a detail.
+3. If something essential is missing or contradicts itself, ask in your reply instead of guessing.
+4. Finish with a short report: what was done, what was not, and why."""
 private const val APPROVAL_TTL_MS = 10 * 60_000L
 
 private const val SYSTEM_PROMPT = """You are Zerkso, a personal assistant. Reply in the user's language.
@@ -38,13 +46,13 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
         Guard.lockdown(appContext)
 
     /** Earlier answers of the same conversation are sent as context (tool traces are not). */
-    suspend fun createTask(prompt: String, conversationId: Long, images: List<String> = emptyList()): Long {
+    suspend fun createTask(prompt: String, conversationId: Long, images: List<String> = emptyList(), mission: Boolean = false): Long {
         val memory = MemoryStore(appContext)
-        val remembered = if (memory.enabled()) memory.relevant(prompt) else emptyList()
+        val remembered = if (memory.enabled() && !mission) memory.relevant(prompt) else emptyList()
         val memoryText = if (remembered.isEmpty()) "" else
             "\nThings the user told you earlier (may be outdated):\n" + remembered.joinToString("\n") { "- $it" }
-        if (memory.enabled() && !MemoryStore.skip(prompt)) memory.add(prompt.substringBefore("\n\n[file:"))
-        val messages = JSONArray().put(message("system", SYSTEM_PROMPT + memoryText + when (
+        if (memory.enabled() && !mission && !MemoryStore.skip(prompt)) memory.add(prompt.substringBefore("\n\n[file:"))
+        val messages = JSONArray().put(message("system", SYSTEM_PROMPT + (if (mission) MISSION_RULES else "") + memoryText + when (
             appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE).getString("agent_lang", "")
         ) {
             "ar" -> "\nAlways reply in Arabic."
@@ -112,7 +120,8 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
             }
 
             val used = (0 until messages.length()).count { messages.getJSONObject(it).has("tool_calls") }
-            if (used >= MAX_STEPS) {
+            val limit = if (messages.getJSONObject(0).optString("content").contains(MISSION_MARK)) MISSION_STEPS else MAX_STEPS
+            if (used >= limit) {
                 dao.updateTask(taskId, messages.toString(), TaskStatus.FAILED, "Step limit reached")
                 return
             }

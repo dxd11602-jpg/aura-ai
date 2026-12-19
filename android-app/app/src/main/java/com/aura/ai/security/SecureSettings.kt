@@ -27,6 +27,28 @@ class SecureSettings(context: Context) {
         get() = prefs.getInt("plan_history", 10)
         set(v) = prefs.edit().putInt("plan_history", v).apply()
 
+    /** Extra servers (https only), tried in turn if the main one is down. They receive the sign-in token, so only trusted ones. */
+    var backupServers: String
+        get() = prefs.getString("backup_servers", "")!!
+        set(v) = prefs.edit().putString("backup_servers", v).apply()
+
+    fun serverBases(): List<String> =
+        (listOf(BASE) + backupServers.lines().map { it.trim().trimEnd('/') }.filter { it.startsWith("https://") && it.length > 12 }).distinct()
+
+    /** The model tier and natural voice the user picked (the server checks that the plan allows them). */
+    var modelTier: String
+        get() = prefs.getString("model_tier", "fast")!!
+        set(v) = prefs.edit().putString("model_tier", v).apply()
+
+    var voiceId: String
+        get() = prefs.getString("voice_id", "")!!
+        set(v) = prefs.edit().putString("voice_id", v).apply()
+
+    /** Big tasks need a paid plan (or the user's own API key); the server tells the app which plan this is. */
+    var planMission: Boolean
+        get() = prefs.getBoolean("plan_mission", false)
+        set(v) = prefs.edit().putBoolean("plan_mission", v).apply()
+
     /** Set by the server for the owner account only; it just decides whether the dashboard row is shown. */
     var isOwner: Boolean
         get() = prefs.getBoolean("is_owner", false)
@@ -78,6 +100,7 @@ class SecureSettings(context: Context) {
     }
 
     companion object {
+        const val BASE = "https://aura-ai-server-rust.vercel.app"
         const val SERVER_URL = "https://aura-ai-server-rust.vercel.app/api/chat"
         const val TTS_URL = "https://aura-ai-server-rust.vercel.app/api/tts"
         const val USAGE_URL = "https://aura-ai-server-rust.vercel.app/api/usage"

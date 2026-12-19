@@ -38,23 +38,23 @@ class LlmClient(private val settings: SecureSettings) {
 
     suspend fun complete(messages: JSONArray, tools: JSONArray, voice: Boolean = false): JSONObject {
         val direct = settings.hasKey()
-        val url: String
+        val urls: List<String>
         val bearer: String
         if (direct) {
             if (!settings.baseUrl.startsWith("https://")) throw IOException("Base URL must use https")
-            url = "${settings.baseUrl}/chat/completions"
+            urls = listOf("${settings.baseUrl}/chat/completions")
             bearer = settings.apiKey()
         } else {
             bearer = settings.idToken()
             if (bearer.isEmpty()) throw IOException("Sign in from Settings / سجّل الدخول من الإعدادات")
-            url = SecureSettings.SERVER_URL
+            urls = settings.serverBases().map { it + "/api/chat" } // main server first, then the backups
         }
 
         var last: IOException? = null
         for (attempt in 0 until (if (voice) 2 else 4)) {
             if (attempt > 0) delay(if (voice) 1000L else attempt * 3000L) // 3s, 6s, 9s (voice: one quick retry)
             try {
-                return withContext(Dispatchers.IO) { request(url, bearer, direct, messages, tools, voice) }
+                return withContext(Dispatchers.IO) { request(urls[attempt % urls.size], bearer, direct, messages, tools, voice) }
             } catch (e: Retryable) {
                 last = e
             } catch (e: SocketTimeoutException) {
@@ -86,7 +86,7 @@ class LlmClient(private val settings: SecureSettings) {
             connection.doOutput = true
             connection.setRequestProperty("Authorization", "Bearer $bearer")
             connection.setRequestProperty("Content-Type", "application/json")
-            val body = JSONObject().put("model", settings.model).put("messages", messages).also { if (tools.length() > 0) it.put("tools", tools); if (voice && !direct) it.put("voice", true) }
+            val body = JSONObject().put("model", settings.model).put("messages", messages).also { if (tools.length() > 0) it.put("tools", tools); if (voice && !direct) it.put("voice", true); if (!direct) it.put("tier", settings.modelTier) }
             val started = System.currentTimeMillis()
             connection.outputStream.use { it.write(body.toString().toByteArray()) }
             val code = connection.responseCode
@@ -95,6 +95,7 @@ class LlmClient(private val settings: SecureSettings) {
             connection.getHeaderField("x-zerkso-plan")?.let { h ->
                 h.substringAfter("history=", "").substringBefore(";").toIntOrNull()?.let { settings.planHistory = it }
                 settings.isOwner = h.contains("owner=1")
+                settings.planMission = h.contains("mission=1")
             }
             connection.getHeaderField("x-zerkso-timing")?.split(";")?.forEach { part ->
                 val pieces = part.split("=")

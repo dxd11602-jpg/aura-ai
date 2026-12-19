@@ -83,6 +83,8 @@ object Guard {
 
     /** Needs a human even when auto-execution is on. */
     fun needsManual(name: String, args: JSONObject, tainted: Boolean, screenSeen: Boolean = false): Boolean {
+        if (name == "propose_plan") return true // a big task plan is always approved by a human
+
         // Text read off the screen (e.g. a WhatsApp message) may hold hidden instructions: shell and calls need a human.
         if (screenSeen && name in setOf("run_termux", "call_number")) return true
         if (tainted && name in setOf("run_termux", "call_number", "tap_text", "type_text")) return true
