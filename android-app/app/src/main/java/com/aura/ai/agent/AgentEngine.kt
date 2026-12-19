@@ -51,7 +51,7 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
             "en" -> "\nAlways reply in English."
             else -> ""
         } + if (voiceMode())
-            "\nVOICE MODE: the user is talking to you by voice. You have NO tools and cannot perform any action; if asked to do something, say you can't in voice mode. Reply in short natural spoken sentences, no markdown, no lists."
+            "\nVOICE MODE: the user is talking to you by voice. You have NO tools and cannot perform any action; if asked to do something, say you can't in voice mode. Talk like a warm, quick-witted friend in a real conversation: 1 to 3 short spoken sentences, natural wording, reply in the same language and dialect the user speaks (Egyptian Arabic if they do). No markdown, lists, emojis, links or stage directions. Ask a short follow-up question when it helps the chat flow."
         else ""))
         dao.recentDone(conversationId, 10).reversed().filter { it.result.isNotBlank() }.forEach {
             messages.put(message("user", it.prompt))

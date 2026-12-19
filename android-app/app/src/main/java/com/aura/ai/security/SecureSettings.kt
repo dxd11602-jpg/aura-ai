@@ -69,6 +69,7 @@ class SecureSettings(context: Context) {
 
     companion object {
         const val SERVER_URL = "https://aura-ai-server-rust.vercel.app/api/chat"
+        const val TTS_URL = "https://aura-ai-server-rust.vercel.app/api/tts"
         const val DEFAULT_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
         const val DEFAULT_MODEL = "gemini-3.5-flash"
         private const val ALIAS = "aura_api_key"

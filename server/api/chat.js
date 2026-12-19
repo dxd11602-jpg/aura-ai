@@ -130,4 +130,5 @@ module.exports = async (req, res) => {
   }
 };
 
+module.exports.verifyGoogleToken = verifyGoogleToken;
 module.exports.__test = { verifyLocal, setKeys: (k) => { certs = { keys: k, until: Date.now() + 1e6 }; } };

@@ -48,6 +48,9 @@ import com.aura.ai.data.TaskStatus
 import com.aura.ai.security.AuthManager
 import com.aura.ai.security.SecureSettings
 import com.aura.ai.service.AgentService
+import com.aura.ai.agent.VoicePlayer
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 private val AuraColors = darkColorScheme(
@@ -91,7 +94,7 @@ class MainActivity : ComponentActivity() {
     private fun setVoice(on: Boolean) {
         voiceOn = on
         getSharedPreferences("zerkso_ui", MODE_PRIVATE).edit().putBoolean("voice_mode", on).apply()
-        if (!on) tts?.stop()
+        if (!on) { tts?.stop(); speakJob?.cancel(); player.stop() }
     }
 
     private fun listen() {
@@ -106,8 +109,42 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private var ttsReady = false
+    private val player by lazy { VoicePlayer(settings) }
+    private var speakJob: Job? = null
+
+    private fun spokenChunks(text: String): List<String> {
+        val out = ArrayList<String>()
+        val cur = StringBuilder()
+        for (s in text.split(Regex("(?<=[.!?؟…\\n])\\s+"))) {
+            if (cur.isNotEmpty() && cur.length + s.length > 260) { out.add(cur.toString().trim()); cur.clear() }
+            cur.append(s).append(' ')
+            while (cur.length > 500) { out.add(cur.substring(0, 500)); cur.delete(0, 500) }
+        }
+        if (cur.isNotBlank()) out.add(cur.toString().trim())
+        return out.take(4)
+    }
+
+    /** Natural AI voice from the server; falls back to the phone's own voice if it is unavailable. */
     private fun speak(text: String) {
+        val clean = text.replace(Regex("[*#`_>\\[\\]]"), " ").replace(Regex("\\s+"), " ").trim().take(1500)
+        speakJob?.cancel()
+        if (clean.isEmpty()) return
+        if (!player.available()) { speakSystem(clean); return }
+        speakJob = lifecycleScope.launch {
+            val parts = spokenChunks(clean)
+            var next = async { player.fetch(parts[0]) }
+            for (i in parts.indices) {
+                val pcm = next.await()
+                if (pcm == null) { speakSystem(parts.drop(i).joinToString(" ")); return@launch }
+                if (i + 1 < parts.size) next = async { player.fetch(parts[i + 1]) }
+                player.play(pcm)
+            }
+            if (voiceOn) listen()
+        }
+    }
+
+    private var ttsReady = false
+    private fun speakSystem(text: String) {
         val clean = text.replace(Regex("[*#`_>\\[\\]]"), " ").take(1500)
         val arabic = clean.count { it in '\u0600'..'\u06FF' } > clean.length / 4
         val say = {
@@ -131,7 +168,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    override fun onDestroy() { tts?.shutdown(); super.onDestroy() }
+    override fun onDestroy() { tts?.shutdown(); player.stop(); super.onDestroy() }
 
     private var tick by mutableIntStateOf(0)
     private var settingsPage by mutableIntStateOf(0)
