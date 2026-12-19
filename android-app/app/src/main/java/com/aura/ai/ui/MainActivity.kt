@@ -256,6 +256,19 @@ class MainActivity : ComponentActivity() {
         auth.signIn(this, silent = true)
     }
 
+    /** Runs a server call with a fresh Google token; if the server still says 401, signs in silently once more and retries. */
+    private suspend fun <T> withFreshToken(block: suspend () -> T): T {
+        refreshSession()
+        return try {
+            block()
+        } catch (e: java.io.IOException) {
+            if (e.message?.contains("401") == true && !settings.hasKey() && settings.signedIn) {
+                auth.signIn(this, silent = true)
+                block()
+            } else throw e
+        }
+    }
+
     private val pendingImages = mutableStateListOf<String>()
     private var pendingText by mutableStateOf("")
     private var pendingName by mutableStateOf("")
@@ -844,7 +857,7 @@ class MainActivity : ComponentActivity() {
             scope.launch {
                 loading = true
                 err = ""
-                try { info = PlanClient(settings).fetch() } catch (e: Exception) { err = (e.message ?: "Error").take(120) }
+                try { info = withFreshToken { PlanClient(settings).fetch() } } catch (e: Exception) { err = (e.message ?: "Error").take(120) }
                 loading = false
             }
         }
@@ -885,7 +898,7 @@ class MainActivity : ComponentActivity() {
             scope.launch {
                 loading = true
                 err = ""
-                try { data = OwnerClient(settings).overview() } catch (e: Exception) { err = (e.message ?: "Error").take(120) }
+                try { data = withFreshToken { OwnerClient(settings).overview() } } catch (e: Exception) { err = (e.message ?: "Error").take(120) }
                 loading = false
             }
         }
@@ -926,7 +939,7 @@ class MainActivity : ComponentActivity() {
         editing?.let { email ->
             ActivateDialog(email, onDismiss = { editing = null }) { mail, plan, months ->
                 scope.launch {
-                    try { OwnerClient(settings).setPlan(mail, plan, months); editing = null; load() } catch (e: Exception) { err = (e.message ?: "Error").take(120); editing = null }
+                    try { withFreshToken { OwnerClient(settings).setPlan(mail, plan, months) }; editing = null; load() } catch (e: Exception) { err = (e.message ?: "Error").take(120); editing = null }
                 }
             }
         }
