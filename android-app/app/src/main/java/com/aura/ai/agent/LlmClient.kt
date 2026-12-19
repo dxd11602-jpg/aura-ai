@@ -34,6 +34,8 @@ class LlmClient(private val settings: SecureSettings) {
         return text
     }
 
+    fun historyLimit(): Int = settings.planHistory.coerceIn(4, 100)
+
     suspend fun complete(messages: JSONArray, tools: JSONArray, voice: Boolean = false): JSONObject {
         val direct = settings.hasKey()
         val url: String
@@ -90,6 +92,10 @@ class LlmClient(private val settings: SecureSettings) {
             val code = connection.responseCode
             calls++
             netMs += System.currentTimeMillis() - started
+            connection.getHeaderField("x-zerkso-plan")?.let { h ->
+                h.substringAfter("history=", "").substringBefore(";").toIntOrNull()?.let { settings.planHistory = it }
+                settings.isOwner = h.contains("owner=1")
+            }
             connection.getHeaderField("x-zerkso-timing")?.split(";")?.forEach { part ->
                 val pieces = part.split("=")
                 val ms = pieces.getOrNull(1)?.toLongOrNull() ?: 0L
@@ -99,7 +105,7 @@ class LlmClient(private val settings: SecureSettings) {
                 200 -> {}
                 429 ->
                     if (direct) throw Retryable("Rate limit reached, wait a minute / تجاوزت حد الطلبات، استنى دقيقة")
-                    else throw IOException("Daily limit reached / وصلت للحد اليومي")
+                    else throw IOException("Plan limit reached, see Settings > Plan / وصلت لحد خطتك، شوف الإعدادات ← الخطة")
                 504 ->
                     if (direct) throw Retryable("The AI service is busy (504) / الخدمة مشغولة")
                     else throw IOException("The AI took too long, try again / الذكاء الاصطناعي تأخر، جرّب تاني")

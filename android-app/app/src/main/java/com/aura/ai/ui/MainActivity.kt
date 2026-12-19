@@ -48,6 +48,10 @@ import com.aura.ai.data.TaskStatus
 import com.aura.ai.security.AuthManager
 import com.aura.ai.security.SecureSettings
 import com.aura.ai.service.AgentService
+import com.aura.ai.agent.OwnerClient
+import com.aura.ai.agent.OwnerOverview
+import com.aura.ai.agent.PlanClient
+import com.aura.ai.agent.PlanInfo
 import com.aura.ai.agent.VoicePlayer
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -801,6 +805,8 @@ class MainActivity : ComponentActivity() {
                         Modifier.padding(16.dp), fontSize = 16.sp)
                 }
                 SettingsRow(Icons.Filled.Person, stringResource(R.string.s_account)) { settingsPage = 1 }
+                SettingsRow(Icons.Filled.Star, stringResource(R.string.s_plan)) { settingsPage = 10 }
+                if (settings.isOwner) SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_owner)) { settingsPage = 11 }
                 SettingsRow(Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
                 SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
                 SettingsRow(Icons.Filled.Favorite, stringResource(R.string.s_memory)) { settingsPage = 9 }
@@ -820,10 +826,153 @@ class MainActivity : ComponentActivity() {
                     6 -> AdvancedPage()
                     8 -> SafetyPage()
                     9 -> MemoryPage()
+                    10 -> PlanPage()
+                    11 -> OwnerPage()
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
         }
+    }
+
+    @Composable
+    private fun PlanPage() {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        var info by remember { mutableStateOf<PlanInfo?>(null) }
+        var err by remember { mutableStateOf("") }
+        var loading by remember { mutableStateOf(false) }
+        val load: () -> Unit = {
+            scope.launch {
+                loading = true
+                err = ""
+                try { info = PlanClient(settings).fetch() } catch (e: Exception) { err = (e.message ?: "Error").take(120) }
+                loading = false
+            }
+        }
+        androidx.compose.runtime.LaunchedEffect(Unit) { if (!settings.hasKey() && settings.signedIn) load() }
+        Text(stringResource(R.string.s_plan), style = MaterialTheme.typography.titleLarge)
+        if (settings.hasKey()) { Text(stringResource(R.string.plan_own_key)); return }
+        if (!settings.signedIn) { Text(stringResource(R.string.not_signed)); return }
+        val p = info
+        if (p != null) {
+            Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(p.name, style = MaterialTheme.typography.headlineSmall)
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { if (p.budget > 0) (p.used.toFloat() / p.budget).coerceIn(0f, 1f) else 0f },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Text(stringResource(R.string.plan_used, tokensText(p.used), tokensText(p.budget)))
+                    Text(stringResource(if (p.period == "day") R.string.plan_day else R.string.plan_month),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (p.until > 0) Text(stringResource(R.string.plan_until,
+                        java.text.DateFormat.getDateInstance().format(java.util.Date(p.until))))
+                    if (p.plan == "free") Text(stringResource(R.string.plan_upgrade), color = MaterialTheme.colorScheme.primary)
+                }
+            }
+        }
+        if (err.isNotEmpty()) Text(err, color = MaterialTheme.colorScheme.error)
+        Button(onClick = { load() }, enabled = !loading) { Text(stringResource(R.string.plan_refresh)) }
+    }
+
+    @Composable
+    private fun OwnerPage() {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        var data by remember { mutableStateOf<OwnerOverview?>(null) }
+        var err by remember { mutableStateOf("") }
+        var loading by remember { mutableStateOf(false) }
+        var editing by remember { mutableStateOf<String?>(null) } // email being edited; "" means a new subscriber
+        val load: () -> Unit = {
+            scope.launch {
+                loading = true
+                err = ""
+                try { data = OwnerClient(settings).overview() } catch (e: Exception) { err = (e.message ?: "Error").take(120) }
+                loading = false
+            }
+        }
+        androidx.compose.runtime.LaunchedEffect(Unit) { load() }
+        Text(stringResource(R.string.s_owner), style = MaterialTheme.typography.titleLarge)
+        data?.let { d ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(R.string.owner_users to d.users, R.string.owner_paid to d.paid, R.string.owner_active to d.activeToday).forEach { (label, n) ->
+                    Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.weight(1f)) {
+                        Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(n.toString(), style = MaterialTheme.typography.headlineMedium)
+                            Text(stringResource(label), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+            if (!d.persistent) Text(stringResource(R.string.owner_temp), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+            Button(onClick = { editing = "" }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.owner_add)) }
+            d.list.forEach { u ->
+                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.fillMaxWidth().clickable { editing = u.email }) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(u.email, fontSize = 15.sp)
+                        Text(u.name + (if (u.until > 0) " · " + java.text.DateFormat.getDateInstance().format(java.util.Date(u.until)) else ""),
+                            color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { if (u.budget > 0) (u.used.toFloat() / u.budget).coerceIn(0f, 1f) else 0f },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(tokensText(u.used) + " / " + tokensText(u.budget) + (if (u.last > 0) " · " + agoText(u.last) else ""),
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        if (err.isNotEmpty()) Text(err, color = MaterialTheme.colorScheme.error)
+        Button(onClick = { load() }, enabled = !loading) { Text(stringResource(R.string.plan_refresh)) }
+        editing?.let { email ->
+            ActivateDialog(email, onDismiss = { editing = null }) { mail, plan, months ->
+                scope.launch {
+                    try { OwnerClient(settings).setPlan(mail, plan, months); editing = null; load() } catch (e: Exception) { err = (e.message ?: "Error").take(120); editing = null }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun ActivateDialog(email: String, onDismiss: () -> Unit, onConfirm: (String, String, Int) -> Unit) {
+        var mail by remember { mutableStateOf(email) }
+        var plan by remember { mutableStateOf("cloud") }
+        var months by remember { mutableStateOf(1) }
+        AlertDialog(
+            onDismissRequest = onDismiss,
+            title = { Text(stringResource(R.string.owner_add)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    OutlinedTextField(mail, { mail = it }, label = { Text(stringResource(R.string.owner_email)) }, singleLine = true,
+                        enabled = email.isEmpty(), modifier = Modifier.fillMaxWidth())
+                    listOf("cloud" to R.string.plan_n_cloud, "sky" to R.string.plan_n_sky, "orbit" to R.string.plan_n_orbit, "free" to R.string.plan_n_free)
+                        .forEach { (k, label) -> LangChoice(stringResource(label), plan == k) { plan = k } }
+                    if (plan != "free") listOf(1 to R.string.owner_m1, 6 to R.string.owner_m6, 12 to R.string.owner_m12)
+                        .forEach { (m, label) -> LangChoice(stringResource(label), months == m) { months = m } }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { onConfirm(mail.trim().lowercase(), plan, months) }, enabled = mail.contains("@")) {
+                    Text(stringResource(R.string.owner_activate))
+                }
+            },
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.owner_cancel)) } },
+        )
+    }
+
+    private fun agoText(ms: Long): String {
+        val m = (System.currentTimeMillis() - ms) / 60_000
+        return when {
+            m < 1 -> "now"
+            m < 60 -> "${m}m"
+            m < 1440 -> "${m / 60}h"
+            else -> "${m / 1440}d"
+        }
+    }
+
+    private fun tokensText(n: Long): String = when {
+        n >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", n / 1_000_000.0)
+        n >= 1_000 -> (n / 1_000).toString() + "K"
+        else -> n.toString()
     }
 
     private fun versionLine(): String = try {

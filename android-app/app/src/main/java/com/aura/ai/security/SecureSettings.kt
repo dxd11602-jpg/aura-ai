@@ -22,6 +22,16 @@ class SecureSettings(context: Context) {
         get() = prefs.getString("model", "")!!.ifEmpty { DEFAULT_MODEL }
         set(v) = prefs.edit().putString("model", v.trim()).apply()
 
+    /** How many earlier answers are sent as context; the server sets it by plan. */
+    var planHistory: Int
+        get() = prefs.getInt("plan_history", 10)
+        set(v) = prefs.edit().putInt("plan_history", v).apply()
+
+    /** Set by the server for the owner account only; it just decides whether the dashboard row is shown. */
+    var isOwner: Boolean
+        get() = prefs.getBoolean("is_owner", false)
+        set(v) = prefs.edit().putBoolean("is_owner", v).apply()
+
     // Optional personal API key (advanced mode: talks to the AI directly).
     fun saveApiKey(value: String) = putSecret("api_key", value.trim())
     fun apiKey(): String = getSecret("api_key")
@@ -70,6 +80,8 @@ class SecureSettings(context: Context) {
     companion object {
         const val SERVER_URL = "https://aura-ai-server-rust.vercel.app/api/chat"
         const val TTS_URL = "https://aura-ai-server-rust.vercel.app/api/tts"
+        const val USAGE_URL = "https://aura-ai-server-rust.vercel.app/api/usage"
+        const val OWNER_URL = "https://aura-ai-server-rust.vercel.app/api/owner"
         const val DEFAULT_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
         const val DEFAULT_MODEL = "gemini-3.5-flash"
         private const val ALIAS = "aura_api_key"

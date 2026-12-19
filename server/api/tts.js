@@ -1,22 +1,12 @@
 // Zerkso AI voice: turns a reply into natural speech with Gemini TTS and streams it back as it is generated.
 // The key stays on the server. Output: raw 16-bit mono PCM at 24 kHz.
 const chat = require("./chat.js");
+const plans = require("../lib/plans");
 
 const MODEL = process.env.TTS_MODEL || "gemini-3.1-flash-tts-preview";
 const VOICE = process.env.TTS_VOICE || "Kore"; // other prebuilt voices: Puck, Charon, Aoede, Fenrir, Leda, Zephyr, Orus
-const DAILY_LIMIT = Number(process.env.TTS_DAILY_LIMIT || 150);
 const MAX_CHARS = 600;
-const BASE = "https://generativelanguage.googleapis.com/v1beta/models/" + MODEL;
-const usage = new Map();
-
-function underLimit(user) {
-  const day = new Date().toISOString().slice(0, 10);
-  const entry = usage.get(user);
-  const count = entry && entry.day === day ? entry.count : 0;
-  if (count >= DAILY_LIMIT) return false;
-  usage.set(user, { day, count: count + 1 });
-  return true;
-}
+const BASE = "https://generativelanguage.googleapis.com/v1beta/models/";
 
 const audioOf = (data) =>
   ((data && data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [])
@@ -31,7 +21,13 @@ module.exports = async (req, res) => {
 
   const text = req.body && typeof req.body.text === "string" ? req.body.text.trim() : "";
   if (!text || text.length > MAX_CHARS) return res.status(400).json({ error: "bad text" });
-  if (!underLimit(user)) return res.status(429).json({ error: "daily limit reached" });
+  const id = chat.emailOf(user) || user;
+  const plan = await plans.getPlan(id);
+  // Natural voice is a paid feature: the app falls back to the phone's own voice on 403.
+  if (plan.voice !== "natural") return res.status(403).json({ error: "plan" });
+  if ((await plans.usedTokens(id, plan)) >= plan.budget) return res.status(429).json({ error: "plan limit reached" });
+  const base = BASE + (plan.ttsModel || MODEL);
+  await plans.charge(id, plan, Math.ceil(text.length / 2)); // speech is billed to the same token budget
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 25000);
@@ -67,7 +63,7 @@ module.exports = async (req, res) => {
   try {
     // Streaming first: the phone starts playing while the rest is still being generated.
     try {
-      const up = await call(BASE + ":streamGenerateContent?alt=sse");
+      const up = await call(base + ":streamGenerateContent?alt=sse");
       if (up.ok && up.body) {
         const reader = up.body.getReader();
         const decoder = new TextDecoder();
@@ -89,7 +85,7 @@ module.exports = async (req, res) => {
     }
     // Fallback: one normal request when streaming is not available for this model.
     if (!sent) {
-      const up = await call(BASE + ":generateContent");
+      const up = await call(base + ":generateContent");
       if (!up.ok) return res.status(up.status === 429 ? 429 : 502).json({ error: "tts failed" });
       audioOf(await up.json()).forEach(send);
     }

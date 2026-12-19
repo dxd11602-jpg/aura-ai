@@ -1,0 +1,26 @@
+// What plan the signed-in user has and how much of the budget is used.
+const chat = require("./chat.js");
+const plans = require("../lib/plans");
+const store = require("../lib/store");
+
+module.exports = async (req, res) => {
+  const auth = req.headers.authorization || "";
+  const user = auth.startsWith("Bearer ") ? await chat.verifyGoogleToken(auth.slice(7)) : null;
+  if (!user) return res.status(401).json({ error: "sign in required" });
+  const id = chat.emailOf(user) || user;
+  const plan = await plans.getPlan(id);
+  await plans.touch(id);
+  res.setHeader("Cache-Control", "no-store");
+  res.status(200).json({
+    plan: plan.key,
+    name: plan.name,
+    period: plan.period,
+    used: await plans.usedTokens(id, plan),
+    budget: plan.budget,
+    until: plan.until,
+    resets: plans.periodInfo(plan).resets,
+    history: plan.history,
+    persistent: store.persistent,
+    owner: plans.isOwner(id),
+  });
+};
