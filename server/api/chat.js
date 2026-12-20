@@ -97,7 +97,7 @@ module.exports = async (req, res) => {
   const tUp = Date.now();
   const result = await providers.complete(tier, payload, body.voice === true);
   res.setHeader("x-zerkso-timing", `verify=${verifyMs};upstream=${Date.now() - tUp}`);
-  if (!result.ok) return res.status(503).json({ error: { message: "All AI services are busy, try again" } });
+  if (!result.ok) return res.status(503).json({ error: { message: ("AI unavailable: " + (result.reason || "unknown")).slice(0, 300) } });
   res.setHeader("x-zerkso-served", result.served);
   try { await plans.charge(id, plan, JSON.parse(result.text).usage.total_tokens * plans.TIERS[tier].weight); } catch (e) { /* no usage info: nothing to charge */ }
   res.status(200).setHeader("Content-Type", "application/json").send(result.text);

@@ -35,6 +35,7 @@ function chainFor(tier) {
 /** Tries the tier's chain in order (max 4 attempts, 45 s total). Returns { ok, text, served } or { ok: false }. */
 async function complete(tier, payload, voice) {
   const started = Date.now();
+  const failures = []; // "provider status: reason", shown to the caller so a failure is never a mystery
   const chain = chainFor(tier).filter((e) => configured(e.provider)).slice(0, 4);
   for (const entry of chain) {
     const left = 45000 - (Date.now() - started);
@@ -55,7 +56,7 @@ async function complete(tier, payload, voice) {
         });
         return { status: r.status, ok: r.ok, text: await r.text() };
       } catch (e) {
-        return { status: 0, ok: false, text: "" };
+        return { status: 0, ok: false, text: "", error: e && e.name === "AbortError" ? "timeout" : "network" };
       } finally {
         clearTimeout(timer);
       }
@@ -63,8 +64,13 @@ async function complete(tier, payload, voice) {
     let r = await attempt(REASONING !== "off" || voice);
     if (r.status === 400 && p.reasoning) r = await attempt(false); // some Gemini models reject reasoning_effort
     if (r.ok) return { ok: true, text: r.text, served: entry.provider + ":" + entry.model };
+    let why = r.error || "";
+    try { const j = JSON.parse(r.text); why = String((Array.isArray(j) ? j[0] : j).error.message || why).slice(0, 110); } catch (e) { /* keep the short reason */ }
+    failures.push(`${entry.provider} ${r.status}${why ? ": " + why : ""}`);
+    console.error("provider failed", entry.provider, entry.model, r.status, why);
   }
-  return { ok: false };
+  if (!chain.length) failures.push("no AI provider key is set on the server");
+  return { ok: false, reason: failures.join(" | ") };
 }
 
 module.exports = { PROVIDERS, configured, chainFor, complete };
