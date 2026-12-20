@@ -29,6 +29,30 @@ const PLANS = {
 
 const owners = new Set((process.env.OWNER_EMAILS || "dxd11602@gmail.com").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean));
 
+// Prices in EGP for 1, 6 and 12 months (10% and 20% off the longer ones).
+const PRICES = {
+  cloud: { 1: 400, 6: 2160, 12: 3840 },
+  sky: { 1: 800, 6: 4320, 12: 7680 },
+  orbit: { 1: 1200, 6: 6480, 12: 11520 },
+};
+
+/** Plain-language feature list for a plan. Only things the app really does are listed. */
+function features(key) {
+  const p = PLANS[key];
+  const out = [
+    p.period === "day" ? `${Math.round(p.budget / 1000)} ألف توكن في اليوم` : `${p.budget / 1e6} ${p.budget / 1e6 <= 10 ? "ملايين" : "مليون"} توكن في الشهر`,
+    `النماذج: ${p.tiers.map((t) => TIERS[t].name).join("، ")}`,
+    p.voices.length ? `${p.voices.length} ${p.voices.length > 10 ? "صوت" : "أصوات"} طبيعية عالية الجودة` : "صوت الموبايل العادي",
+    `ذاكرة محادثة حتى ${p.history} رد`,
+  ];
+  if (key !== "free") out.push("مهام كبيرة بخطة تنفيذ خطوة بخطوة", "بدائل تلقائية لو أي خدمة ذكاء وقعت");
+  return out;
+}
+
+function catalog() {
+  return ["free", "cloud", "sky", "orbit"].map((key) => ({ key, name: PLANS[key].name, prices: PRICES[key] || {}, features: features(key) }));
+}
+
 /** Turns a stored plan record (or null) into the plan the user has right now. */
 function planOf(id, raw) {
   if (owners.has(id)) return { key: "orbit", ...PLANS.orbit, until: 0 };
@@ -103,4 +127,4 @@ async function setPlan(id, key, months) {
   return until;
 }
 
-module.exports = { PLANS, TIERS, VOICES, pickTier, pickVoice, planOf, getPlan, isOwner, touch, periodInfo, usedTokens, charge, setPlan };
+module.exports = { catalog, PLANS, TIERS, VOICES, pickTier, pickVoice, planOf, getPlan, isOwner, touch, periodInfo, usedTokens, charge, setPlan };

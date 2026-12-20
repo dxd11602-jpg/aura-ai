@@ -49,6 +49,7 @@ import com.aura.ai.data.TaskStatus
 import com.aura.ai.security.AuthManager
 import com.aura.ai.security.SecureSettings
 import com.aura.ai.service.AgentService
+import com.aura.ai.agent.CatalogPlan
 import com.aura.ai.agent.OwnerClient
 import com.aura.ai.agent.OwnerOverview
 import com.aura.ai.agent.PlanClient
@@ -223,6 +224,8 @@ class MainActivity : ComponentActivity() {
 
     private var tick by mutableIntStateOf(0)
     private var settingsPage by mutableIntStateOf(0)
+
+    private fun openPaywall() { settingsPage = 13; screen = 3 }
     private var renameTarget by mutableStateOf<ConversationEntity?>(null)
     private var deleteTarget by mutableStateOf<ConversationEntity?>(null)
     private val ui by lazy { getSharedPreferences("zerkso_ui", MODE_PRIVATE) }
@@ -265,7 +268,7 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = AuraColors, typography = AuraTypography, shapes = AuraShapes) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     App()
-                    if (voiceScreen) VoiceScreen(voice) { closeVoice() }
+                    if (voiceScreen) VoiceScreen(voice, { closeVoice() }, { closeVoice(); openPaywall() })
                 }
             }
         }
@@ -778,6 +781,9 @@ class MainActivity : ComponentActivity() {
                     TaskStatus.DONE -> SelectionContainer { Text(task.result) }
                     TaskStatus.FAILED -> Column {
                         Text(task.result.ifBlank { "Error" }, color = MaterialTheme.colorScheme.error)
+                        if (task.result.contains("Plan limit reached")) {
+                            Button(onClick = { openPaywall() }) { Text(stringResource(R.string.pw_upgrade_btn)) }
+                        }
                         TextButton(onClick = { retry(task) }) { Text(stringResource(R.string.retry)) }
                     }
                     TaskStatus.WAITING -> Text(stringResource(R.string.waiting))
@@ -895,6 +901,7 @@ class MainActivity : ComponentActivity() {
                     10 -> PlanPage()
                     11 -> OwnerPage()
                     12 -> ModelVoicePage()
+                    13 -> PaywallPage()
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
@@ -933,12 +940,109 @@ class MainActivity : ComponentActivity() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (p.until > 0) Text(stringResource(R.string.plan_until,
                         java.text.DateFormat.getDateInstance().format(java.util.Date(p.until))))
-                    if (p.plan == "free") Text(stringResource(R.string.plan_upgrade), color = MaterialTheme.colorScheme.primary)
+                    Button(onClick = { openPaywall() }) { Text(stringResource(R.string.pw_upgrade_btn)) }
                 }
             }
         }
         if (err.isNotEmpty()) Text(err, color = MaterialTheme.colorScheme.error)
         Button(onClick = { load() }, enabled = !loading) { Text(stringResource(R.string.plan_refresh)) }
+    }
+
+    @Composable
+    private fun PeriodChip(label: String, selected: Boolean, onClick: () -> Unit) {
+        Surface(
+            shape = RoundedCornerShape(50),
+            color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+            border = androidx.compose.foundation.BorderStroke(1.dp,
+                if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.clickable(onClick = onClick),
+        ) { Text(label, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 14.sp) }
+    }
+
+    @Composable
+    private fun PaywallPage() {
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        var info by remember { mutableStateOf<PlanInfo?>(null) }
+        var err by remember { mutableStateOf("") }
+        var months by remember { mutableStateOf(1) }
+        var picked by remember { mutableStateOf<CatalogPlan?>(null) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            if (!settings.hasKey() && settings.signedIn) {
+                try { info = withFreshToken { PlanClient(settings).fetch() } } catch (e: Exception) { err = (e.message ?: "Error").take(120) }
+            }
+        }
+        Text(stringResource(R.string.pw_title), style = MaterialTheme.typography.titleLarge)
+        if (settings.hasKey()) { Text(stringResource(R.string.plan_own_key)); return }
+        if (!settings.signedIn) { Text(stringResource(R.string.not_signed)); return }
+        val p = info
+        if (p == null) {
+            if (err.isEmpty()) CircularProgressIndicator() else Text(err, color = MaterialTheme.colorScheme.error)
+            return
+        }
+        if (p.used >= p.budget) Text(stringResource(R.string.pw_limit), color = MaterialTheme.colorScheme.error)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PeriodChip(stringResource(R.string.pw_m1), months == 1) { months = 1 }
+            PeriodChip(stringResource(R.string.pw_m6), months == 6) { months = 6 }
+            PeriodChip(stringResource(R.string.pw_m12), months == 12) { months = 12 }
+        }
+        p.catalog.forEach { c ->
+            val current = c.key == p.plan
+            val price = c.prices[months]
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                border = androidx.compose.foundation.BorderStroke(if (current) 1.5.dp else 1.dp,
+                    if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(c.name, style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                        if (current) Text(stringResource(R.string.pw_current), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                    }
+                    if (price != null) {
+                        val unit = stringResource(R.string.pw_egp)
+                        Text(
+                            price.toString() + " " + unit + (if (months == 1) " " + stringResource(R.string.pw_per_month)
+                            else " · " + stringResource(R.string.pw_every, months)),
+                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+                        )
+                        val monthly = c.prices[1]
+                        if (months > 1 && monthly != null && monthly > 0) {
+                            val save = Math.round((1.0 - price.toDouble() / (monthly * months)) * 100).toInt()
+                            Text((price / months).toString() + " " + unit + " " + stringResource(R.string.pw_per_month) +
+                                (if (save > 0) " · " + stringResource(R.string.pw_save, save) else ""),
+                                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else Text(stringResource(R.string.pw_free_price), style = MaterialTheme.typography.titleMedium)
+                    c.features.forEach { f -> Text("✓  $f", fontSize = 14.sp) }
+                    if (price != null && !current) Button(onClick = { picked = c }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.pw_subscribe))
+                    }
+                }
+            }
+        }
+        picked?.let { c ->
+            val amount = c.prices[months] ?: 0
+            val clip = androidx.compose.ui.platform.LocalClipboardManager.current
+            val how = p.pay.ifBlank { stringResource(R.string.pw_no_pay) }
+            AlertDialog(
+                onDismissRequest = { picked = null },
+                title = { Text(c.name + " · " + amount + " " + stringResource(R.string.pw_egp)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(stringResource(R.string.pw_how), color = MaterialTheme.colorScheme.primary)
+                        SelectionContainer { Text(how) }
+                        if (p.me.isNotEmpty()) SelectionContainer { Text(stringResource(R.string.pw_your_email, p.me)) }
+                        Text(stringResource(R.string.pw_note), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                },
+                confirmButton = { TextButton(onClick = { picked = null }) { Text(stringResource(R.string.pw_close)) } },
+                dismissButton = {
+                    TextButton(onClick = { clip.setText(androidx.compose.ui.text.AnnotatedString(how)) }) { Text(stringResource(R.string.pw_copy)) }
+                },
+            )
+        }
     }
 
     @Composable

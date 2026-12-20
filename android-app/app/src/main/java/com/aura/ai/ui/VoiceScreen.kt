@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -51,7 +52,7 @@ import kotlin.math.sin
 
 /** Full-screen voice mode: a living orb that listens, thinks and speaks. */
 @Composable
-fun VoiceScreen(session: VoiceSession, onClose: () -> Unit) {
+fun VoiceScreen(session: VoiceSession, onClose: () -> Unit, onUpgrade: () -> Unit = {}) {
     BackHandler(onBack = onClose)
     Box(Modifier.fillMaxSize().background(Color.Black).systemBarsPadding().clickable(enabled = false) {}) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -67,6 +68,9 @@ fun VoiceScreen(session: VoiceSession, onClose: () -> Unit) {
             }
             Text(status, color = if (session.error.isNotEmpty()) Color(0xFFFF8A80) else Color(0xFF9AA4B2), fontSize = 14.sp,
                 textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+            if (session.error.contains("Plan limit reached")) {
+                Button(onClick = onUpgrade) { Text(stringResource(R.string.pw_upgrade_btn)) }
+            }
             Box(Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 12.dp).height(120.dp),
                 contentAlignment = Alignment.TopCenter) {
                 Text(session.caption, color = Color.White, fontSize = 19.sp, lineHeight = 27.sp, textAlign = TextAlign.Center,

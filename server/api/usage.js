@@ -22,6 +22,9 @@ module.exports = async (req, res) => {
     history: plan.history,
     persistent: store.persistent,
     owner: plans.isOwner(id),
+    me: id.includes("@") ? id : "",
+    catalog: plans.catalog(),
+    pay: String(process.env.PAY_INSTRUCTIONS || "").slice(0, 600), // how to pay: set in Vercel, never stored in the app or the repo
     tiers: Object.entries(plans.TIERS).map(([key, t]) => ({ key, name: t.name, weight: t.weight, allowed: plan.tiers.includes(key) })),
     voices: Object.entries(plans.VOICES).map(([vid, style]) => ({ id: vid, style, allowed: plan.voices.includes(vid) })),
   });
