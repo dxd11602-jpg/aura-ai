@@ -217,7 +217,7 @@ class VoiceSession(
             val end = cut.lastIndexOfAny(charArrayOf('.', '!', '?', '؟', '…'))
             if (end > 100) cut.substring(0, end + 1) else cut
         }
-        val played = player.available() && player.stream(short) { level = it }
+        val played = player.available() && player.stream(short, onLevel = { level = it })
         if (!played) speakSystem(clean.take(1500))
         level = 0f
     }
