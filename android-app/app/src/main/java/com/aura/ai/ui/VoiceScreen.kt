@@ -91,7 +91,7 @@ private fun RoundButton(color: Color, onClick: () -> Unit, content: @Composable 
 }
 
 @Composable
-internal fun Orb(phase: VoicePhase, level: Float, size: Dp = 340.dp) {
+internal fun Orb(phase: VoicePhase, level: Float, diameter: Dp = 340.dp) {
     val infinite = rememberInfiniteTransition(label = "orb")
     val drift by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "drift")
     val breathe by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
@@ -102,7 +102,7 @@ internal fun Orb(phase: VoicePhase, level: Float, size: Dp = 340.dp) {
     }
     val grow by animateFloatAsState(target, tween(140), label = "grow")
     val speed = if (phase == VoicePhase.THINKING) 2.2f else 1f
-    Canvas(Modifier.size(size)) {
+    Canvas(Modifier.size(diameter)) {
         val c = Offset(size.width / 2, size.height / 2)
         val r = size.minDimension / 2 * 0.78f * (1f + grow)
         drawCircle(
