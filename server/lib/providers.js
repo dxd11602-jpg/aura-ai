@@ -32,21 +32,33 @@ function chainFor(tier) {
     .filter((e) => PROVIDERS[e.provider] && e.model);
 }
 
-/** Tries the tier's chain in order (max 4 attempts, 45 s total). Returns { ok, text, served } or { ok: false }. */
+// How long one attempt may take. Voice must be quick, so a slow model is dropped fast.
+const ATTEMPT_MS = { fast: 15000, open: 15000, balanced: 18000, smart: 22000, deep: 28000 };
+
+/**
+ * Tries the tier's chain in order, then always the fast chain as a last resort, so a slow or retired
+ * model never leaves the user without an answer. Returns { ok, text, served } or { ok: false, reason }.
+ */
 async function complete(tier, payload, voice) {
   const started = Date.now();
+  const total = voice ? 22000 : 55000;
+  const perAttempt = voice ? 9000 : (ATTEMPT_MS[tier] || 25000);
   const failures = []; // "provider status: reason", shown to the caller so a failure is never a mystery
-  const chain = chainFor(tier).filter((e) => configured(e.provider)).slice(0, 4);
+  const seen = new Set();
+  const chain = [...chainFor(tier), ...chainFor("fast")]
+    .filter((e) => configured(e.provider) && !seen.has(e.provider + e.model) && seen.add(e.provider + e.model))
+    .slice(0, voice ? 3 : 5);
   for (const entry of chain) {
-    const left = 45000 - (Date.now() - started);
-    if (left < 4000) break;
+    const left = total - (Date.now() - started);
+    if (left < 3000) break;
     const p = PROVIDERS[entry.provider];
-    const attempt = async (withReasoning) => {
+    const limit = Math.min(left, perAttempt);
+    const attempt = async (effort) => {
       const body = { ...payload, model: entry.model };
       delete body.reasoning_effort;
-      if (p.reasoning && withReasoning) body.reasoning_effort = voice ? "minimal" : REASONING;
+      if (effort) body.reasoning_effort = effort;
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), Math.min(left, 25000));
+      const timer = setTimeout(() => controller.abort(), limit);
       try {
         const r = await fetch(p.url, {
           method: "POST",
@@ -61,8 +73,13 @@ async function complete(tier, payload, voice) {
         clearTimeout(timer);
       }
     };
-    let r = await attempt(REASONING !== "off" || voice);
-    if (r.status === 400 && p.reasoning) r = await attempt(false); // some Gemini models reject reasoning_effort
+    // Some Gemini models reject some reasoning levels: step down instead of falling into slow default thinking.
+    const efforts = !p.reasoning ? [null] : voice ? ["minimal", "low", null] : REASONING === "off" ? [null] : [REASONING, null];
+    let r;
+    for (const effort of efforts) {
+      r = await attempt(effort);
+      if (r.status !== 400) break;
+    }
     if (r.ok) return { ok: true, text: r.text, served: entry.provider + ":" + entry.model };
     let why = r.error || "";
     try { const j = JSON.parse(r.text); why = String((Array.isArray(j) ? j[0] : j).error.message || why).slice(0, 110); } catch (e) { /* keep the short reason */ }

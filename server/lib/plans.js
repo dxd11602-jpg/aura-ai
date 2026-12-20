@@ -96,10 +96,11 @@ async function usedTokens(id, plan) {
   try { return Number((await store.get(`use:${id}:${periodInfo(plan).key}`)) || 0); } catch (e) { return 0; }
 }
 
-/** The tier to use: the user's choice if their plan allows it, else the plan's first. Voice chat is capped at "balanced" for speed. */
+/** The tier to use: the user's choice if their plan allows it, else the plan's first. Voice chat always uses the fast tier (or open) for speed. */
 function pickTier(plan, wanted, forVoice) {
   let tier = plan.tiers.includes(wanted) ? wanted : plan.tiers[0];
-  if (forVoice && (tier === "smart" || tier === "deep")) tier = plan.tiers.includes("balanced") ? "balanced" : plan.tiers[0];
+  // Talking out loud needs a quick answer: voice always uses the fast engines (or the open model if chosen).
+  if (forVoice && tier !== "open") tier = "fast";
   return tier;
 }
 
