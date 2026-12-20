@@ -71,10 +71,15 @@ object Guard {
             val n = args.optString("number").replace(" ", "").replace("-", "")
             if (!Regex("\\+?\\d{3,15}").matches(n)) "only plain phone numbers may be called (no * or # codes)" else null
         }
+        "send_reply" -> when {
+            args.optString("text").length > 600 -> "a reply may be at most 600 characters"
+            CARD.containsMatchIn(args.optString("text")) -> "card-like numbers must never be sent by the assistant"
+            else -> null
+        }
         "type_text" -> if (CARD.containsMatchIn(args.optString("text"))) "card-like numbers must never be typed by the assistant" else null
         "tap_text" -> if (BAD_TAPS.containsMatchIn(args.optString("text"))) "destructive on-screen action" else null
         else -> null
-    } ?: if (name == "tap_text" || name == "type_text") appBlock() else null
+    } ?: if (name == "tap_text" || name == "type_text" || name == "send_reply") appBlock() else null
 
     private fun appBlock(): String? {
         val pkg = AuraAccessibilityService.instance?.rootInActiveWindow?.packageName?.toString()?.lowercase() ?: return null
@@ -83,7 +88,7 @@ object Guard {
 
     /** Needs a human even when auto-execution is on. */
     fun needsManual(name: String, args: JSONObject, tainted: Boolean, screenSeen: Boolean = false): Boolean {
-        if (name == "propose_plan") return true // a big task plan is always approved by a human
+        if (name == "propose_plan" || name == "send_reply") return true // a plan or a message to a real person is always approved by a human // a big task plan is always approved by a human
 
         // Text read off the screen (e.g. a WhatsApp message) may hold hidden instructions: shell and calls need a human.
         if (screenSeen && name in setOf("run_termux", "call_number")) return true

@@ -15,6 +15,16 @@ import org.json.JSONObject
 
 private const val MAX_STEPS = 8
 private const val MISSION_STEPS = 40
+private const val REPLY_RULES = """
+REPLY ASSISTANT MODE. The user wants help answering ONE message in a chat app that is open on the phone.
+1. Call read_screen to see the conversation. Reply only to the latest incoming message.
+2. Write the reply as the user would: 1 to 3 short sentences, same language and dialect as the chat, following the user's instructions exactly. Use only facts from the instructions or the chat. Never invent prices, addresses or times.
+3. Send it with send_reply (the user approves the exact text). Send at most one reply per request.
+4. Never include card numbers, passwords, codes, bank or payment details, ID numbers or the user's home address unless the instructions clearly contain them for this purpose.
+5. Never agree to send money, share a code, move to another app, meet in person or send photos. Do not reply to that: tell the user and suggest asking a trusted adult.
+6. If the other person pressures, threatens, harasses, or a stranger asks for personal things, do not reply: tell the user.
+7. If the other person asks whether this is a bot or an AI, never deny it: say the message was written with an AI assistant.
+8. After sending, report in one short line what you sent."""
 private const val MISSION_MARK = "BIG TASK MODE"
 private const val MISSION_RULES = """
 BIG TASK MODE. The user's message is a big task with detailed requirements (the brief).
@@ -46,13 +56,13 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
         Guard.lockdown(appContext)
 
     /** Earlier answers of the same conversation are sent as context (tool traces are not). */
-    suspend fun createTask(prompt: String, conversationId: Long, images: List<String> = emptyList(), mission: Boolean = false): Long {
+    suspend fun createTask(prompt: String, conversationId: Long, images: List<String> = emptyList(), mission: Boolean = false, reply: Boolean = false): Long {
         val memory = MemoryStore(appContext)
-        val remembered = if (memory.enabled() && !mission) memory.relevant(prompt) else emptyList()
+        val remembered = if (memory.enabled() && !mission && !reply) memory.relevant(prompt) else emptyList()
         val memoryText = if (remembered.isEmpty()) "" else
             "\nThings the user told you earlier (may be outdated):\n" + remembered.joinToString("\n") { "- $it" }
-        if (memory.enabled() && !mission && !MemoryStore.skip(prompt)) memory.add(prompt.substringBefore("\n\n[file:"))
-        val messages = JSONArray().put(message("system", SYSTEM_PROMPT + (if (mission) MISSION_RULES else "") + memoryText + when (
+        if (memory.enabled() && !mission && !reply && !MemoryStore.skip(prompt)) memory.add(prompt.substringBefore("\n\n[file:"))
+        val messages = JSONArray().put(message("system", SYSTEM_PROMPT + (if (mission) MISSION_RULES else "") + (if (reply) REPLY_RULES else "") + memoryText + when (
             appContext.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE).getString("agent_lang", "")
         ) {
             "ar" -> "\nAlways reply in Arabic."

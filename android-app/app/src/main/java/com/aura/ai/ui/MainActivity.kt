@@ -341,12 +341,13 @@ class MainActivity : ComponentActivity() {
         }
 
     private var missionOn by mutableStateOf(false)
+    private var replyOn by mutableStateOf(false)
 
-    private fun send(prompt: String, images: List<String> = emptyList(), voice: Boolean = false, mission: Boolean = false) = lifecycleScope.launch {
+    private fun send(prompt: String, images: List<String> = emptyList(), voice: Boolean = false, mission: Boolean = false, reply: Boolean = false) = lifecycleScope.launch {
         refreshSession()
         val conversation = current
             ?: dao.insertConversation(ConversationEntity(title = prompt.take(40))).also { current = it }
-        val id = engine.createTask(prompt, conversation, images, mission)
+        val id = engine.createTask(prompt, conversation, images, mission, reply)
         if (voice) voiceTasks.add(id)
         AgentService.run(this@MainActivity, id)
     }
@@ -703,6 +704,10 @@ class MainActivity : ComponentActivity() {
                 Text(stringResource(R.string.mission_chip), Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
                 TextButton(onClick = { missionOn = false }) { Text("✕") }
             }
+            if (replyOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.reply_chip), Modifier.weight(1f), color = MaterialTheme.colorScheme.primary, fontSize = 13.sp)
+                TextButton(onClick = { replyOn = false }) { Text("✕") }
+            }
             if (lockdownOn) Text("🚨 " + stringResource(R.string.panic_banner), color = MaterialTheme.colorScheme.error)
             if (voiceOn) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("🎙 " + stringResource(R.string.voice_banner), Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
@@ -728,6 +733,8 @@ class MainActivity : ComponentActivity() {
                                 onClick = { menu = false; pickPhoto.launch("image/*") })
                             DropdownMenuItem(text = { Text("📄  " + stringResource(R.string.attach_files)) },
                                 onClick = { menu = false; pickFile.launch("*/*") })
+                            DropdownMenuItem(text = { Text("✉️  " + stringResource(R.string.reply_menu)) },
+                                onClick = { menu = false; replyOn = !replyOn })
                             DropdownMenuItem(text = { Text("📋  " + stringResource(R.string.mission_menu)) },
                                 onClick = {
                                     menu = false
@@ -759,7 +766,7 @@ class MainActivity : ComponentActivity() {
                         onClick = {
                             val text = (input.trim() + if (pendingText.isNotEmpty())
                                 "\n\n[file: $pendingName]\n$pendingText" else "").ifBlank { "?" }
-                            send(text, pendingImages.toList(), mission = missionOn)
+                            send(text, pendingImages.toList(), mission = missionOn, reply = replyOn)
                             missionOn = false
                             input = ""; pendingImages.clear(); pendingText = ""; pendingName = ""
                         },
@@ -815,7 +822,11 @@ class MainActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun toolTitle(tool: String): String = if (tool == "propose_plan") "📋 " + stringResource(R.string.plan_review) else tool
+    private fun toolTitle(tool: String): String = when (tool) {
+        "propose_plan" -> "📋 " + stringResource(R.string.plan_review)
+        "send_reply" -> "✉️ " + stringResource(R.string.reply_review)
+        else -> tool
+    }
 
     @Composable
     private fun BubbleRow(mine: Boolean, content: @Composable () -> Unit) {

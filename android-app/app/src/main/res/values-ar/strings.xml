@@ -140,6 +140,9 @@
     <string name="pw_close">إغلاق</string>
     <string name="pw_no_pay">للاشتراك تواصل مع المطور.</string>
     <string name="pw_upgrade_btn">ترقية الخطة</string>
+    <string name="reply_chip">✉️ مساعد الردود: افتح الشات، واكتب هنا اللي عايز تقوله (مثلاً: أكّد معاه السعر). وافق على قراءة الشاشة من الإشعار، وراجع نص الرد قبل ما يتبعت.</string>
+    <string name="reply_menu">مساعد الردود</string>
+    <string name="reply_review">رد جاهز للإرسال: راجعه</string>
     <string name="s_plan">الخطة</string>
     <string name="plan_used">استهلكت %1$s من %2$s توكن</string>
     <string name="plan_day">بيتجدد كل يوم</string>
