@@ -12,8 +12,8 @@ android {
         applicationId = "com.aura.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 44
-        versionName = "0.22"
+        versionCode = 45
+        versionName = "0.23"
     }
     signingConfigs {
         getByName("debug") {
@@ -22,7 +22,23 @@ android {
             keyAlias = "androiddebugkey"
             keyPassword = "android"
         }
+        // The private release key comes from the environment (GitHub Secrets), never from the repo.
+        System.getenv("RELEASE_KEYSTORE_FILE")?.let { path ->
+            create("release") {
+                storeFile = file(path)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
     }
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+        }
+    }
+    lint { checkReleaseBuilds = false }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

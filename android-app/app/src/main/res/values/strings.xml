@@ -143,6 +143,16 @@ Example: save a note: doctor on Thursday</string>
     <string name="reply_chip">✉️ Reply assistant: open the chat, then write here what you want to say (for example: confirm the price). Approve the screen reading from the notification, and approve the exact reply before it is sent.</string>
     <string name="reply_menu">Reply assistant</string>
     <string name="reply_review">Reply ready to send: check it</string>
+    <string name="terms_agree">I confirm I am 18 or older, I have read the terms and privacy policy, and I agree.</string>
+    <string name="terms_accept">I agree</string>
+    <string name="terms_exit">Exit</string>
+    <string name="terms_failed">Could not load the terms. Check your internet.</string>
+    <string name="s_terms">Terms and privacy</string>
+    <string name="terms_accepted_on">Accepted on %1$s</string>
+    <string name="update_title">A new version is available</string>
+    <string name="update_body">Download version %1$s from the GitHub page and install it over the current one. Your chats stay.</string>
+    <string name="update_download">Download</string>
+    <string name="update_later">Later</string>
     <string name="s_plan">Plan</string>
     <string name="plan_used">Used %1$s of %2$s tokens</string>
     <string name="plan_day">Resets every day</string>

@@ -53,6 +53,9 @@ import com.aura.ai.agent.CatalogPlan
 import com.aura.ai.agent.OwnerClient
 import com.aura.ai.agent.OwnerOverview
 import com.aura.ai.agent.PlanClient
+import com.aura.ai.agent.Terms
+import com.aura.ai.agent.TermsClient
+import com.aura.ai.agent.UpdateChecker
 import com.aura.ai.agent.PlanInfo
 import com.aura.ai.agent.VoicePlayer
 import kotlinx.coroutines.Job
@@ -264,11 +267,48 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         // Recover tasks left behind when the process was killed.
         if (!AgentService.isRunning) lifecycleScope.launch { dao.markInterrupted() }
+        // Everyone (new installs and old ones) accepts the terms once; again whenever the text changes.
+        termsGate = settings.termsVersion.isEmpty()
+        lifecycleScope.launch {
+            try {
+                val t = TermsClient.fetch()
+                terms = t
+                if (t.version != settings.termsVersion) termsGate = true
+            } catch (e: Exception) { /* offline: keep what was accepted */ }
+        }
+        lifecycleScope.launch {
+            if (System.currentTimeMillis() - settings.lastUpdateCheck < 12 * 3600_000L) return@launch
+            val latest = UpdateChecker.latest() ?: return@launch
+            settings.lastUpdateCheck = System.currentTimeMillis()
+            val current = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "0" } catch (e: Exception) { "0" }
+            if (UpdateChecker.isNewer(latest.first, current) && latest.first != settings.dismissedUpdate) {
+                updateUrl = latest.second
+                updateTag = latest.first
+            }
+        }
         setContent {
             MaterialTheme(colorScheme = AuraColors, typography = AuraTypography, shapes = AuraShapes) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    App()
-                    if (voiceScreen) VoiceScreen(voice, { closeVoice() }, { closeVoice(); openPaywall() })
+                    if (termsGate) TermsScreen() else {
+                        App()
+                        if (voiceScreen) VoiceScreen(voice, { closeVoice() }, { closeVoice(); openPaywall() })
+                        updateTag?.let { tag ->
+                            AlertDialog(
+                                onDismissRequest = { settings.dismissedUpdate = tag; updateTag = null },
+                                title = { Text(stringResource(R.string.update_title)) },
+                                text = { Text(stringResource(R.string.update_body, tag)) },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl)))
+                                        updateTag = null
+                                    }) { Text(stringResource(R.string.update_download)) }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { settings.dismissedUpdate = tag; updateTag = null }) { Text(stringResource(R.string.update_later)) }
+                                },
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -339,6 +379,11 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.TakePicturePreview()) { bmp ->
             if (bmp != null && pendingImages.size < 4) pendingImages.add(toDataUrl(bmp))
         }
+
+    private var termsGate by mutableStateOf(false)
+    private var terms by mutableStateOf<Terms?>(null)
+    private var updateTag by mutableStateOf<String?>(null)
+    private var updateUrl by mutableStateOf("")
 
     private var missionOn by mutableStateOf(false)
     private var replyOn by mutableStateOf(false)
@@ -889,6 +934,7 @@ class MainActivity : ComponentActivity() {
                 SettingsRow(Icons.Filled.Person, stringResource(R.string.s_account)) { settingsPage = 1 }
                 SettingsRow(Icons.Filled.Star, stringResource(R.string.s_plan)) { settingsPage = 10 }
                 SettingsRow(Icons.Filled.Face, stringResource(R.string.s_model_voice)) { settingsPage = 12 }
+                SettingsRow(Icons.Filled.Info, stringResource(R.string.s_terms)) { settingsPage = 14 }
                 if (settings.isOwner) SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_owner)) { settingsPage = 11 }
                 SettingsRow(Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
                 SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
@@ -913,6 +959,7 @@ class MainActivity : ComponentActivity() {
                     11 -> OwnerPage()
                     12 -> ModelVoicePage()
                     13 -> PaywallPage()
+                    14 -> TermsPage()
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
@@ -957,6 +1004,69 @@ class MainActivity : ComponentActivity() {
         }
         if (err.isNotEmpty()) Text(err, color = MaterialTheme.colorScheme.error)
         Button(onClick = { load() }, enabled = !loading) { Text(stringResource(R.string.plan_refresh)) }
+    }
+
+    @Composable
+    private fun TermsSections(t: Terms) {
+        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+            Text(t.disclaimer, Modifier.padding(14.dp), fontSize = 14.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        t.sections.forEach { (h, p) ->
+            Text(h, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            Text(p, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+
+    @Composable
+    private fun TermsScreen() {
+        var agreed by remember { mutableStateOf(false) }
+        var failed by remember { mutableStateOf(false) }
+        var attempt by remember { mutableStateOf(0) }
+        val t = terms
+        androidx.compose.runtime.LaunchedEffect(attempt, t == null) {
+            if (t == null) {
+                failed = false
+                try { terms = TermsClient.fetch() } catch (e: Exception) { failed = true }
+            }
+        }
+        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp)) {
+            Brand()
+            Spacer(Modifier.height(12.dp))
+            if (t == null) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    if (failed) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(stringResource(R.string.terms_failed), color = MaterialTheme.colorScheme.error)
+                        Button(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
+                    } else CircularProgressIndicator()
+                }
+            } else {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(t.title, style = MaterialTheme.typography.titleLarge)
+                    TermsSections(t)
+                }
+                Row(Modifier.fillMaxWidth().clickable { agreed = !agreed }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(agreed, { agreed = it })
+                    Text(stringResource(R.string.terms_agree), fontSize = 14.sp)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { finishAffinity() }) { Text(stringResource(R.string.terms_exit)) }
+                    Button(
+                        onClick = { settings.termsVersion = t.version; settings.termsAcceptedAt = System.currentTimeMillis(); termsGate = false },
+                        enabled = agreed, modifier = Modifier.weight(1f),
+                    ) { Text(stringResource(R.string.terms_accept)) }
+                }
+            }
+        }
+    }
+
+    @Composable
+    private fun TermsPage() {
+        Text(stringResource(R.string.s_terms), style = MaterialTheme.typography.titleLarge)
+        if (settings.termsAcceptedAt > 0) Text(
+            stringResource(R.string.terms_accepted_on, java.text.DateFormat.getDateInstance().format(java.util.Date(settings.termsAcceptedAt))),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+        val t = terms
+        if (t == null) CircularProgressIndicator() else TermsSections(t)
     }
 
     @Composable

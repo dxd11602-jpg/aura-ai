@@ -27,6 +27,23 @@ class SecureSettings(context: Context) {
         get() = prefs.getInt("plan_history", 10)
         set(v) = prefs.edit().putInt("plan_history", v).apply()
 
+    /** The terms version the user accepted ("" = never) and when; and update-check bookkeeping. */
+    var termsVersion: String
+        get() = prefs.getString("terms_version", "")!!
+        set(v) = prefs.edit().putString("terms_version", v).apply()
+
+    var termsAcceptedAt: Long
+        get() = prefs.getLong("terms_at", 0L)
+        set(v) = prefs.edit().putLong("terms_at", v).apply()
+
+    var lastUpdateCheck: Long
+        get() = prefs.getLong("update_check", 0L)
+        set(v) = prefs.edit().putLong("update_check", v).apply()
+
+    var dismissedUpdate: String
+        get() = prefs.getString("update_dismissed", "")!!
+        set(v) = prefs.edit().putString("update_dismissed", v).apply()
+
     /** Extra servers (https only), tried in turn if the main one is down. They receive the sign-in token, so only trusted ones. */
     var backupServers: String
         get() = prefs.getString("backup_servers", "")!!

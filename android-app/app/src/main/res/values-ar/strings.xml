@@ -143,6 +143,16 @@
     <string name="reply_chip">✉️ مساعد الردود: افتح الشات، واكتب هنا اللي عايز تقوله (مثلاً: أكّد معاه السعر). وافق على قراءة الشاشة من الإشعار، وراجع نص الرد قبل ما يتبعت.</string>
     <string name="reply_menu">مساعد الردود</string>
     <string name="reply_review">رد جاهز للإرسال: راجعه</string>
+    <string name="terms_agree">أقر إن عمري 18 سنة أو أكتر، وقرأت الشروط وسياسة الخصوصية وأوافق عليها.</string>
+    <string name="terms_accept">أوافق</string>
+    <string name="terms_exit">خروج</string>
+    <string name="terms_failed">مقدرتش أحمّل الشروط. اتأكد من الإنترنت.</string>
+    <string name="s_terms">الشروط والخصوصية</string>
+    <string name="terms_accepted_on">وافقت عليها بتاريخ %1$s</string>
+    <string name="update_title">نسخة جديدة متاحة</string>
+    <string name="update_body">نزّل النسخة %1$s من صفحة GitHub وثبّتها فوق الحالية، ومحادثاتك هتفضل.</string>
+    <string name="update_download">تحميل</string>
+    <string name="update_later">لاحقًا</string>
     <string name="s_plan">الخطة</string>
     <string name="plan_used">استهلكت %1$s من %2$s توكن</string>
     <string name="plan_day">بيتجدد كل يوم</string>
