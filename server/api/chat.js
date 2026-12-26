@@ -82,6 +82,9 @@ module.exports = async (req, res) => {
   if (JSON.stringify(body).length > MAX_BODY) return res.status(413).json({ error: "too large" });
   const id = emails.get(user) || user;
   const plan = await plans.getPlan(id);
+  if (plan.key === "free" && (await plans.freeServiceFull())) {
+    return res.status(503).json({ error: { message: "The free service is full for today. Try tomorrow, or upgrade your plan." } });
+  }
   const used = await plans.usedTokens(id, plan);
   res.setHeader("x-zerkso-plan", `${plan.key};history=${plan.history};owner=${plans.isOwner(id) ? 1 : 0};mission=${plan.key !== "free" ? 1 : 0}`);
   plans.touch(id);
@@ -99,7 +102,11 @@ module.exports = async (req, res) => {
   res.setHeader("x-zerkso-timing", `verify=${verifyMs};upstream=${Date.now() - tUp}`);
   if (!result.ok) return res.status(503).json({ error: { message: ("AI unavailable: " + (result.reason || "unknown")).slice(0, 300) } });
   res.setHeader("x-zerkso-served", result.served);
-  try { await plans.charge(id, plan, JSON.parse(result.text).usage.total_tokens * plans.TIERS[tier].weight); } catch (e) { /* no usage info: nothing to charge */ }
+  try {
+    const weighted = JSON.parse(result.text).usage.total_tokens * plans.TIERS[tier].weight;
+    await plans.charge(id, plan, weighted);
+    await plans.chargeGlobal(weighted);
+  } catch (e) { /* no usage info: nothing to charge */ }
   res.status(200).setHeader("Content-Type", "application/json").send(result.text);
 };
 

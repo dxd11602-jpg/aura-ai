@@ -49,7 +49,9 @@ import com.aura.ai.data.TaskStatus
 import com.aura.ai.security.AuthManager
 import com.aura.ai.security.SecureSettings
 import com.aura.ai.service.AgentService
+import com.aura.ai.agent.AccountClient
 import com.aura.ai.agent.CatalogPlan
+import com.aura.ai.agent.CrashLogger
 import com.aura.ai.agent.OwnerClient
 import com.aura.ai.agent.OwnerOverview
 import com.aura.ai.agent.PlanClient
@@ -257,6 +259,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLogger.install(this)
         setVoice(false) // voice mode never survives a restart
         lockdownOn = com.aura.ai.agent.Guard.lockdown(this)
         if (getSharedPreferences("zerkso_ui", MODE_PRIVATE).getBoolean("auto_approve", false)) com.aura.ai.agent.Guard.noticeShow(this)
@@ -290,7 +293,10 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = AuraColors, typography = AuraTypography, shapes = AuraShapes) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     if (termsGate) TermsScreen() else {
-                        App()
+                        // On wide screens (tablets, foldables) the app keeps a comfortable reading width, centred.
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                            Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) { App() }
+                        }
                         if (voiceScreen) VoiceScreen(voice, { closeVoice() }, { closeVoice(); openPaywall() })
                         updateTag?.let { tag ->
                             AlertDialog(
@@ -935,6 +941,7 @@ class MainActivity : ComponentActivity() {
                 SettingsRow(Icons.Filled.Star, stringResource(R.string.s_plan)) { settingsPage = 10 }
                 SettingsRow(Icons.Filled.Face, stringResource(R.string.s_model_voice)) { settingsPage = 12 }
                 SettingsRow(Icons.Filled.Info, stringResource(R.string.s_terms)) { settingsPage = 14 }
+                SettingsRow(Icons.Filled.Warning, stringResource(R.string.s_errors)) { settingsPage = 15 }
                 if (settings.isOwner) SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_owner)) { settingsPage = 11 }
                 SettingsRow(Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
                 SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
@@ -960,6 +967,7 @@ class MainActivity : ComponentActivity() {
                     12 -> ModelVoicePage()
                     13 -> PaywallPage()
                     14 -> TermsPage()
+                    15 -> ErrorReportPage()
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
@@ -1004,6 +1012,47 @@ class MainActivity : ComponentActivity() {
         }
         if (err.isNotEmpty()) Text(err, color = MaterialTheme.colorScheme.error)
         Button(onClick = { load() }, enabled = !loading) { Text(stringResource(R.string.plan_refresh)) }
+        var confirmDelete by remember { mutableStateOf(false) }
+        TextButton(onClick = { confirmDelete = true }) { Text(stringResource(R.string.delete_data), color = MaterialTheme.colorScheme.error) }
+        if (confirmDelete) {
+            val done = stringResource(R.string.delete_data_done)
+            AlertDialog(
+                onDismissRequest = { confirmDelete = false },
+                title = { Text(stringResource(R.string.delete_data)) },
+                text = { Text(stringResource(R.string.delete_data_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmDelete = false
+                        scope.launch {
+                            try {
+                                withFreshToken { AccountClient(settings).deleteMyData() }
+                                android.widget.Toast.makeText(this@MainActivity, done, android.widget.Toast.LENGTH_LONG).show()
+                            } catch (e: Exception) { err = (e.message ?: "Error").take(120) }
+                        }
+                    }) { Text(stringResource(R.string.delete_data_yes), color = MaterialTheme.colorScheme.error) }
+                },
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.owner_cancel)) } },
+            )
+        }
+    }
+
+    @Composable
+    private fun ErrorReportPage() {
+        var report by remember { mutableStateOf(CrashLogger.last(this@MainActivity)) }
+        Text(stringResource(R.string.s_errors), style = MaterialTheme.typography.titleLarge)
+        val r = report
+        if (r == null) { Text(stringResource(R.string.errors_none), color = MaterialTheme.colorScheme.onSurfaceVariant); return }
+        Text(stringResource(R.string.errors_hint), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
+            SelectionContainer { Text(r, Modifier.padding(12.dp), fontSize = 11.sp, lineHeight = 15.sp) }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(onClick = {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, r)
+                startActivity(Intent.createChooser(send, null))
+            }) { Text(stringResource(R.string.errors_share)) }
+            TextButton(onClick = { CrashLogger.clear(this@MainActivity); report = null }) { Text(stringResource(R.string.errors_clear)) }
+        }
     }
 
     @Composable

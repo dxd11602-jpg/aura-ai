@@ -37,7 +37,17 @@ async function incrBy(key, n, ttlSec) {
   return cur;
 }
 
+async function del(key) {
+  if (persistent) { await redis([["DEL", key]]); return; }
+  mem.delete(key);
+}
+
 const sets = new Map();
+
+async function srem(key, member) {
+  if (persistent) { await redis([["SREM", key, member]]); return; }
+  if (sets.has(key)) sets.get(key).delete(member);
+}
 
 async function sadd(key, member) {
   if (persistent) { await redis([["SADD", key, member]]); return; }
@@ -56,4 +66,4 @@ async function mget(keys) {
   return Promise.all(keys.map((k) => get(k)));
 }
 
-module.exports = { get, set, incrBy, sadd, smembers, mget, persistent };
+module.exports = { get, set, del, incrBy, sadd, srem, smembers, mget, persistent };

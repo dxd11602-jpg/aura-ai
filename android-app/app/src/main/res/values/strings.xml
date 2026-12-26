@@ -153,6 +153,15 @@ Example: save a note: doctor on Thursday</string>
     <string name="update_body">Download version %1$s from the GitHub page and install it over the current one. Your chats stay.</string>
     <string name="update_download">Download</string>
     <string name="update_later">Later</string>
+    <string name="delete_data">Delete my data from the server</string>
+    <string name="delete_data_body">The server will forget your usage and last activity. Your chats were never stored there. A paid plan (if any) is kept. Delete the chats on your phone from the app settings.</string>
+    <string name="delete_data_yes">Delete</string>
+    <string name="delete_data_done">Your data was deleted from the server</string>
+    <string name="s_errors">Error report</string>
+    <string name="errors_none">No errors recorded. All good.</string>
+    <string name="errors_hint">This is the last crash of the app. It is kept on your phone only and is sent nowhere unless you tap Share.</string>
+    <string name="errors_share">Share report</string>
+    <string name="errors_clear">Clear</string>
     <string name="s_plan">Plan</string>
     <string name="plan_used">Used %1$s of %2$s tokens</string>
     <string name="plan_day">Resets every day</string>

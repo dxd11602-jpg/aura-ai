@@ -1,0 +1,35 @@
+package com.aura.ai.agent
+
+import android.content.Context
+import android.os.Build
+import java.io.File
+import java.io.PrintWriter
+import java.io.StringWriter
+
+/**
+ * Keeps the last crash on the phone (no third-party service, nothing is sent anywhere).
+ * Settings > Error report shows it so the user can share it with the developer on purpose.
+ */
+object CrashLogger {
+    private const val FILE = "last_crash.txt"
+
+    fun install(context: Context) {
+        val app = context.applicationContext
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
+                val version = try { app.packageManager.getPackageInfo(app.packageName, 0).versionName } catch (e: Exception) { "?" }
+                File(app.filesDir, FILE).writeText(
+                    "Zerkso $version · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}\n" +
+                        "Thread: ${thread.name} · ${java.util.Date()}\n\n" + trace.take(6000)
+                )
+            } catch (e: Exception) { /* never fail while failing */ }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
+    fun last(context: Context): String? = File(context.filesDir, FILE).takeIf { it.exists() }?.readText()
+
+    fun clear(context: Context) { File(context.filesDir, FILE).delete() }
+}

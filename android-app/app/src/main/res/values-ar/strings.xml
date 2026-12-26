@@ -153,6 +153,15 @@
     <string name="update_body">نزّل النسخة %1$s من صفحة GitHub وثبّتها فوق الحالية، ومحادثاتك هتفضل.</string>
     <string name="update_download">تحميل</string>
     <string name="update_later">لاحقًا</string>
+    <string name="delete_data">حذف بياناتي من السيرفر</string>
+    <string name="delete_data_body">هيتمسح من السيرفر استهلاكك وآخر نشاط ليك. المحادثات أصلاً مش محفوظة عليه. اشتراكك المدفوع (لو موجود) هيفضل. محادثاتك على موبايلك تتمسح من إعدادات التطبيق.</string>
+    <string name="delete_data_yes">احذف</string>
+    <string name="delete_data_done">اتمسحت بياناتك من السيرفر</string>
+    <string name="s_errors">تقرير الأخطاء</string>
+    <string name="errors_none">مفيش أخطاء مسجّلة. كل حاجة تمام.</string>
+    <string name="errors_hint">ده آخر عطل حصل للتطبيق. بيتحفظ على موبايلك بس، ومش بيتبعت لأي حد غير لو ضغطت مشاركة.</string>
+    <string name="errors_share">مشاركة التقرير</string>
+    <string name="errors_clear">مسح</string>
     <string name="s_plan">الخطة</string>
     <string name="plan_used">استهلكت %1$s من %2$s توكن</string>
     <string name="plan_day">بيتجدد كل يوم</string>

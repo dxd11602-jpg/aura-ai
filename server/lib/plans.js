@@ -113,6 +113,34 @@ async function charge(id, plan, tokens) {
   try { await store.incrBy(`use:${id}:${periodInfo(plan).key}`, Math.ceil(tokens), periodInfo(plan).ttl); } catch (e) { /* never block a reply */ }
 }
 
+// A global daily ceiling on tokens, so a runaway or abuse can never produce a surprise bill.
+// GLOBAL_DAILY_TOKEN_CAP=0 (default) means no ceiling. When it is reached, only the free plan is paused.
+const globalKey = () => "global:d:" + new Date().toISOString().slice(0, 10);
+
+async function globalUsed() {
+  try { return Number((await store.get(globalKey())) || 0); } catch (e) { return 0; }
+}
+
+async function chargeGlobal(tokens) {
+  if (!(tokens > 0)) return;
+  try { await store.incrBy(globalKey(), Math.ceil(tokens), 3 * 86400); } catch (e) { /* never block a reply */ }
+}
+
+async function freeServiceFull() {
+  const cap = Number(process.env.GLOBAL_DAILY_TOKEN_CAP || 0);
+  return cap > 0 && (await globalUsed()) >= cap;
+}
+
+/** Removes what the server keeps about one person (not their paid plan unless asked). */
+async function forget(id, plan, alsoPlan) {
+  const periods = [periodInfo(PLANS.free).key, periodInfo(PLANS.cloud).key];
+  const keys = ["last:" + id, ...periods.map((k) => `use:${id}:${k}`)];
+  if (alsoPlan) keys.push("plan:" + id);
+  for (const k of keys) { try { await store.del(k); } catch (e) { /* keep going */ } }
+  try { await store.srem("users", id); } catch (e) { /* keep going */ }
+  return keys.length;
+}
+
 async function setPlan(id, key, months) {
   const now = Date.now();
   let base = now;
@@ -128,4 +156,4 @@ async function setPlan(id, key, months) {
   return until;
 }
 
-module.exports = { catalog, PLANS, TIERS, VOICES, pickTier, pickVoice, planOf, getPlan, isOwner, touch, periodInfo, usedTokens, charge, setPlan };
+module.exports = { globalUsed, chargeGlobal, freeServiceFull, forget, catalog, PLANS, TIERS, VOICES, pickTier, pickVoice, planOf, getPlan, isOwner, touch, periodInfo, usedTokens, charge, setPlan };
