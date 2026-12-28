@@ -62,8 +62,8 @@ class TermuxResultReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val id = intent.getIntExtra("exec_id", -1)
         val result = intent.getBundleExtra("result")
-        val out = result?.getString("stdout").orEmpty().take(3000)
-        val err = result?.getString("stderr").orEmpty().take(1000)
+        val out = result?.getString("stdout").orEmpty().take(8000)
+        val err = result?.getString("stderr").orEmpty().take(3000)
         val code = result?.getInt("exitCode", -1) ?: -1
         TermuxBridge.complete(id, "exit code $code\nstdout:\n$out\nstderr:\n$err")
     }

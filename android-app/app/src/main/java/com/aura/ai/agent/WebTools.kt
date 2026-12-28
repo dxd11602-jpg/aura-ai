@@ -53,7 +53,7 @@ fun webTools(): List<Tool> = listOf(
         } else try {
             val html = httpGet(url)
                 .replace(Regex("""(?is)<(script|style|noscript)[^>]*>.*?</\1>"""), " ")
-            plain(html).take(4000).ifBlank { "page has no readable text" }
+            plain(html).take(8000).ifBlank { "page has no readable text" }
         } catch (e: Exception) {
             "error: could not open the page (${e.message?.take(80)})"
         }

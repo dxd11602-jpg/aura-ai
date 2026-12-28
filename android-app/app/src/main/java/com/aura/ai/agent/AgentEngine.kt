@@ -14,7 +14,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private const val MAX_STEPS = 8
-private const val MISSION_STEPS = 40
+private const val MISSION_STEPS = 60
 private const val REPLY_RULES = """
 REPLY ASSISTANT MODE. The user wants help answering ONE message in a chat app that is open on the phone.
 1. Call read_screen to see the conversation. Reply only to the latest incoming message.

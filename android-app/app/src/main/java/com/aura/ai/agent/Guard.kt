@@ -62,7 +62,7 @@ object Guard {
         "run_termux" -> {
             val cmd = args.optString("command")
             when {
-                cmd.length > 600 -> "command too long (max 600 characters)"
+                cmd.length > 6000 -> "command too long (max 6000 characters): split the work into steps"
                 SHELL.any { it.containsMatchIn(cmd) } -> "this command is on the forbidden list"
                 else -> null
             }
