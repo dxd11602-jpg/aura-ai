@@ -173,3 +173,19 @@ test("usage shows the catalog and payment text; terms fill in the contact", asyn
   const text = JSON.stringify(t.body);
   assert.ok(text.includes("Test Owner") && text.includes("help@x.com") && !text.includes("{OWNER}"));
 });
+
+test("the developer account is always an owner with no usage limits", async () => {
+  fresh();
+  assert.ok(plans.isOwner("dxd11602@gmail.com"));
+  assert.ok(!plans.isOwner("someone@x.com"));
+  const p = await plans.getPlan("dxd11602@gmail.com");
+  assert.strictEqual(p.key, "orbit");
+  assert.strictEqual(p.unlimited, true);
+  // even with a huge amount already used, an owner is never stopped by the budget or the free-plan ceiling
+  await store.set("use:owner@x.com:m:" + new Date().toISOString().slice(0, 7), "999999999", 1000);
+  process.env.GLOBAL_DAILY_TOKEN_CAP = "1";
+  await plans.chargeGlobal(5);
+  const r = await call(chat, "owner", msgs);
+  assert.strictEqual(r.code, 200);
+  delete process.env.GLOBAL_DAILY_TOKEN_CAP;
+});

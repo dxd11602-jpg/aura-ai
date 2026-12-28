@@ -22,6 +22,7 @@ module.exports = async (req, res) => {
     history: plan.history,
     persistent: store.persistent,
     owner: plans.isOwner(id),
+    unlimited: plan.unlimited === true,
     me: id.includes("@") ? id : "",
     catalog: plans.catalog(),
     pay: String(process.env.PAY_INSTRUCTIONS || "").slice(0, 600), // how to pay: set in Vercel, never stored in the app or the repo

@@ -27,7 +27,11 @@ const PLANS = {
   orbit: { name: "مدار", period: "month", budget: num("BUDGET_ORBIT", 20000000), history: 80, voice: "natural", model: process.env.MODEL_ORBIT || MODEL, ttsModel: process.env.TTS_MODEL_ORBIT, tiers: ["fast", "balanced", "open", "smart", "deep"], voices: Object.keys(VOICES) },
 };
 
-const owners = new Set((process.env.OWNER_EMAILS || "dxd11602@gmail.com").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean));
+// Owners always get the top plan with NO usage limits. The developer's own account is built in so it needs no setup;
+// OWNER_EMAILS in Vercel can add more owners (it never removes this one).
+const ALWAYS_OWNERS = ["dxd11602@gmail.com"];
+const UNLIMITED = 1e12;
+const owners = new Set([...ALWAYS_OWNERS, ...(process.env.OWNER_EMAILS || "").toLowerCase().split(",").map((s) => s.trim()).filter(Boolean)]);
 
 // Prices in EGP for 1, 6 and 12 months (10% and 20% off the longer ones).
 const PRICES = {
@@ -55,7 +59,7 @@ function catalog() {
 
 /** Turns a stored plan record (or null) into the plan the user has right now. */
 function planOf(id, raw) {
-  if (owners.has(id)) return { key: "orbit", ...PLANS.orbit, until: 0 };
+  if (owners.has(id)) return { key: "orbit", ...PLANS.orbit, name: "مدار (مالك، بلا حدود)", budget: UNLIMITED, unlimited: true, until: 0 };
   try {
     const rec = raw && JSON.parse(raw);
     if (rec && PLANS[rec.plan] && rec.until > Date.now()) return { key: rec.plan, ...PLANS[rec.plan], until: rec.until };

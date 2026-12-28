@@ -1393,6 +1393,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun tokensText(n: Long): String = when {
+        n >= 1_000_000_000_000L -> "∞" // owner accounts have no limit
         n >= 1_000_000 -> String.format(java.util.Locale.US, "%.1fM", n / 1_000_000.0)
         n >= 1_000 -> (n / 1_000).toString() + "K"
         else -> n.toString()
