@@ -19,6 +19,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import com.aura.ai.R
+import com.aura.ai.data.UiPrefs
 import com.aura.ai.ui.MainActivity
 
 /** Wake phrases, matched against on-device speech recognition results. */
@@ -163,13 +164,10 @@ class WakeWordService : Service() {
         @Volatile var isRunning = false
             private set
 
-        fun isEnabled(context: Context): Boolean =
-            context.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE)
-                .getBoolean("wake_word_on", false)
+        fun isEnabled(context: Context): Boolean = UiPrefs(context).wakeWordOn
 
         fun setEnabled(context: Context, on: Boolean) {
-            context.getSharedPreferences("zerkso_ui", Context.MODE_PRIVATE)
-                .edit().putBoolean("wake_word_on", on).apply()
+            UiPrefs(context).wakeWordOn = on
             if (on) {
                 ContextCompat.startForegroundService(context, Intent(context, WakeWordService::class.java))
             } else {

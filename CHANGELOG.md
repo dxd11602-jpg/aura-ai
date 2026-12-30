@@ -1,5 +1,14 @@
 # Changelog — سجل التغييرات
 
+## 0.41.0
+
+- Coding: architecture cleanup — TaskRepository owns multi-step data
+  operations (retry, decide, stop-all, delete conversation), UiPrefs
+  owns the zerkso_ui preference keys with typed access; call sites in
+  MainActivity and WakeWordService use them, raw key strings removed.
+- كود: طبقة مستودع للعمليات متعددة الخطوات وتفضيلات مكتوبة الأنواع
+  بدل مفاتيح نصية مكررة.
+
 ## 0.40.0
 
 - Coding: split MainActivity (2110 -> ~1816 lines) into Theme.kt,
