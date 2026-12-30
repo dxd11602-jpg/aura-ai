@@ -10,6 +10,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -468,7 +469,16 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, null) }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    androidx.compose.animation.Crossfade(targetState = screen, label = "screen") { s ->
+                    val reducedMotion = rememberReducedMotion()
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = screen, label = "screen",
+                        transitionSpec = {
+                            val ms = if (reducedMotion) 0 else 260
+                            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(ms)) +
+                                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(ms)) { it / 24 })
+                                .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(ms)))
+                        },
+                    ) { s ->
                         when (s) {
                             0 -> ChatScreen(openDrawer)
                             2 -> ApprovalsScreen(approvals)
@@ -556,6 +566,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                     items(shown, key = { it.id }) { c ->
+                        Box(Modifier.animateItem()) {
                         var menu by remember { mutableStateOf(false) }
                         val selected = current == c.id && screen == 0
                         Box {
@@ -578,6 +589,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             ConversationMenu(menu, c) { menu = false }
+                        }
                         }
                     }
                     item {
@@ -617,8 +629,11 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun DrawerItem(icon: ImageVector, title: String, onClick: () -> Unit) {
+        val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().pressScale(interaction)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(icon, null)
@@ -918,7 +933,7 @@ class MainActivity : ComponentActivity() {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().animateItem(),
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(toolTitle(a.tool), style = MaterialTheme.typography.titleMedium)
@@ -948,22 +963,22 @@ class MainActivity : ComponentActivity() {
                     Text(settings.email.ifEmpty { stringResource(R.string.not_signed) },
                         Modifier.padding(16.dp), fontSize = 16.sp)
                 }
-                SettingsRow(Icons.Filled.Person, stringResource(R.string.s_account)) { settingsPage = 1 }
-                SettingsRow(Icons.Filled.Star, stringResource(R.string.s_plan)) { settingsPage = 10 }
-                SettingsRow(Icons.Filled.Face, stringResource(R.string.s_model_voice)) { settingsPage = 12 }
-                SettingsRow(Icons.Filled.Info, stringResource(R.string.s_terms)) { settingsPage = 14 }
-                SettingsRow(Icons.Filled.Warning, stringResource(R.string.s_errors)) { settingsPage = 15 }
-                if (settings.isOwner) SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_owner)) { settingsPage = 11 }
-                SettingsRow(Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
-                SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
-                SettingsRow(Icons.Filled.PlayArrow, stringResource(R.string.s_onboarding)) { settingsPage = 16 }
-                SettingsRow(Icons.Filled.Favorite, stringResource(R.string.s_memory)) { settingsPage = 9 }
-                SettingsRow(Icons.Filled.Share, stringResource(R.string.s_backup)) { settingsPage = 17 }
-                SettingsRow(Icons.Filled.CheckCircle, stringResource(R.string.s_approvals)) { settingsPage = 8 }
-                SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_privacy)) { settingsPage = 4 }
-                SettingsRow(Icons.Filled.Build, stringResource(R.string.s_connectors)) { settingsPage = 5 }
-                SettingsRow(Icons.Filled.Settings, stringResource(R.string.s_advanced)) { settingsPage = 6 }
-                SettingsRow(Icons.Filled.Info, stringResource(R.string.s_about)) { settingsPage = 7 }
+                SettingsRow(0, Icons.Filled.Person, stringResource(R.string.s_account)) { settingsPage = 1 }
+                SettingsRow(1, Icons.Filled.Star, stringResource(R.string.s_plan)) { settingsPage = 10 }
+                SettingsRow(2, Icons.Filled.Face, stringResource(R.string.s_model_voice)) { settingsPage = 12 }
+                SettingsRow(3, Icons.Filled.Info, stringResource(R.string.s_terms)) { settingsPage = 14 }
+                SettingsRow(4, Icons.Filled.Warning, stringResource(R.string.s_errors)) { settingsPage = 15 }
+                if (settings.isOwner) SettingsRow(5, Icons.Filled.Lock, stringResource(R.string.s_owner)) { settingsPage = 11 }
+                SettingsRow(6, Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
+                SettingsRow(7, Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
+                SettingsRow(8, Icons.Filled.PlayArrow, stringResource(R.string.s_onboarding)) { settingsPage = 16 }
+                SettingsRow(9, Icons.Filled.Favorite, stringResource(R.string.s_memory)) { settingsPage = 9 }
+                SettingsRow(10, Icons.Filled.Share, stringResource(R.string.s_backup)) { settingsPage = 17 }
+                SettingsRow(11, Icons.Filled.CheckCircle, stringResource(R.string.s_approvals)) { settingsPage = 8 }
+                SettingsRow(12, Icons.Filled.Lock, stringResource(R.string.s_privacy)) { settingsPage = 4 }
+                SettingsRow(13, Icons.Filled.Build, stringResource(R.string.s_connectors)) { settingsPage = 5 }
+                SettingsRow(14, Icons.Filled.Settings, stringResource(R.string.s_advanced)) { settingsPage = 6 }
+                SettingsRow(15, Icons.Filled.Info, stringResource(R.string.s_about)) { settingsPage = 7 }
             } else {
                 TextButton(onClick = { settingsPage = 0 }) { Text("← " + stringResource(R.string.settings)) }
                 when (settingsPage) {
@@ -1101,7 +1116,7 @@ class MainActivity : ComponentActivity() {
                     if (failed) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(R.string.terms_failed), color = MaterialTheme.colorScheme.error)
                         Button(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
-                    } else CircularProgressIndicator()
+                    } else SkeletonLines(4)
                 }
             } else {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1130,7 +1145,7 @@ class MainActivity : ComponentActivity() {
             stringResource(R.string.terms_accepted_on, java.text.DateFormat.getDateInstance().format(java.util.Date(settings.termsAcceptedAt))),
             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         val t = terms
-        if (t == null) CircularProgressIndicator() else TermsSections(t)
+        if (t == null) SkeletonLines(5) else TermsSections(t)
     }
 
     @Composable
@@ -1161,7 +1176,7 @@ class MainActivity : ComponentActivity() {
         if (!settings.signedIn) { Text(stringResource(R.string.not_signed)); return }
         val p = info
         if (p == null) {
-            if (err.isEmpty()) CircularProgressIndicator() else Text(err, color = MaterialTheme.colorScheme.error)
+            if (err.isEmpty()) SkeletonLines(4) else Text(err, color = MaterialTheme.colorScheme.error)
             return
         }
         if (p.used >= p.budget) Text(stringResource(R.string.pw_limit), color = MaterialTheme.colorScheme.error)
@@ -1235,13 +1250,15 @@ class MainActivity : ComponentActivity() {
         selected: Boolean, enabled: Boolean, title: String, subtitle: String, onClick: () -> Unit,
         trailing: @Composable () -> Unit = {},
     ) {
+        val choiceInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
             border = androidx.compose.foundation.BorderStroke(
                 if (selected) 1.5.dp else 1.dp,
                 if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+            modifier = Modifier.fillMaxWidth().pressScale(choiceInteraction)
+                .clickable(interactionSource = choiceInteraction, indication = null, onClick = onClick),
         ) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -1279,7 +1296,7 @@ class MainActivity : ComponentActivity() {
         if (!settings.signedIn) { Text(stringResource(R.string.not_signed)); return }
         val p = info
         if (p == null) {
-            if (err.isEmpty()) CircularProgressIndicator() else Text(err, color = MaterialTheme.colorScheme.error)
+            if (err.isEmpty()) SkeletonLines(4) else Text(err, color = MaterialTheme.colorScheme.error)
             return
         }
         Text(stringResource(R.string.mv_model), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -1419,11 +1436,13 @@ class MainActivity : ComponentActivity() {
     } catch (e: Exception) { "Zerkso AI" }
 
     @Composable
-    private fun SettingsRow(icon: ImageVector, title: String, onClick: () -> Unit) {
+    private fun SettingsRow(index: Int, icon: ImageVector, title: String, onClick: () -> Unit) {
+        val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Surface(
             shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant,
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+            modifier = Modifier.fillMaxWidth().staggerIn(index).pressScale(interaction)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         ) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
@@ -1783,6 +1802,11 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun OnboardingStepCard(index: Int, ok: Boolean, termuxInstalled: Boolean) {
+        Box(Modifier.staggerIn(index)) { OnboardingStepCardContent(index, ok, termuxInstalled) }
+    }
+
+    @Composable
+    private fun OnboardingStepCardContent(index: Int, ok: Boolean, termuxInstalled: Boolean) {
         val icons = listOf(Icons.Filled.Settings, Icons.Filled.Info, Icons.Filled.Face, Icons.Filled.Build)
         val titles = listOf(
             R.string.onboarding_accessibility_title, R.string.onboarding_notifications_title,

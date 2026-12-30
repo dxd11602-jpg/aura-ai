@@ -1,5 +1,16 @@
 # Changelog — سجل التغييرات
 
+## 0.27.0
+
+- Professional motion: slide/fade page transitions, staggered cards and
+  settings rows, press feedback on tappable cards, skeleton loading lines
+  instead of spinners, animated list items, and a calmer typing indicator.
+  All of it respects the system reduced-motion setting (animator duration
+  scale 0 makes transitions instant and loops static).
+- حركات احترافية: انتقالات صفحات منزلقة، بطاقات وصفوف إعدادات تظهر
+  بالتتابع، إحساس بالضغط على البطاقات، هيكل تحميل بدل مؤشرات الدوران،
+  وحركة قوائم ناعمة. كل ذلك يحترم إعداد تقليل الحركة في النظام.
+
 ## 0.26.0
 
 - Backup in Settings: export conversations, notes and memory to a JSON

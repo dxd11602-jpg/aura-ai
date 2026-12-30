@@ -96,9 +96,12 @@ private fun RoundButton(color: Color, onClick: () -> Unit, content: @Composable 
 
 @Composable
 internal fun Orb(phase: VoicePhase, level: Float, diameter: Dp = 340.dp) {
+    val reduced = rememberReducedMotion()
     val infinite = rememberInfiniteTransition(label = "orb")
-    val drift by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "drift")
-    val breathe by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
+    val driftAnim by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(14000, easing = LinearEasing)), label = "drift")
+    val breatheAnim by infinite.animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "breathe")
+    val drift = if (reduced) 0.25f else driftAnim
+    val breathe = if (reduced) 0.5f else breatheAnim
     val target = when (phase) {
         VoicePhase.LISTENING -> 0.02f + level * 0.16f
         VoicePhase.SPEAKING -> 0.03f + level * 0.22f
@@ -150,14 +153,16 @@ internal fun OrbLogo(size: Dp) {
 /** Three softly bouncing dots shown while the AI is thinking. */
 @Composable
 internal fun TypingDots() {
+    val reduced = rememberReducedMotion()
     val t = rememberInfiniteTransition(label = "dots")
     Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
         for (i in 0..2) {
-            val a by t.animateFloat(
+            val animated by t.animateFloat(
                 0.3f, 1f,
                 infiniteRepeatable(tween(500, easing = FastOutSlowInEasing), RepeatMode.Reverse, initialStartOffset = StartOffset(i * 160)),
                 label = "dot$i",
             )
+            val a = if (reduced) 0.8f else animated
             Box(
                 Modifier.size(8.dp)
                     .graphicsLayer { alpha = a; scaleX = 0.6f + 0.4f * a; scaleY = 0.6f + 0.4f * a }
