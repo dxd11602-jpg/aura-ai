@@ -1,5 +1,14 @@
 # Changelog — سجل التغييرات
 
+## 0.31.0
+
+- Performance: Baseline Profile shipped with ProfileInstaller for faster
+  startup, release builds now minified and resource-shrunk (R8) for a
+  smaller APK, memoised drawer filtering, stable list keys throughout.
+  Startup work stays off the main path (terms/update checks are async).
+- الأداء: Baseline Profile مع ProfileInstaller لبدء أسرع، وبناء الإصدار
+  مصغّر ومقلّص الموارد (R8) لحجم APK أصغر، وفلترة درج محفوظة النتيجة.
+
 ## 0.30.0
 
 - Accessibility: content descriptions for every actionable icon (menu,

@@ -616,7 +616,7 @@ class MainActivity : ComponentActivity() {
     private fun DrawerContent(approvalCount: Int, close: () -> Unit) {
         val conversations by remember { dao.conversations() }.collectAsState(emptyList())
         var query by remember { mutableStateOf("") }
-        val shown = conversations.filter { it.title.contains(query.trim(), ignoreCase = true) }
+        val shown = remember(conversations, query) { conversations.filter { it.title.contains(query.trim(), ignoreCase = true) } }
         ModalDrawerSheet {
             Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
                 Box(Modifier.padding(vertical = 16.dp)) { Brand() }
