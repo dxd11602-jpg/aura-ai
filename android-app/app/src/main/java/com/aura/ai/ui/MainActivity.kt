@@ -106,13 +106,15 @@ class MainActivity : ComponentActivity() {
     private val auth by lazy { AuthManager(settings) }
     private val engine by lazy { AgentEngine(dao, LlmClient(settings), applicationContext) }
     private val notificationPermission =
-        registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
     private val contactsPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private val callPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private val termuxPermission =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
+    private val onboardingMicPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
     private var voiceOn by mutableStateOf(false)
     private var lockdownOn by mutableStateOf(false)
@@ -231,6 +233,11 @@ class MainActivity : ComponentActivity() {
     private var settingsPage by mutableIntStateOf(0)
 
     private fun openPaywall() { settingsPage = 13; screen = 3 }
+    private var onboardingGate by mutableStateOf(false)
+    private fun finishOnboarding() {
+        ui.edit().putBoolean("onboarding_done", true).apply()
+        onboardingGate = false
+    }
     private var renameTarget by mutableStateOf<ConversationEntity?>(null)
     private var deleteTarget by mutableStateOf<ConversationEntity?>(null)
     private val ui by lazy { getSharedPreferences("zerkso_ui", MODE_PRIVATE) }
@@ -272,6 +279,7 @@ class MainActivity : ComponentActivity() {
         if (!AgentService.isRunning) lifecycleScope.launch { dao.markInterrupted() }
         // Everyone (new installs and old ones) accepts the terms once; again whenever the text changes.
         termsGate = settings.termsVersion.isEmpty()
+        onboardingGate = !ui.getBoolean("onboarding_done", false)
         lifecycleScope.launch {
             try {
                 val t = TermsClient.fetch()
@@ -292,7 +300,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = AuraColors, typography = AuraTypography, shapes = AuraShapes) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    if (termsGate) TermsScreen() else {
+                    if (termsGate) TermsScreen() else if (onboardingGate) OnboardingScreen(firstRun = true) { finishOnboarding() } else {
                         // On wide screens (tablets, foldables) the app keeps a comfortable reading width, centred.
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                             Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) { App() }
@@ -373,7 +381,7 @@ class MainActivity : ComponentActivity() {
                 pendingText = text
             }
         } catch (e: Exception) {
-            android.widget.Toast.makeText(this, "Could not read the file", android.widget.Toast.LENGTH_SHORT).show()
+            android.widget.Toast.makeText(this, getString(R.string.file_read_failed), android.widget.Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -945,6 +953,7 @@ class MainActivity : ComponentActivity() {
                 if (settings.isOwner) SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_owner)) { settingsPage = 11 }
                 SettingsRow(Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
                 SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
+                SettingsRow(Icons.Filled.PlayArrow, stringResource(R.string.s_onboarding)) { settingsPage = 16 }
                 SettingsRow(Icons.Filled.Favorite, stringResource(R.string.s_memory)) { settingsPage = 9 }
                 SettingsRow(Icons.Filled.CheckCircle, stringResource(R.string.s_approvals)) { settingsPage = 8 }
                 SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_privacy)) { settingsPage = 4 }
@@ -968,6 +977,7 @@ class MainActivity : ComponentActivity() {
                     13 -> PaywallPage()
                     14 -> TermsPage()
                     15 -> ErrorReportPage()
+                    16 -> OnboardingScreen(firstRun = false) { settingsPage = 0 }
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
@@ -1572,6 +1582,140 @@ class MainActivity : ComponentActivity() {
             }) { Text(stringResource(R.string.sign_in)) }
         }
         if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
+    }
+
+
+    // ---------- first-run setup guide (also available any time from Settings) ----------
+
+    @Composable
+    private fun OnboardingScreen(firstRun: Boolean, onDone: () -> Unit) {
+        val refresh = tick // re-read permission states after returning from system settings
+        val accessibilityOk = refresh >= 0 && com.aura.ai.agent.AuraAccessibilityService.instance != null
+        val postOk = Build.VERSION.SDK_INT < 33 || granted(Manifest.permission.POST_NOTIFICATIONS)
+        val notificationsOk = postOk && listenerEnabled()
+        val micOk = granted(Manifest.permission.RECORD_AUDIO)
+        val termuxInstalled = try { packageManager.getPackageInfo("com.termux", 0); true } catch (e: Exception) { false }
+        val termuxOk = termuxInstalled && granted("com.termux.permission.RUN_COMMAND")
+        val enabled = listOf(accessibilityOk, notificationsOk, micOk, termuxOk)
+        // First run skips steps that are already enabled; Settings shows every step.
+        var step by remember { mutableIntStateOf(enabled.indexOfFirst { !it }.let { if (it < 0) enabled.size else it }) }
+        val advance = {
+            step = enabled.indices.firstOrNull { it > step && !enabled[it] } ?: enabled.size
+        }
+        val columnModifier = if (firstRun)
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)
+        else Modifier.fillMaxWidth()
+        Column(columnModifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(stringResource(R.string.onboarding_title), style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.onboarding_subtitle), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!firstRun) {
+                for (i in enabled.indices) OnboardingStepCard(i, enabled[i], termuxInstalled)
+                Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.onboarding_done_btn))
+                }
+            } else if (step >= enabled.size) {
+                Icon(Icons.Filled.CheckCircle, stringResource(R.string.granted),
+                    tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(48.dp))
+                Text(stringResource(R.string.onboarding_all_done))
+                Button(onClick = onDone, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.onboarding_finish))
+                }
+            } else {
+                LinearProgressIndicator(
+                    progress = { (step + 1).toFloat() / enabled.size },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.onboarding_step_of, step + 1, enabled.size),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
+                OnboardingStepCard(step, enabled[step], termuxInstalled)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = advance) { Text(stringResource(R.string.onboarding_skip_step)) }
+                    if (enabled[step]) Button(onClick = advance) { Text(stringResource(R.string.onboarding_next)) }
+                }
+                TextButton(onClick = onDone) { Text(stringResource(R.string.onboarding_later)) }
+            }
+        }
+    }
+
+    @Composable
+    private fun OnboardingStepCard(index: Int, ok: Boolean, termuxInstalled: Boolean) {
+        val icons = listOf(Icons.Filled.Settings, Icons.Filled.Info, Icons.Filled.Face, Icons.Filled.Build)
+        val titles = listOf(
+            R.string.onboarding_accessibility_title, R.string.onboarding_notifications_title,
+            R.string.onboarding_mic_title, R.string.onboarding_termux_title,
+        )
+        val descs = listOf(
+            R.string.onboarding_accessibility_desc, R.string.onboarding_notifications_desc,
+            R.string.onboarding_mic_desc, R.string.onboarding_termux_desc,
+        )
+        val enableLabel = when {
+            ok -> stringResource(R.string.granted)
+            index == 0 -> stringResource(R.string.allow_screen)
+            index == 1 -> stringResource(R.string.allow_notifications)
+            index == 2 -> stringResource(R.string.onboarding_allow_mic)
+            !termuxInstalled -> stringResource(R.string.onboarding_install_termux)
+            else -> stringResource(R.string.enable_termux)
+        }
+        Surface(
+            shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant,
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icons[index], null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.width(12.dp))
+                    Text(stringResource(titles[index]), style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f))
+                    if (ok) Icon(Icons.Filled.CheckCircle, stringResource(R.string.granted),
+                        tint = MaterialTheme.colorScheme.primary)
+                }
+                Text(stringResource(descs[index]), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                when (index) {
+                    0 -> Text(stringResource(R.string.a11y_help), fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    1 -> Text(stringResource(R.string.onboarding_notifications_help), fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    3 -> {
+                        if (!termuxInstalled) Text(stringResource(R.string.onboarding_termux_missing),
+                            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        SelectionContainer {
+                            Text(stringResource(R.string.termux_help), fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                Text(
+                    stringResource(if (ok) R.string.granted else R.string.not_granted),
+                    fontSize = 13.sp,
+                    color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(
+                    onClick = { enableOnboardingStep(index, termuxInstalled) },
+                    enabled = !ok,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(enableLabel) }
+            }
+        }
+    }
+
+    /** Opens the exact system screen / permission dialog for one setup step. */
+    private fun enableOnboardingStep(index: Int, termuxInstalled: Boolean) {
+        try {
+            when (index) {
+                0 -> startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS))
+                1 -> if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS))
+                    notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                else startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                2 -> onboardingMicPermission.launch(Manifest.permission.RECORD_AUDIO)
+                else -> if (!termuxInstalled)
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://f-droid.org/packages/com.termux/")))
+                else termuxPermission.launch("com.termux.permission.RUN_COMMAND")
+            }
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(this, getString(R.string.onboarding_open_failed),
+                android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     @Composable

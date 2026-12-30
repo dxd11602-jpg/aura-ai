@@ -1,4 +1,1 @@
-{
-  "regions": ["fra1"],
-  "functions": { "api/*.js": { "maxDuration": 60 } }
-}
+{"buildCommand":"bash cloud-build-apk.sh","functions":{"api/*.js":{"maxDuration":60}},"outputDirectory":"public","regions":["fra1"]}
