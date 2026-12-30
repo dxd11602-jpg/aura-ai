@@ -1,5 +1,15 @@
 # Changelog — سجل التغييرات
 
+## 0.37.0
+
+- Kotlin tests: Guard blocklists (destructive shell, USSD, card
+  numbers, always-manual plan/reply), PlanClient reply parsing,
+  UpdateChecker.isNewer, CrashLogger format cap, plus an emulator
+  smoke test (androidTest) that launches MainActivity; the cloud build
+  compiles the androidTest APK every time.
+- اختبارات Kotlin للحارس وتحليل الخطة والتحديثات وسجل الأعطال،
+  واختبار دخان للمحاكي يفتح الشاشة الرئيسية.
+
 ## 0.36.0
 
 - Manual subscriptions: expiry reminder in the app when a plan ends

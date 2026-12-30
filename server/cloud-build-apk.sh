@@ -91,7 +91,7 @@ echo "app dir: $APP_DIR"
 
 cd "$APP_DIR" || fail "cd app"
 echo "--- gradle assembleDebug ---"
-GRADLE_TASKS="testDebugUnitTest assembleDebug"
+GRADLE_TASKS="testDebugUnitTest assembleDebug assembleDebugAndroidTest"
 case "${VERCEL_GIT_COMMIT_REF:-}" in final*) GRADLE_TASKS="$GRADLE_TASKS assembleRelease";; esac
 bash gradlew $GRADLE_TASKS --console=plain
 code=$?
