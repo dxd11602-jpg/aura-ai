@@ -56,6 +56,7 @@ import com.aura.ai.data.TaskStatus
 import com.aura.ai.security.AuthManager
 import com.aura.ai.security.SecureSettings
 import com.aura.ai.service.AgentService
+import com.aura.ai.service.WakeWordService
 import com.aura.ai.agent.AccountClient
 import com.aura.ai.agent.CatalogPlan
 import com.aura.ai.agent.CrashLogger
@@ -190,6 +191,11 @@ class MainActivity : ComponentActivity() {
         voiceScreen = false
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(WakeWordService.EXTRA_WAKE, false)) openVoice()
+    }
+
     override fun onStop() {
         if (voiceScreen) closeVoice() // never keep the microphone open in the background
         super.onStop()
@@ -295,6 +301,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashLogger.install(this)
+        if (intent?.getBooleanExtra(WakeWordService.EXTRA_WAKE, false) == true) {
+            window.decorView.post { openVoice() }
+        }
         setVoice(false) // voice mode never survives a restart
         lockdownOn = com.aura.ai.agent.Guard.lockdown(this)
         if (getSharedPreferences("zerkso_ui", MODE_PRIVATE).getBoolean("auto_approve", false)) com.aura.ai.agent.Guard.noticeShow(this)
@@ -1050,7 +1059,8 @@ class MainActivity : ComponentActivity() {
                 SettingsRow(13, Icons.Filled.Build, stringResource(R.string.s_connectors)) { settingsPage = 5 }
                 SettingsRow(14, Icons.Filled.Settings, stringResource(R.string.s_advanced)) { settingsPage = 6 }
                 SettingsRow(15, Icons.Filled.Star, stringResource(R.string.s_appearance)) { settingsPage = 18 }
-                SettingsRow(16, Icons.Filled.Info, stringResource(R.string.s_about)) { settingsPage = 7 }
+                SettingsRow(16, Icons.Filled.Face, stringResource(R.string.wake_title)) { settingsPage = 19 }
+                SettingsRow(17, Icons.Filled.Info, stringResource(R.string.s_about)) { settingsPage = 7 }
             } else {
                 TextButton(onClick = { settingsPage = 0 }) { Text("← " + stringResource(R.string.settings)) }
                 when (settingsPage) {
@@ -1071,6 +1081,7 @@ class MainActivity : ComponentActivity() {
                     16 -> OnboardingScreen(firstRun = false) { settingsPage = 0 }
                     17 -> BackupPage()
                     18 -> AppearancePage()
+                    19 -> WakeWordPage()
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
@@ -1564,6 +1575,25 @@ class MainActivity : ComponentActivity() {
                 ui.edit().putString("agent_lang", code).apply()
             }
         }
+    }
+
+    @Composable
+    private fun WakeWordPage() {
+        var on by remember { mutableStateOf(WakeWordService.isEnabled(applicationContext)) }
+        Text(stringResource(R.string.wake_title), style = MaterialTheme.typography.titleLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.wake_enable), Modifier.weight(1f))
+            Switch(checked = on, onCheckedChange = { wanted ->
+                if (wanted && !granted(Manifest.permission.RECORD_AUDIO)) {
+                    onboardingMicPermission.launch(Manifest.permission.RECORD_AUDIO)
+                } else {
+                    on = wanted
+                    WakeWordService.setEnabled(applicationContext, wanted)
+                }
+            })
+        }
+        Text(stringResource(R.string.wake_help), fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     @Composable

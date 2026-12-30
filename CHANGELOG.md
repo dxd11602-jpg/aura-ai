@@ -1,5 +1,16 @@
 # Changelog — سجل التغييرات
 
+## 0.32.0
+
+- "Hey Zerkso" wake phrase, optional and off by default (Settings ->
+  Hey Zerkso). On-device speech recognition in a foreground service with
+  a permanent visible notification and stop action; saying the phrase
+  opens voice mode, and saying it again interrupts and restarts.
+  Nothing is recorded or sent.
+- كلمة تنبيه "يا زيركسو"، اختيارية ومقفولة افتراضيًا من الإعدادات.
+  تعرف صوتي على الجهاز في خدمة أمامية بإشعار دائم وزرار إيقاف،
+  وقول الكلمة يفتح وضع الصوت وقولها تاني يقاطع ويعيد البدء.
+
 ## 0.31.0
 
 - Performance: Baseline Profile shipped with ProfileInstaller for faster

@@ -232,4 +232,9 @@ Example: save a note: doctor on Thursday</string>
     <string name="cd_send">Send</string>
     <string name="cd_play_sample">Play voice sample</string>
     <string name="cd_pinned">Pinned</string>
+    <string name="wake_title">Hey Zerkso</string>
+    <string name="wake_enable">Listen for the wake phrase</string>
+    <string name="wake_help">Off by default. When on, Zerkso listens on this phone for "Hey Zerkso" or "يا زيركسو" and opens voice mode. A permanent notification shows while it listens, with a stop button. Nothing is recorded or sent; recognition happens on the phone. It uses extra battery.</string>
+    <string name="wake_listening">Listening for the wake phrase</string>
+    <string name="wake_stop">Stop</string>
 </resources>
