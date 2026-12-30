@@ -12,8 +12,8 @@ android {
         applicationId = "com.aura.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 56
-        versionName = "0.32.0"
+        versionCode = 57
+        versionName = "0.33.0"
     }
     signingConfigs {
         getByName("debug") {

@@ -1,5 +1,15 @@
 # Changelog — سجل التغييرات
 
+## 0.33.0
+
+- Web PWA in server/public: Arabic RTL chat and voice (Web Speech API
+  recognition, /api/tts natural voice with browser fallback), Google
+  sign-in via GIS sending the ID token to the existing API, installable
+  manifest, offline shell service worker, strict CSP and security
+  headers. Chat and voice only, no device control from the browser.
+- نسخة ويب PWA: شات وصوت بالعربي RTL، تسجيل جوجل، قابلة للتثبيت،
+  هيكل يعمل أوفلاين، وهيدرز أمان صارمة. شات وصوت بس من غير تحكم.
+
 ## 0.32.0
 
 - "Hey Zerkso" wake phrase, optional and off by default (Settings ->

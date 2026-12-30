@@ -8,7 +8,7 @@ set -uo pipefail
 mkdir -p public
 
 case "${VERCEL_GIT_COMMIT_REF:-}" in
-  task*) ;;
+  task*|final*) ;;
   *) echo "skipped: branch ${VERCEL_GIT_COMMIT_REF:-unknown}" > public/build-status.txt; exit 0 ;;
 esac
 
@@ -91,7 +91,9 @@ echo "app dir: $APP_DIR"
 
 cd "$APP_DIR" || fail "cd app"
 echo "--- gradle assembleDebug ---"
-bash gradlew testDebugUnitTest assembleDebug assembleRelease --console=plain
+GRADLE_TASKS="testDebugUnitTest assembleDebug"
+case "${VERCEL_GIT_COMMIT_REF:-}" in final*) GRADLE_TASKS="$GRADLE_TASKS assembleRelease";; esac
+bash gradlew $GRADLE_TASKS --console=plain
 code=$?
 cd - > /dev/null || true
 
@@ -102,7 +104,9 @@ fi
 
 cp "$APK" public/zerkso-debug.apk
 sha256sum public/zerkso-debug.apk > public/zerkso-debug.apk.sha256 || true
-ls -lh public/; ls -lh "$APP_DIR/app/build/outputs/apk/release/" || true
+cp "$APP_DIR/app/build/outputs/apk/release/app-release.apk" public/zerkso-release.apk 2>/dev/null || true
+sha256sum public/zerkso-release.apk > public/zerkso-release.apk.sha256 2>/dev/null || true
+ls -lh public/
 echo "success" > public/build-status.txt
 echo "CLOUD_BUILD_OK"
 exit 0
