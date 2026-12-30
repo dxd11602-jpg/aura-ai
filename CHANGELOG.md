@@ -1,5 +1,14 @@
 # Changelog — سجل التغييرات
 
+## 0.34.0
+
+- Optional video tool via Termux/ffmpeg: trim, speed, merge clips, add
+  music, burn text. Files stay inside ~/zerkso-media (names are reduced
+  to safe base names), and every command needs user approval first.
+  Needs one-time `pkg install ffmpeg` in Termux.
+- أداة فيديو اختيارية عبر Termux وffmpeg: قص، سرعة، دمج، موسيقى، نص.
+  الملفات داخل ~/zerkso-media فقط وكل أمر يحتاج موافقتك قبل التنفيذ.
+
 ## 0.33.0
 
 - Web PWA in server/public: Arabic RTL chat and voice (Web Speech API

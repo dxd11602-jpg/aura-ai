@@ -198,5 +198,30 @@ fun phoneTools(context: Context): List<Tool> {
         ) {
             TermuxBridge.run(app, it.getString("command"))
         },
+        Tool(
+            "edit_video",
+            "Edit a video with ffmpeg in Termux, only inside ~/zerkso-media. operation: trim " +
+                "(start_seconds, duration_seconds), speed (speed 0.5-4), merge (second_input), " +
+                "music (second_input is the music file), text (text overlay). input/output are " +
+                "plain file names in that folder. Needs ffmpeg: pkg install ffmpeg in Termux.",
+            mapOf(
+                "operation" to "string", "input" to "string", "output" to "string",
+                "start_seconds" to "number", "duration_seconds" to "number", "speed" to "number",
+                "second_input" to "string", "text" to "string",
+            ),
+            sensitive = true,
+        ) {
+            val command = VideoEdit.command(
+                operation = it.optString("operation"),
+                input = it.optString("input"),
+                output = it.optString("output"),
+                startSeconds = it.optDouble("start_seconds", 0.0),
+                durationSeconds = it.optDouble("duration_seconds", 0.0),
+                speed = it.optDouble("speed", 1.0),
+                secondInput = it.optString("second_input"),
+                text = it.optString("text"),
+            )
+            if (command.startsWith("error:")) command else TermuxBridge.run(app, command)
+        },
     )
 }
