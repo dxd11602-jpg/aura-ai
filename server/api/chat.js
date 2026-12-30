@@ -2,6 +2,8 @@
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || "743336532115-c56it1bkak636rgnkhggh1c03n83oktt.apps.googleusercontent.com"; // public identifier, not a secret
 const plans = require("../lib/plans");
 const providers = require("../lib/providers");
+const ratelimit = require("../lib/ratelimit");
+const { log } = require("../lib/log");
 const MAX_BODY = 3000000;
 
 const emails = new Map(); // sub -> email, learned while verifying tokens (plans are keyed by email)
@@ -23,7 +25,7 @@ let certs = { keys: [], until: 0 };
 
 async function googleKeys() {
   if (certs.until > Date.now()) return certs.keys;
-  const r = await fetch("https://www.googleapis.com/oauth2/v3/certs");
+  const r = await fetch("https://www.googleapis.com/oauth2/v3/certs", { signal: AbortSignal.timeout(5000) });
   if (!r.ok) throw new Error("certs");
   certs = { keys: (await r.json()).keys, until: Date.now() + 3600 * 1000 };
   return certs.keys;
@@ -59,7 +61,7 @@ async function verifyRemote(idToken) {
 }
 
 async function verifyTokeninfo(idToken) {
-  const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken));
+  const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(idToken), { signal: AbortSignal.timeout(5000) });
   if (!r.ok) return null;
   const t = await r.json();
   if (t.aud !== GOOGLE_CLIENT_ID) return null;
@@ -75,6 +77,10 @@ module.exports = async (req, res) => {
   const auth = req.headers.authorization || "";
   const user = auth.startsWith("Bearer ") ? await verifyGoogleToken(auth.slice(7)) : null;
   if (!user) return res.status(401).json({ error: "sign in required" });
+  if (!(await ratelimit.allow(req, "chat", user, 60, 180))) {
+    log("rate_limited", { route: "chat", user, status: 429 });
+    return res.status(429).json({ error: { message: "too many requests, slow down a little" } });
+  }
   const verifyMs = Date.now() - t0;
 
   const body = req.body;
@@ -107,6 +113,7 @@ module.exports = async (req, res) => {
     await plans.charge(id, plan, weighted);
     await plans.chargeGlobal(weighted);
   } catch (e) { /* no usage info: nothing to charge */ }
+  log("chat_ok", { route: "chat", user, plan: plan.key, tier, served: result.served, ms: Date.now() - t0, status: 200 });
   res.status(200).setHeader("Content-Type", "application/json").send(result.text);
 };
 

@@ -2,6 +2,8 @@
 // The key stays on the server. Output: raw 16-bit mono PCM at 24 kHz.
 const chat = require("./chat.js");
 const plans = require("../lib/plans");
+const ratelimit = require("../lib/ratelimit");
+const { log } = require("../lib/log");
 
 const MODEL = process.env.TTS_MODEL || "gemini-3.1-flash-tts-preview";
 const VOICE = process.env.TTS_VOICE || "Kore"; // other prebuilt voices: Puck, Charon, Aoede, Fenrir, Leda, Zephyr, Orus
@@ -18,6 +20,10 @@ module.exports = async (req, res) => {
   const auth = req.headers.authorization || "";
   const user = auth.startsWith("Bearer ") ? await chat.verifyGoogleToken(auth.slice(7)) : null;
   if (!user) return res.status(401).json({ error: "sign in required" });
+  if (!(await ratelimit.allow(req, "tts", user, 40, 120))) {
+    log("rate_limited", { route: "tts", user, status: 429 });
+    return res.status(429).json({ error: "too many requests, slow down a little" });
+  }
 
   const text = req.body && typeof req.body.text === "string" ? req.body.text.trim() : "";
   if (!text || text.length > MAX_CHARS) return res.status(400).json({ error: "bad text" });

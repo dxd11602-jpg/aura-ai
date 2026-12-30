@@ -8,6 +8,7 @@ const mem = new Map(); // key -> { value, until }
 async function redis(commands) {
   const r = await fetch(URL_ + "/pipeline", {
     method: "POST",
+    signal: AbortSignal.timeout(5000),
     headers: { Authorization: "Bearer " + TOKEN, "Content-Type": "application/json" },
     body: JSON.stringify(commands),
   });
