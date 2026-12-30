@@ -1,5 +1,15 @@
 # Changelog — سجل التغييرات
 
+## 0.44.0
+
+- Coding: build hygiene — Gradle version catalog
+  (gradle/libs.versions.toml) is the single source for plugin and
+  dependency versions; both build files use catalog aliases.
+  Dependencies reviewed: all in use, no duplicates, test-only
+  libraries stay test-only.
+- كود: كتالوج إصدارات Gradle كمصدر واحد لكل الاعتماديات ومراجعة
+  الاعتماديات بلا تكرار.
+
 ## 0.43.0
 
 - Coding: consistent errors and logging — typed Outcome/AppError with
