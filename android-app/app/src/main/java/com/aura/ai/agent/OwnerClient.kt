@@ -41,6 +41,25 @@ class OwnerClient(private val settings: SecureSettings) {
         return OwnerOverview(j.getInt("users"), j.getInt("paid"), j.getInt("activeToday"), j.optBoolean("persistent", false), users)
     }
 
+    /** CSV of subscribers for the owner's records; returned as text to share/save. */
+    suspend fun exportCsv(): String = withContext(Dispatchers.IO) {
+        val c = URL(SecureSettings.OWNER_URL).openConnection() as HttpURLConnection
+        try {
+            c.requestMethod = "POST"
+            c.instanceFollowRedirects = false
+            c.connectTimeout = 15_000
+            c.readTimeout = 30_000
+            c.doOutput = true
+            c.setRequestProperty("Authorization", "Bearer " + settings.idToken())
+            c.setRequestProperty("Content-Type", "application/json")
+            c.outputStream.use { it.write(JSONObject().put("action", "export_csv").toString().toByteArray()) }
+            if (c.responseCode != 200) throw IOException("HTTP " + c.responseCode)
+            c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) }
+        } finally {
+            c.disconnect()
+        }
+    }
+
     suspend fun setPlan(email: String, plan: String, months: Int) {
         call(JSONObject().put("action", "set").put("email", email).put("plan", plan).put("months", months))
     }

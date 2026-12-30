@@ -25,6 +25,28 @@ module.exports = async (req, res) => {
     return res.status(200).json({ email, plan: body.plan, until });
   }
 
+  if (body.action === "history") {
+    const email = String(body.email || "").trim().toLowerCase();
+    return res.status(200).json({ email, history: await plans.activationHistory(email) });
+  }
+
+  if (body.action === "export_csv") {
+    const ids = ((await store.smembers("users")) || []).slice(0, 1000);
+    const raws = await store.mget(ids.flatMap((id) => ["plan:" + id, "last:" + id]));
+    const esc = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+    const rows = [["email", "plan", "until", "days_left", "last_active"]];
+    ids.forEach((id, i) => {
+      const plan = plans.planOf(id, raws[2 * i]);
+      rows.push([id, plan.key,
+        plan.until ? new Date(plan.until).toISOString() : "",
+        plans.daysLeft(plan.until),
+        Number(raws[2 * i + 1] || 0) ? new Date(Number(raws[2 * i + 1])).toISOString() : ""]);
+    });
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", 'attachment; filename="zerkso-users.csv"');
+    return res.status(200).send(rows.map((r) => r.map(esc).join(",")).join("\n"));
+  }
+
   if (body.action === "overview") {
     const ids = ((await store.smembers("users")) || []).slice(0, 300);
     const first = await store.mget(ids.flatMap((id) => ["plan:" + id, "last:" + id]));
@@ -36,6 +58,7 @@ module.exports = async (req, res) => {
         plan: u.plan.key,
         name: u.plan.name,
         until: u.plan.until,
+        daysLeft: plans.daysLeft(u.plan.until),
         used: Number(used[i] || 0),
         budget: u.plan.budget,
         last: u.last,
@@ -47,6 +70,7 @@ module.exports = async (req, res) => {
       users: list.length,
       paid: list.filter((u) => u.plan !== "free" && !plans.isOwner(u.email)).length,
       activeToday: list.filter((u) => u.last > dayAgo).length,
+      expiringSoon: list.filter((u) => u.daysLeft >= 0 && u.daysLeft <= 7).length,
       list,
     });
   }
