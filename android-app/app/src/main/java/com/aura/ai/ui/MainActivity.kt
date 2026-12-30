@@ -74,6 +74,8 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val dao by lazy { AuraDatabase.get(this).dao() }
+    private val repository by lazy { com.aura.ai.data.TaskRepository(dao) }
+    private val uiPrefs by lazy { com.aura.ai.data.UiPrefs(this) }
     private val settings by lazy { SecureSettings(this) }
     private val auth by lazy { AuthManager(settings) }
     private val engine by lazy { AgentEngine(dao, LlmClient(settings), applicationContext) }
@@ -101,13 +103,13 @@ class MainActivity : ComponentActivity() {
 
     private fun setVoice(on: Boolean) {
         voiceOn = on
-        getSharedPreferences("zerkso_ui", MODE_PRIVATE).edit().putBoolean("voice_mode", on).apply()
+        uiPrefs.voiceMode = on
         if (!on) { tts?.stop(); speakJob?.cancel(); player.stop() }
     }
 
     private fun listen() {
         setVoice(true)
-        val lang = getSharedPreferences("zerkso_ui", MODE_PRIVATE).getString("agent_lang", "")
+        val lang = uiPrefs.agentLanguage
         val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
         if (lang == "ar" || (lang.isNullOrEmpty() && java.util.Locale.getDefault().language == "ar"))
@@ -370,7 +372,7 @@ class MainActivity : ComponentActivity() {
     private var updateUrl by mutableStateOf("")
 
     private var themeMode by mutableStateOf(
-        getSharedPreferences("zerkso_ui", MODE_PRIVATE).getString("theme_mode", "system") ?: "system")
+        com.aura.ai.data.UiPrefs(this).themeMode)
     private var missionOn by mutableStateOf(false)
     private var replyOn by mutableStateOf(false)
 
@@ -386,38 +388,30 @@ class MainActivity : ComponentActivity() {
     /* Retry keeps the whole task state: plan, finished steps and tool
        results stay in the saved messages; only the step budget restarts. */
     private fun retry(task: TaskEntity) = lifecycleScope.launch {
-        val messages = org.json.JSONArray(task.messages)
-        messages.put(org.json.JSONObject().put("role", "user")
-            .put("content", com.aura.ai.agent.RETRY_MARK))
-        dao.deleteApprovalsOfTask(task.id)
-        dao.updateTask(task.id, messages.toString(), TaskStatus.QUEUED, "")
+        repository.queueRetry(task)
         refreshSession()
         AgentService.run(this@MainActivity, task.id)
     }
 
     private fun decide(a: ApprovalEntity, approve: Boolean) = lifecycleScope.launch {
-        val status = if (approve) "approved" else "rejected"
-        if (dao.decide(a.id, status, System.currentTimeMillis()) == 0) dao.expire(a.id)
+        repository.decide(a, approve)
         refreshSession()
         AgentService.run(this@MainActivity, a.taskId)
     }
 
     private fun stopAll() = lifecycleScope.launch {
-        dao.cancelTasks()
-        dao.cancelApprovals()
+        repository.stopAll()
         AgentService.stop(this@MainActivity)
     }
 
     private fun deleteConversation(id: Long) = lifecycleScope.launch {
-        dao.deleteApprovalsOf(id)
-        dao.deleteTasksOf(id)
-        dao.deleteConversation(id)
+        repository.deleteConversation(id)
         if (current == id) current = null
     }
 
-    private fun togglePin(c: ConversationEntity) = lifecycleScope.launch { dao.setPinned(c.id, !c.pinned) }
+    private fun togglePin(c: ConversationEntity) = lifecycleScope.launch { repository.togglePin(c) }
 
-    private fun rename(id: Long, title: String) = lifecycleScope.launch { dao.renameConversation(id, title) }
+    private fun rename(id: Long, title: String) = lifecycleScope.launch { repository.rename(id, title) }
 
     private fun shareChat(tasks: List<TaskEntity>) {
         val text = tasks.joinToString("\n\n") { "${it.prompt}\n→ ${it.result}" }
