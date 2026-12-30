@@ -12,8 +12,8 @@ android {
         applicationId = "com.aura.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 49
-        versionName = "0.25.0"
+        versionCode = 50
+        versionName = "0.26.0"
     }
     signingConfigs {
         getByName("debug") {
@@ -62,4 +62,7 @@ dependencies {
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+    testImplementation("junit:junit:4.13.2")
+    // Real org.json for JVM unit tests; on the phone the framework provides it.
+    testImplementation("org.json:json:20240303")
 }

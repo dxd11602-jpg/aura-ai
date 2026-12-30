@@ -42,6 +42,9 @@ import com.aura.ai.R
 import com.aura.ai.agent.AgentEngine
 import com.aura.ai.agent.LlmClient
 import com.aura.ai.data.ApprovalEntity
+import com.aura.ai.data.Backup
+import com.aura.ai.data.BackupData
+import com.aura.ai.data.NoteEntity
 import com.aura.ai.data.AuraDatabase
 import com.aura.ai.data.ConversationEntity
 import com.aura.ai.data.TaskEntity
@@ -955,6 +958,7 @@ class MainActivity : ComponentActivity() {
                 SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
                 SettingsRow(Icons.Filled.PlayArrow, stringResource(R.string.s_onboarding)) { settingsPage = 16 }
                 SettingsRow(Icons.Filled.Favorite, stringResource(R.string.s_memory)) { settingsPage = 9 }
+                SettingsRow(Icons.Filled.Share, stringResource(R.string.s_backup)) { settingsPage = 17 }
                 SettingsRow(Icons.Filled.CheckCircle, stringResource(R.string.s_approvals)) { settingsPage = 8 }
                 SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_privacy)) { settingsPage = 4 }
                 SettingsRow(Icons.Filled.Build, stringResource(R.string.s_connectors)) { settingsPage = 5 }
@@ -978,6 +982,7 @@ class MainActivity : ComponentActivity() {
                     14 -> TermsPage()
                     15 -> ErrorReportPage()
                     16 -> OnboardingScreen(firstRun = false) { settingsPage = 0 }
+                    17 -> BackupPage()
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
@@ -1466,6 +1471,145 @@ class MainActivity : ComponentActivity() {
                 agentLang = code
                 ui.edit().putString("agent_lang", code).apply()
             }
+        }
+    }
+
+    @Composable
+    private fun BackupPage() {
+        val scope = rememberCoroutineScope()
+        val store = remember { com.aura.ai.agent.MemoryStore(applicationContext) }
+        var password by remember { mutableStateOf("") }
+        var status by remember { mutableStateOf("") }
+        var busy by remember { mutableStateOf(false) }
+        var pendingExport by remember { mutableStateOf<String?>(null) }
+        var pendingEncrypted by remember { mutableStateOf<String?>(null) }
+        var importPassword by remember { mutableStateOf("") }
+        var pendingData by remember { mutableStateOf<BackupData?>(null) }
+
+        val exportLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/json")) { uri ->
+            val text = pendingExport; pendingExport = null
+            if (uri != null && text != null) {
+                busy = true
+                scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    val ok = runCatching {
+                        contentResolver.openOutputStream(uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+                            ?: error("no stream")
+                    }.isSuccess
+                    busy = false
+                    status = getString(if (ok) R.string.backup_export_done else R.string.backup_error)
+                }
+            }
+        }
+        val importLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                busy = true
+                scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    val text = runCatching {
+                        contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.readText()
+                    }.getOrNull()
+                    busy = false
+                    when {
+                        text.isNullOrBlank() -> status = getString(R.string.backup_error)
+                        Backup.isEncrypted(text) -> { importPassword = ""; pendingEncrypted = text }
+                        else -> runCatching { Backup.decode(text) }
+                            .onSuccess { pendingData = it }
+                            .onFailure { status = getString(R.string.backup_error) }
+                    }
+                }
+            }
+        }
+
+        Text(stringResource(R.string.s_backup), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.backup_help), fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        OutlinedTextField(password, { password = it }, singleLine = true,
+            label = { Text(stringResource(R.string.backup_password)) },
+            visualTransformation = PasswordVisualTransformation(),
+            modifier = Modifier.fillMaxWidth())
+        Text(stringResource(R.string.backup_password_help), fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(enabled = !busy, modifier = Modifier.fillMaxWidth(), onClick = {
+            busy = true
+            scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                val data = BackupData(dao.allConversations(), dao.allTasks(), dao.allNotes(), store.all())
+                val plain = Backup.encode(data)
+                pendingExport = if (password.isEmpty()) plain else Backup.encrypt(plain, password)
+                busy = false
+                val day = java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US)
+                    .format(java.util.Date())
+                exportLauncher.launch("zerkso-backup-$day.json")
+            }
+        }) { Text(stringResource(R.string.backup_export)) }
+        OutlinedButton(enabled = !busy, modifier = Modifier.fillMaxWidth(),
+            onClick = { importLauncher.launch(arrayOf("*/*")) }) {
+            Text(stringResource(R.string.backup_import))
+        }
+        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (status.isNotEmpty()) Text(status)
+
+        pendingEncrypted?.let { sealed ->
+            AlertDialog(
+                onDismissRequest = { pendingEncrypted = null },
+                title = { Text(stringResource(R.string.backup_enter_password)) },
+                text = {
+                    OutlinedTextField(importPassword, { importPassword = it }, singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        modifier = Modifier.fillMaxWidth())
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val pw = importPassword
+                        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            runCatching { Backup.decode(Backup.decrypt(sealed, pw)) }
+                                .onSuccess { pendingEncrypted = null; pendingData = it }
+                                .onFailure { status = getString(R.string.backup_wrong_password) }
+                        }
+                    }) { Text(stringResource(R.string.m_ok)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingEncrypted = null }) {
+                        Text(stringResource(R.string.m_cancel))
+                    }
+                },
+            )
+        }
+        pendingData?.let { data ->
+            AlertDialog(
+                onDismissRequest = { pendingData = null },
+                title = { Text(stringResource(R.string.backup_import)) },
+                text = {
+                    Text(stringResource(R.string.backup_confirm, data.conversations.size,
+                        data.tasks.size, data.notes.size, data.memory.size))
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        pendingData = null; busy = true
+                        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            val ok = runCatching {
+                                val idMap = HashMap<Long, Long>()
+                                data.conversations.forEach { c ->
+                                    idMap[c.id] = dao.insertConversation(c.copy(id = 0))
+                                }
+                                data.tasks.forEach { t ->
+                                    dao.insertTask(t.copy(id = 0,
+                                        conversationId = idMap[t.conversationId] ?: 0))
+                                }
+                                data.notes.forEach { n -> dao.insertNote(NoteEntity(text = n.text)) }
+                                store.restore(data.memory)
+                            }.isSuccess
+                            busy = false
+                            status = getString(if (ok) R.string.backup_import_done else R.string.backup_error)
+                        }
+                    }) { Text(stringResource(R.string.backup_restore)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingData = null }) {
+                        Text(stringResource(R.string.m_cancel))
+                    }
+                },
+            )
         }
     }
 
