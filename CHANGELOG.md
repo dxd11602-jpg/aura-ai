@@ -1,5 +1,17 @@
 # Changelog — سجل التغييرات
 
+## 0.28.0
+
+- Big tasks show progress: "Step x of y" with a progress bar, derived from
+  the approved plan and the steps already finished.
+- Retry now keeps the task state: the plan, finished steps and tool
+  results are preserved and the task continues from where it stopped,
+  instead of starting over from the prompt.
+- المهام الكبيرة تعرض التقدم: "الخطوة x من y" مع شريط تقدم، محسوب من
+  الخطة المعتمدة والخطوات المنتهية.
+- إعادة المحاولة تحافظ على حالة المهمة: الخطة والخطوات المنتهية ونتائج
+  الأدوات تبقى، والمهمة تكمل من حيث وقفت بدل البدء من الصفر.
+
 ## 0.27.0
 
 - Professional motion: slide/fade page transitions, staggered cards and

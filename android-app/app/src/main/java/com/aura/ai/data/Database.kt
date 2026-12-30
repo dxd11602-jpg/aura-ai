@@ -66,6 +66,7 @@ interface AuraDao {
     @Query("DELETE FROM approvals WHERE taskId IN (SELECT id FROM tasks WHERE conversationId = :id)")
     suspend fun deleteApprovalsOf(id: Long)
     @Query("DELETE FROM tasks WHERE conversationId = :id") suspend fun deleteTasksOf(id: Long)
+    @Query("DELETE FROM approvals WHERE taskId = :taskId") suspend fun deleteApprovalsOfTask(taskId: Long)
     @Query("DELETE FROM conversations WHERE id = :id") suspend fun deleteConversation(id: Long)
     @Query("UPDATE conversations SET title = :title WHERE id = :id") suspend fun renameConversation(id: Long, title: String)
     @Query("UPDATE conversations SET pinned = :pinned WHERE id = :id") suspend fun setPinned(id: Long, pinned: Boolean)
