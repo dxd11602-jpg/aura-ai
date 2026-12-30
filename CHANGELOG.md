@@ -1,5 +1,14 @@
 # Changelog — سجل التغييرات
 
+## 0.38.0
+
+- CI/quality: Android lint gate (abort on error) in the verification
+  build, Dependabot weekly updates for Gradle/npm/Actions, docs/CI.md
+  with the exact branch-protection setup so failed builds cannot merge.
+  Release workflow already publishes only the signed release APK.
+- جودة وCI: بوابة Lint، تحديثات Dependabot أسبوعية، وتوثيق حماية
+  الفرع الرئيسي حتى لا يندمج بناء فاشل.
+
 ## 0.37.0
 
 - Kotlin tests: Guard blocklists (destructive shell, USSD, card

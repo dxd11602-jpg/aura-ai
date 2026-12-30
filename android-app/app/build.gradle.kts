@@ -13,8 +13,8 @@ android {
         minSdk = 26
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 61
-        versionName = "0.37.0"
+        versionCode = 62
+        versionName = "0.38.0"
     }
     signingConfigs {
         getByName("debug") {
@@ -33,6 +33,14 @@ android {
             }
         }
     }
+    lint {
+        abortOnError = true
+        warningsAsErrors = false
+        checkReleaseBuilds = true
+        // Translations are kept in parity by review; missing-translation
+        // noise would hide real findings.
+        disable += "MissingTranslation"
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -41,7 +49,6 @@ android {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
-    lint { checkReleaseBuilds = false }
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
