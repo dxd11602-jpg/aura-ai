@@ -232,4 +232,9 @@
     <string name="cd_send">إرسال</string>
     <string name="cd_play_sample">تشغيل عينة الصوت</string>
     <string name="cd_pinned">مثبتة</string>
+    <string name="wake_title">هاي زيركسو</string>
+    <string name="wake_enable">الاستماع لكلمة التنبيه</string>
+    <string name="wake_help">مقفول افتراضيًا. لما تشغّله، زيركسو بيسمع على الموبايل ده كلمة "يا زيركسو" أو "Hey Zerkso" ويفتح وضع الصوت. إشعار دائم بيظهر طول ما هو بيسمع وفيه زرار إيقاف. مفيش حاجة بتتسجل أو بتتبعت؛ التعرف بيحصل على الموبايل. بيستهلك بطارية إضافية.</string>
+    <string name="wake_listening">بيسمع كلمة التنبيه</string>
+    <string name="wake_stop">إيقاف</string>
 </resources>
