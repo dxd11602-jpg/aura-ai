@@ -1,5 +1,17 @@
 # Changelog — سجل التغييرات
 
+## 0.30.0
+
+- Accessibility: content descriptions for every actionable icon (menu,
+  more, attach, send, voice sample, pinned), TalkBack headings on main
+  screens, a spoken "thinking" state for the typing indicator, minimum
+  48dp touch targets, and verified contrast (all text pairs above
+  4.5:1 in both themes; body text above 16:1). Decorative icons beside
+  text stay unlabelled so TalkBack does not repeat itself.
+- إمكانية الوصول: وصف لكل أيقونة قابلة للضغط، عناوين TalkBack للشاشات
+  الرئيسية، حالة "بيفكر" منطوقة لمؤشر الكتابة، أهداف لمس 48dp على
+  الأقل، وتباين متحقق منه فوق 4.5:1 في الوضعين.
+
 ## 0.29.0
 
 - Responsive design with window size classes: on expanded screens

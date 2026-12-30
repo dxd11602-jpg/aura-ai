@@ -226,4 +226,10 @@ Example: save a note: doctor on Thursday</string>
     <string name="theme_system">Follow system</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="cd_menu">Open menu</string>
+    <string name="cd_more">More options</string>
+    <string name="cd_attach">Attach</string>
+    <string name="cd_send">Send</string>
+    <string name="cd_play_sample">Play voice sample</string>
+    <string name="cd_pinned">Pinned</string>
 </resources>
