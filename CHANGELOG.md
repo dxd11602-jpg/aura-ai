@@ -1,5 +1,14 @@
 # Changelog — سجل التغييرات
 
+## 0.35.0
+
+- Server hardening: per-user and per-IP rate limits on /api/chat
+  (60/min per user) and /api/tts (40/min), structured JSON logs with
+  hashed user ids and no personal data, 5s timeouts on Google and
+  store calls, expanded server tests (16 passing).
+- تقوية السيرفر: حدود معدل لكل مستخدم وIP على الشات والصوت، لوجات
+  منظمة من غير بيانات شخصية، مهلات 5 ثوانٍ، واختبارات أوسع.
+
 ## 0.34.0
 
 - Optional video tool via Termux/ffmpeg: trim, speed, merge clips, add

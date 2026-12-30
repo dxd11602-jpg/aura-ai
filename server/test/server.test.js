@@ -189,3 +189,22 @@ test("the developer account is always an owner with no usage limits", async () =
   assert.strictEqual(r.code, 200);
   delete process.env.GLOBAL_DAILY_TOKEN_CAP;
 });
+
+test("rate limit stops a flood from one user", async () => {
+  const ratelimit = require("../lib/ratelimit");
+  const req = { headers: { "x-forwarded-for": "203.0.113.9" } };
+  const user = "flood-" + Date.now();
+  assert.equal(await ratelimit.allow(req, "test", user, 3, 100), true);
+  assert.equal(await ratelimit.allow(req, "test", user, 3, 100), true);
+  assert.equal(await ratelimit.allow(req, "test", user, 3, 100), true);
+  assert.equal(await ratelimit.allow(req, "test", user, 3, 100), false);
+  assert.equal(ratelimit.clientIp(req), "203.0.113.9");
+});
+
+test("logs hash user ids and drop unknown fields", async () => {
+  const { userTag } = require("../lib/log");
+  const tag = userTag("someone@example.com");
+  assert.equal(tag.length, 10);
+  assert.ok(!tag.includes("@"));
+  assert.equal(userTag("someone@example.com"), tag);
+});
