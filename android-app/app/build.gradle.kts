@@ -12,8 +12,9 @@ android {
         applicationId = "com.aura.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 60
-        versionName = "0.36.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        versionCode = 61
+        versionName = "0.37.0"
     }
     signingConfigs {
         getByName("debug") {
@@ -69,4 +70,7 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     // Real org.json for JVM unit tests; on the phone the framework provides it.
     testImplementation("org.json:json:20240303")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
 }

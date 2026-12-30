@@ -21,13 +21,19 @@ object CrashLogger {
                 val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
                 val version = try { app.packageManager.getPackageInfo(app.packageName, 0).versionName } catch (e: Exception) { "?" }
                 File(app.filesDir, FILE).writeText(
-                    "Zerkso $version · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) · ${Build.MANUFACTURER} ${Build.MODEL}\n" +
-                        "Thread: ${thread.name} · ${java.util.Date()}\n\n" + trace.take(6000)
+                    format(version ?: "?", Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
+                        Build.MANUFACTURER, Build.MODEL, thread.name, trace),
                 )
             } catch (e: Exception) { /* never fail while failing */ }
             previous?.uncaughtException(thread, error)
         }
     }
+
+    /** Crash report text, capped so the file stays small. Pure, unit-tested. */
+    fun format(version: String, release: String, sdk: Int, maker: String, model: String,
+               thread: String, trace: String): String =
+        "Zerkso $version · Android $release (API $sdk) · $maker $model\n" +
+            "Thread: $thread · ${java.util.Date()}\n\n" + trace.take(6000)
 
     fun last(context: Context): String? = File(context.filesDir, FILE).takeIf { it.exists() }?.readText()
 
