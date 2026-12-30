@@ -221,4 +221,5 @@
     <string name="backup_enter_password">دخّل كلمة سر النسخة الاحتياطية</string>
     <string name="backup_confirm">تستعيد %1$d محادثة و%2$d رسالة و%3$d ملحوظة و%4$d سطر ذاكرة؟ هيتضافوا على الموجود على الموبايل ده.</string>
     <string name="backup_restore">استعادة</string>
+    <string name="step_x_of_y">الخطوة %1$d من %2$d</string>
 </resources>

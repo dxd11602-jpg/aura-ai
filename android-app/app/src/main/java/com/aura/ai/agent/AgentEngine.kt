@@ -129,7 +129,7 @@ class AgentEngine(private val dao: AuraDao, private val llm: LlmClient, context:
                 continue
             }
 
-            val used = (0 until messages.length()).count { messages.getJSONObject(it).has("tool_calls") }
+            val used = TaskProgressParser.stepsUsedSinceRetry(messages)
             val limit = if (messages.getJSONObject(0).optString("content").contains(MISSION_MARK)) MISSION_STEPS else MAX_STEPS
             if (used >= limit) {
                 dao.updateTask(taskId, messages.toString(), TaskStatus.FAILED, "Step limit reached")

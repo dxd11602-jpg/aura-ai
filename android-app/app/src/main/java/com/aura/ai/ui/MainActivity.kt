@@ -415,9 +415,16 @@ class MainActivity : ComponentActivity() {
         AgentService.run(this@MainActivity, id)
     }
 
+    /* Retry keeps the whole task state: plan, finished steps and tool
+       results stay in the saved messages; only the step budget restarts. */
     private fun retry(task: TaskEntity) = lifecycleScope.launch {
-        dao.deleteTask(task.id)
-        send(task.prompt)
+        val messages = org.json.JSONArray(task.messages)
+        messages.put(org.json.JSONObject().put("role", "user")
+            .put("content", com.aura.ai.agent.RETRY_MARK))
+        dao.deleteApprovalsOfTask(task.id)
+        dao.updateTask(task.id, messages.toString(), TaskStatus.QUEUED, "")
+        refreshSession()
+        AgentService.run(this@MainActivity, task.id)
     }
 
     private fun decide(a: ApprovalEntity, approve: Boolean) = lifecycleScope.launch {
@@ -861,6 +868,18 @@ class MainActivity : ComponentActivity() {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             BubbleRow(mine = true) { SelectionContainer { Text(task.prompt) } }
             BubbleRow(mine = false) {
+              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val progress = remember(task.messages) {
+                    com.aura.ai.agent.TaskProgressParser.parse(task.messages)
+                }
+                if (progress != null && task.status != TaskStatus.DONE) {
+                    Text(stringResource(R.string.step_x_of_y, progress.current, progress.total),
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.primary)
+                    LinearProgressIndicator(
+                        progress = { progress.current.toFloat() / progress.total },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 when (task.status) {
                     TaskStatus.DONE -> SelectionContainer { Text(task.result) }
                     TaskStatus.FAILED -> Column {
@@ -878,6 +897,7 @@ class MainActivity : ComponentActivity() {
                         Text(stringResource(R.string.thinking), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+              }
             }
             if (task.info.isNotBlank() && (task.status == TaskStatus.DONE || task.status == TaskStatus.FAILED)) {
                 Text(
