@@ -288,6 +288,7 @@ class MainActivity : ComponentActivity() {
     private var current by mutableStateOf<Long?>(null) // open conversation, null = new chat
     private var screen by mutableIntStateOf(0)          // 0 chat, 1 history, 2 approvals, 3 settings
 
+    @OptIn(androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashLogger.install(this)
@@ -1570,10 +1571,10 @@ class MainActivity : ComponentActivity() {
             "light" to R.string.theme_light,
             "dark" to R.string.theme_dark,
         ).forEach { (mode, label) ->
-            ChoiceCard(themeMode == mode, true, stringResource(label), "") {
+            ChoiceCard(themeMode == mode, true, stringResource(label), "", onClick = {
                 themeMode = mode
                 ui.edit().putString("theme_mode", mode).apply()
-            }
+            })
         }
     }
 
