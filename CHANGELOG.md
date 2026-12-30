@@ -1,5 +1,14 @@
 # Changelog — سجل التغييرات
 
+## 0.39.0
+
+- Documentation: current README (English) and docs/README_AR.md
+  (Arabic), docs/architecture.md, docs/privacy.md data-flow,
+  docs/operations.md with common failures, alongside CHANGELOG,
+  docs/CI.md and docs/RELEASING.md.
+- توثيق محدّث بالعربي والإنجليزي: README ومعمارية وخصوصية وتشغيل
+  والأعطال الشائعة.
+
 ## 0.38.0
 
 - CI/quality: Android lint gate (abort on error) in the verification
