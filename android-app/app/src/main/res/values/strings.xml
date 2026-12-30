@@ -222,4 +222,8 @@ Example: save a note: doctor on Thursday</string>
     <string name="backup_confirm">Restore %1$d conversations, %2$d messages, %3$d notes and %4$d memory lines? They will be added to what is already on this phone.</string>
     <string name="backup_restore">Restore</string>
     <string name="step_x_of_y">Step %1$d of %2$d</string>
+    <string name="s_appearance">Appearance</string>
+    <string name="theme_system">Follow system</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>
