@@ -41,3 +41,16 @@ class CoreLogicTest {
         assertTrue(text.length < 6300)
     }
 }
+
+class OutcomeTest {
+    @org.junit.Test fun mapsErrors() {
+        val ok = com.aura.ai.data.outcomeOf("t") { 41 + 1 }
+        org.junit.Assert.assertEquals(42, (ok as com.aura.ai.data.Outcome.Ok).value)
+        val net = com.aura.ai.data.outcomeOf("t") { throw java.io.IOException("x") }
+        org.junit.Assert.assertEquals(com.aura.ai.data.AppError.NETWORK,
+            (net as com.aura.ai.data.Outcome.Err).error)
+        val parse = com.aura.ai.data.outcomeOf("t") { throw org.json.JSONException("x") }
+        org.junit.Assert.assertEquals(com.aura.ai.data.AppError.PARSE,
+            (parse as com.aura.ai.data.Outcome.Err).error)
+    }
+}
