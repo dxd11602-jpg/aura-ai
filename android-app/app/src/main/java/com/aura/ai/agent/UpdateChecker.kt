@@ -22,6 +22,7 @@ object UpdateChecker {
             val j = JSONObject(c.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
             j.getString("tag_name") to j.getString("html_url")
         } catch (e: Exception) {
+            com.aura.ai.data.AppLog.warn("update", "check failed: ${e.javaClass.simpleName}")
             null
         } finally {
             c.disconnect()

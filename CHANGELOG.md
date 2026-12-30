@@ -1,5 +1,14 @@
 # Changelog — سجل التغييرات
 
+## 0.43.0
+
+- Coding: consistent errors and logging — typed Outcome/AppError with
+  outcomeOf mapping failures instead of broad catches, one AppLog entry
+  point (consistent tag, error classes only, never message content or
+  tokens); update check logs through it.
+- كود: نتائج وأخطاء مكتوبة الأنواع ونقطة لوج واحدة من غير محتوى
+  رسايل أو توكنات.
+
 ## 0.42.0
 
 - Coding: static quality gates — lint treats HardcodedText,
