@@ -35,7 +35,7 @@ inline fun <T> outcomeOf(tag: String, block: () -> T): Outcome<T> = try {
  */
 object AppLog {
     private const val TAG = "Zerkso"
-    fun info(tag: String, message: String) = Log.i(TAG, "[$tag] $message")
-    fun warn(tag: String, message: String) = Log.w(TAG, "[$tag] $message")
-    fun error(tag: String, message: String) = Log.e(TAG, "[$tag] $message")
+    fun info(tag: String, message: String) { runCatching { Log.i(TAG, "[$tag] $message") } }
+    fun warn(tag: String, message: String) { runCatching { Log.w(TAG, "[$tag] $message") } }
+    fun error(tag: String, message: String) { runCatching { Log.e(TAG, "[$tag] $message") } }
 }
