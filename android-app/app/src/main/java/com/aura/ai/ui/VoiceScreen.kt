@@ -27,6 +27,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -155,7 +157,9 @@ internal fun OrbLogo(size: Dp) {
 internal fun TypingDots() {
     val reduced = rememberReducedMotion()
     val t = rememberInfiniteTransition(label = "dots")
-    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+    val thinking = androidx.compose.ui.res.stringResource(com.aura.ai.R.string.thinking)
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.semantics { contentDescription = thinking }) {
         for (i in 0..2) {
             val animated by t.animateFloat(
                 0.3f, 1f,

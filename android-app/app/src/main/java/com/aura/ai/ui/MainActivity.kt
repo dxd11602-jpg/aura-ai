@@ -34,6 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -563,7 +566,7 @@ class MainActivity : ComponentActivity() {
     private fun MainContent(approvals: List<ApprovalEntity>, openDrawer: () -> Unit, showMenu: Boolean) {
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (screen != 0 && showMenu) {
-                IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, null) }
+                IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, stringResource(R.string.cd_menu)) }
             }
             Box(Modifier.weight(1f).fillMaxWidth()) {
                     val reducedMotion = rememberReducedMotion()
@@ -636,7 +639,7 @@ class MainActivity : ComponentActivity() {
                                 Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically) {
                                     if (c.pinned) {
-                                        Icon(Icons.Filled.Star, null, Modifier.size(14.dp),
+                                        Icon(Icons.Filled.Star, stringResource(R.string.cd_pinned), Modifier.size(14.dp),
                                             tint = MaterialTheme.colorScheme.primary)
                                         Spacer(Modifier.width(6.dp))
                                     }
@@ -686,7 +689,7 @@ class MainActivity : ComponentActivity() {
     private fun DrawerItem(icon: ImageVector, title: String, onClick: () -> Unit) {
         val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Row(
-            Modifier.fillMaxWidth().pressScale(interaction)
+            Modifier.fillMaxWidth().heightIn(min = 48.dp).pressScale(interaction)
                 .clickable(interactionSource = interaction, indication = null, onClick = onClick)
                 .padding(horizontal = 12.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -731,14 +734,14 @@ class MainActivity : ComponentActivity() {
 
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, null) }
+                IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, stringResource(R.string.cd_menu)) }
                 Brand()
                 Spacer(Modifier.weight(1f))
                 if (busy) TextButton(onClick = { stopAll() }) { Text(stringResource(R.string.stop)) }
                 Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
                     Row {
                         Box {
-                            IconButton(onClick = { chatMenu = true }) { Icon(Icons.Filled.MoreVert, null) }
+                            IconButton(onClick = { chatMenu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.cd_more)) }
                             DropdownMenu(expanded = chatMenu, onDismissRequest = { chatMenu = false }) {
                                 Text(conv?.title ?: stringResource(R.string.new_chat),
                                     Modifier.padding(horizontal = 16.dp, vertical = 8.dp), fontSize = 12.sp,
@@ -857,7 +860,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     Box {
                         TextButton(onClick = { menu = true }, contentPadding = PaddingValues(0.dp),
-                            modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Add, null) }
+                            modifier = Modifier.size(48.dp)) { Icon(Icons.Filled.Add, stringResource(R.string.cd_attach)) }
                         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                             DropdownMenuItem(text = { Text("📷  " + stringResource(R.string.attach_camera)) },
                                 onClick = { menu = false; takePhoto.launch(null) })
@@ -905,7 +908,7 @@ class MainActivity : ComponentActivity() {
                         shape = CircleShape,
                         contentPadding = PaddingValues(0.dp),
                         modifier = Modifier.size(44.dp),
-                    ) { Icon(Icons.AutoMirrored.Filled.Send, null) }
+                    ) { Icon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.cd_send)) }
                 }
             }
         }
@@ -993,7 +996,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun ApprovalsScreen(approvals: List<ApprovalEntity>) {
         Column(Modifier.fillMaxSize().padding(12.dp)) {
-            Text(stringResource(R.string.approvals), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.approvals), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             Spacer(Modifier.height(8.dp))
             if (approvals.isEmpty()) Text(stringResource(R.string.no_approvals))
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1025,7 +1028,7 @@ class MainActivity : ComponentActivity() {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (settingsPage == 0) {
-                Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.settings), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth()) {
                     Text(settings.email.ifEmpty { stringResource(R.string.not_signed) },
@@ -1393,7 +1396,7 @@ class MainActivity : ComponentActivity() {
                         playing = ""
                     }
                 }, contentPadding = PaddingValues(0.dp), modifier = Modifier.size(40.dp)) {
-                    if (playing == v.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(Icons.Filled.PlayArrow, null)
+                    if (playing == v.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp) else Icon(Icons.Filled.PlayArrow, stringResource(R.string.cd_play_sample))
                 }
             }
         }
