@@ -1,5 +1,19 @@
 # Changelog — سجل التغييرات
 
+## 0.29.0
+
+- Responsive design with window size classes: on expanded screens
+  (tablets, unfolded foldables) conversations stay in a permanent side
+  pane beside the chat; medium screens keep a centred reading width.
+- Light and dark themes: follows the system by default, with a manual
+  choice in Settings -> Appearance.
+- Chat bubbles use a fraction of the screen width so text wraps cleanly
+  at 200% font scaling and in landscape; full RTL throughout.
+- تصميم متجاوب بفئات حجم النافذة: على الشاشات الواسعة (تابلت وفولد
+  مفتوح) المحادثات تبقى في جزء جانبي ثابت بجانب الشات.
+- وضع فاتح وغامق: يتبع النظام افتراضيًا مع اختيار يدوي في الإعدادات.
+- فقاعات الشات بعرض نسبي من الشاشة حتى يلتف النص نظيفًا عند خط 200%.
+
 ## 0.28.0
 
 - Big tasks show progress: "Step x of y" with a progress bar, derived from

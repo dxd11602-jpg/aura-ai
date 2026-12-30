@@ -88,6 +88,26 @@ private val AuraColors = darkColorScheme(
     error = Color(0xFFFF8A80),
 )
 
+private val AuraLightColors = lightColorScheme(
+    primary = Color(0xFF1B5FD9),
+    onPrimary = Color(0xFFFFFFFF),
+    primaryContainer = Color(0xFFD8E6FF),
+    onPrimaryContainer = Color(0xFF06214A),
+    secondary = Color(0xFF5B4BC4),
+    background = Color(0xFFF6F8FF),
+    onBackground = Color(0xFF10182E),
+    surface = Color(0xFFF6F8FF),
+    onSurface = Color(0xFF10182E),
+    surfaceVariant = Color(0xFFE3EAF8),
+    onSurfaceVariant = Color(0xFF3D4A68),
+    surfaceContainer = Color(0xFFEDF2FC),
+    surfaceContainerHigh = Color(0xFFE3EAF8),
+    surfaceContainerHighest = Color(0xFFD8E2F4),
+    outline = Color(0xFF7A89AC),
+    outlineVariant = Color(0xFFC2CEE4),
+    error = Color(0xFFB3261E),
+)
+
 private val AuraTypography = Typography(
     headlineMedium = androidx.compose.ui.text.TextStyle(fontSize = 28.sp, lineHeight = 34.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
     headlineSmall = androidx.compose.ui.text.TextStyle(fontSize = 24.sp, lineHeight = 30.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold),
@@ -302,12 +322,21 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContent {
-            MaterialTheme(colorScheme = AuraColors, typography = AuraTypography, shapes = AuraShapes) {
+            val dark = when (themeMode) {
+                "dark" -> true
+                "light" -> false
+                else -> androidx.compose.foundation.isSystemInDarkTheme()
+            }
+            val windowSize = androidx.compose.material3.windowsizeclass.calculateWindowSizeClass(this)
+            val expanded = windowSize.widthSizeClass ==
+                androidx.compose.material3.windowsizeclass.WindowWidthSizeClass.Expanded
+            MaterialTheme(colorScheme = if (dark) AuraColors else AuraLightColors,
+                typography = AuraTypography, shapes = AuraShapes) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     if (termsGate) TermsScreen() else if (onboardingGate) OnboardingScreen(firstRun = true) { finishOnboarding() } else {
                         // On wide screens (tablets, foldables) the app keeps a comfortable reading width, centred.
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                            Box(Modifier.widthIn(max = 760.dp).fillMaxSize()) { App() }
+                            Box(Modifier.widthIn(max = if (expanded) 1400.dp else 760.dp).fillMaxSize()) { App(expanded) }
                         }
                         if (voiceScreen) VoiceScreen(voice, { closeVoice() }, { closeVoice(); openPaywall() })
                         updateTag?.let { tag ->
@@ -403,6 +432,8 @@ class MainActivity : ComponentActivity() {
     private var updateTag by mutableStateOf<String?>(null)
     private var updateUrl by mutableStateOf("")
 
+    private var themeMode by mutableStateOf(
+        getSharedPreferences("zerkso_ui", MODE_PRIVATE).getString("theme_mode", "system") ?: "system")
     private var missionOn by mutableStateOf(false)
     private var replyOn by mutableStateOf(false)
 
@@ -460,40 +491,28 @@ class MainActivity : ComponentActivity() {
     // ---------- screens ----------
 
     @Composable
-    private fun App() {
+    private fun App(expanded: Boolean = false) {
         val approvals by remember { dao.pendingApprovals() }.collectAsState(emptyList())
         val drawer = rememberDrawerState(DrawerValue.Closed)
         val scope = rememberCoroutineScope()
         androidx.activity.compose.BackHandler(enabled = drawer.isOpen) { scope.launch { drawer.close() } }
         androidx.activity.compose.BackHandler(enabled = screen != 0 && !drawer.isOpen) { screen = 0 }
         val openDrawer: () -> Unit = { scope.launch { drawer.open() } }
+        if (expanded) {
+            // Tablet / unfolded foldable: conversations stay visible beside the chat.
+            Row(Modifier.fillMaxSize().safeDrawingPadding()) {
+                Box(Modifier.width(320.dp).fillMaxHeight()) {
+                    DrawerContent(approvals.size) {}
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) { MainContent(approvals, openDrawer, showMenu = false) }
+            }
+        } else {
         ModalNavigationDrawer(
             drawerState = drawer,
             drawerContent = { DrawerContent(approvals.size) { scope.launch { drawer.close() } } },
         ) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                if (screen != 0) {
-                    IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, null) }
-                }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    val reducedMotion = rememberReducedMotion()
-                    androidx.compose.animation.AnimatedContent(
-                        targetState = screen, label = "screen",
-                        transitionSpec = {
-                            val ms = if (reducedMotion) 0 else 260
-                            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(ms)) +
-                                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(ms)) { it / 24 })
-                                .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(ms)))
-                        },
-                    ) { s ->
-                        when (s) {
-                            0 -> ChatScreen(openDrawer)
-                            2 -> ApprovalsScreen(approvals)
-                            else -> SettingsScreen()
-                        }
-                    }
-                }
-            }
+            MainContent(approvals, openDrawer, showMenu = true)
+        }
         }
         approvals.firstOrNull()?.let { a ->
             AlertDialog(
@@ -537,6 +556,34 @@ class MainActivity : ComponentActivity() {
             )
         }
     }
+
+
+    @Composable
+    private fun MainContent(approvals: List<ApprovalEntity>, openDrawer: () -> Unit, showMenu: Boolean) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            if (screen != 0 && showMenu) {
+                IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, null) }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                    val reducedMotion = rememberReducedMotion()
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = screen, label = "screen",
+                        transitionSpec = {
+                            val ms = if (reducedMotion) 0 else 260
+                            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(ms)) +
+                                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(ms)) { it / 24 })
+                                .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(ms)))
+                        },
+                    ) { s ->
+                        when (s) {
+                            0 -> ChatScreen(openDrawer)
+                            2 -> ApprovalsScreen(approvals)
+                            else -> SettingsScreen()
+                        }
+                    }
+                }
+            }
+        }
 
     @Composable
     private fun ConversationMenu(expanded: Boolean, c: ConversationEntity, onClose: () -> Unit) {
@@ -937,7 +984,7 @@ class MainActivity : ComponentActivity() {
                     bottomStart = if (mine) 22.dp else 6.dp, bottomEnd = if (mine) 6.dp else 22.dp),
                 color = if (mine) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
                 border = if (mine) null else androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.widthIn(max = 330.dp),
+                modifier = Modifier.fillMaxWidth(0.88f).widthIn(max = 560.dp),
             ) { Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) { content() } }
         }
     }
@@ -998,7 +1045,8 @@ class MainActivity : ComponentActivity() {
                 SettingsRow(12, Icons.Filled.Lock, stringResource(R.string.s_privacy)) { settingsPage = 4 }
                 SettingsRow(13, Icons.Filled.Build, stringResource(R.string.s_connectors)) { settingsPage = 5 }
                 SettingsRow(14, Icons.Filled.Settings, stringResource(R.string.s_advanced)) { settingsPage = 6 }
-                SettingsRow(15, Icons.Filled.Info, stringResource(R.string.s_about)) { settingsPage = 7 }
+                SettingsRow(15, Icons.Filled.Star, stringResource(R.string.s_appearance)) { settingsPage = 18 }
+                SettingsRow(16, Icons.Filled.Info, stringResource(R.string.s_about)) { settingsPage = 7 }
             } else {
                 TextButton(onClick = { settingsPage = 0 }) { Text("← " + stringResource(R.string.settings)) }
                 when (settingsPage) {
@@ -1018,6 +1066,7 @@ class MainActivity : ComponentActivity() {
                     15 -> ErrorReportPage()
                     16 -> OnboardingScreen(firstRun = false) { settingsPage = 0 }
                     17 -> BackupPage()
+                    18 -> AppearancePage()
                     else -> InfoPage(R.string.s_about, R.string.about_text, versionLine())
                 }
             }
@@ -1509,6 +1558,21 @@ class MainActivity : ComponentActivity() {
             LangChoice(stringResource(label), agentLang == code) {
                 agentLang = code
                 ui.edit().putString("agent_lang", code).apply()
+            }
+        }
+    }
+
+    @Composable
+    private fun AppearancePage() {
+        Text(stringResource(R.string.s_appearance), style = MaterialTheme.typography.titleLarge)
+        listOf(
+            "system" to R.string.theme_system,
+            "light" to R.string.theme_light,
+            "dark" to R.string.theme_dark,
+        ).forEach { (mode, label) ->
+            ChoiceCard(themeMode == mode, true, stringResource(label), "") {
+                themeMode = mode
+                ui.edit().putString("theme_mode", mode).apply()
             }
         }
     }
