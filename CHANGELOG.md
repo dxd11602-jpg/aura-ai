@@ -1,5 +1,13 @@
 # Changelog — سجل التغييرات
 
+## 0.40.0
+
+- Coding: split MainActivity (2110 -> ~1816 lines) into Theme.kt,
+  Components.kt and Format.kt with no behaviour change; extracted
+  composables take callbacks instead of reaching into activity state.
+- كود: تقسيم MainActivity لملفات Theme وComponents وFormat من غير
+  أي تغيير في السلوك.
+
 ## 0.39.0
 
 - Documentation: current README (English) and docs/README_AR.md
