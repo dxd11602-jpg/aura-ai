@@ -12,8 +12,8 @@ android {
         applicationId = "com.aura.ai"
         minSdk = 26
         targetSdk = 35
-        versionCode = 54
-        versionName = "0.30.0"
+        versionCode = 55
+        versionName = "0.31.0"
     }
     signingConfigs {
         getByName("debug") {
@@ -34,7 +34,9 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
@@ -59,6 +61,7 @@ dependencies {
     implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     ksp("androidx.room:room-compiler:2.6.1")

@@ -91,7 +91,7 @@ echo "app dir: $APP_DIR"
 
 cd "$APP_DIR" || fail "cd app"
 echo "--- gradle assembleDebug ---"
-bash gradlew testDebugUnitTest assembleDebug --console=plain
+bash gradlew testDebugUnitTest assembleDebug assembleRelease --console=plain
 code=$?
 cd - > /dev/null || true
 
@@ -102,7 +102,7 @@ fi
 
 cp "$APK" public/zerkso-debug.apk
 sha256sum public/zerkso-debug.apk > public/zerkso-debug.apk.sha256 || true
-ls -lh public/
+ls -lh public/; ls -lh "$APP_DIR/app/build/outputs/apk/release/" || true
 echo "success" > public/build-status.txt
 echo "CLOUD_BUILD_OK"
 exit 0
