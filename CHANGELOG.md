@@ -1,5 +1,15 @@
 # Changelog — سجل التغييرات
 
+## 0.42.0
+
+- Coding: static quality gates — lint treats HardcodedText,
+  ContentDescription and MissingDefaultResource as fatal (bilingual
+  strings and TalkBack labels are requirements), dependency checks and
+  text/html reports on, .editorconfig for consistent formatting.
+  Remaining lint warnings are non-blocking and reviewed per release.
+- كود: بوابات جودة ثابتة تجعل النصوص الثابتة والأيقونات بلا وصف
+  أخطاء قاتلة، مع إعدادات تنسيق موحدة.
+
 ## 0.41.0
 
 - Coding: architecture cleanup — TaskRepository owns multi-step data

@@ -13,8 +13,8 @@ android {
         minSdk = 26
         targetSdk = 35
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        versionCode = 65
-        versionName = "0.41.0"
+        versionCode = 66
+        versionName = "0.42.0"
     }
     signingConfigs {
         getByName("debug") {
@@ -40,6 +40,12 @@ android {
         // Translations are kept in parity by review; missing-translation
         // noise would hide real findings.
         disable += "MissingTranslation"
+        // Project rules as fatal gates: bilingual strings and labelled
+        // icons are requirements, not style preferences.
+        fatal += setOf("HardcodedText", "ContentDescription", "MissingDefaultResource")
+        checkDependencies = true
+        htmlReport = true
+        textReport = true
     }
     buildTypes {
         release {
