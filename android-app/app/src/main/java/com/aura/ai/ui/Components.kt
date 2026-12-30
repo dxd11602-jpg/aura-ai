@@ -89,7 +89,31 @@ internal fun PeriodChip(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 internal fun ChoiceCard(
     selected: Boolean, enabled: Boolean, title: String, subtitle: String, onClick: () -> Unit,
-    trailing: @Composable () -> Unit = {}
+    trailing: @Composable () -> Unit = {},
+) {
+    val choiceInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        border = androidx.compose.foundation.BorderStroke(
+            if (selected) 1.5.dp else 1.dp,
+            if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth().pressScale(choiceInteraction)
+            .clickable(interactionSource = choiceInteraction, indication = null, onClick = onClick),
+    ) {
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.45f))
+                Text(subtitle, fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.5f))
+            }
+            if (!enabled) Text("🔒", fontSize = 16.sp)
+            if (selected) Text("✓", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp)
+            trailing()
+        }
+    }
+}
 
 @Composable
 internal fun SettingsRow(index: Int, icon: ImageVector, title: String, onClick: () -> Unit) {
