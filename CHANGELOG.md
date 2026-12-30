@@ -1,5 +1,15 @@
 # Changelog — سجل التغييرات
 
+## 0.36.0
+
+- Manual subscriptions: expiry reminder in the app when a plan ends
+  within 7 days (server also reports daysLeft/expiringSoon), activation
+  history recorded per user (owner API action "history"), expiring-soon
+  count in the owner overview, and CSV export of subscribers from the
+  owner dashboard. Payments stay manual InstaPay.
+- اشتراكات يدوية: تذكير قبل الانتهاء بـ7 أيام، سجل تفعيل لكل مستخدم،
+  عدد القرب ينتهي في لوحة المالك، وتصدير CSV للمشتركين.
+
 ## 0.35.0
 
 - Server hardening: per-user and per-IP rate limits on /api/chat

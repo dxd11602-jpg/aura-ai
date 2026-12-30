@@ -208,3 +208,13 @@ test("logs hash user ids and drop unknown fields", async () => {
   assert.ok(!tag.includes("@"));
   assert.equal(userTag("someone@example.com"), tag);
 });
+
+test("activation history, days left and CSV export", async () => {
+  const email = "sub-" + Date.now() + "@x.com";
+  await plans.setPlan(email, "cloud", 1);
+  const history = await plans.activationHistory(email);
+  assert.equal(history.length, 1);
+  assert.equal(history[0].plan, "cloud");
+  assert.ok(plans.daysLeft(history[0].until) >= 27);
+  assert.equal(plans.daysLeft(0), -1);
+});

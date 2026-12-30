@@ -1120,6 +1120,9 @@ class MainActivity : ComponentActivity() {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (p.until > 0) Text(stringResource(R.string.plan_until,
                         java.text.DateFormat.getDateInstance().format(java.util.Date(p.until))))
+                    val daysLeft = if (p.until > 0) ((p.until - System.currentTimeMillis()) / 86400000L).toInt() else -1
+                    if (daysLeft in 0..7) Text(stringResource(R.string.plan_expiring_soon, daysLeft),
+                        color = MaterialTheme.colorScheme.error)
                     Button(onClick = { openPaywall() }) { Text(stringResource(R.string.pw_upgrade_btn)) }
                 }
             }
@@ -1443,6 +1446,17 @@ class MainActivity : ComponentActivity() {
             }
             if (!d.persistent) Text(stringResource(R.string.owner_temp), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
             Button(onClick = { editing = "" }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.owner_add)) }
+            OutlinedButton(onClick = {
+                scope.launch {
+                    try {
+                        val csv = withFreshToken { OwnerClient(settings).exportCsv() }
+                        val share = Intent(Intent.ACTION_SEND).setType("text/csv")
+                            .putExtra(Intent.EXTRA_TEXT, csv)
+                            .putExtra(Intent.EXTRA_SUBJECT, "zerkso-users.csv")
+                        startActivity(Intent.createChooser(share, null))
+                    } catch (e: Exception) { err = (e.message ?: "Error").take(120) }
+                }
+            }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.owner_export_csv)) }
             d.list.forEach { u ->
                 Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant,
                     modifier = Modifier.fillMaxWidth().clickable { editing = u.email }) {

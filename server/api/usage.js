@@ -18,6 +18,8 @@ module.exports = async (req, res) => {
     used: await plans.usedTokens(id, plan),
     budget: plan.budget,
     until: plan.until,
+    daysLeft: plans.daysLeft(plan.until),
+    expiringSoon: plans.daysLeft(plan.until) >= 0 && plans.daysLeft(plan.until) <= 7,
     resets: plans.periodInfo(plan).resets,
     history: plan.history,
     persistent: store.persistent,

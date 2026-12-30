@@ -157,7 +157,30 @@ async function setPlan(id, key, months) {
   d.setUTCMonth(d.getUTCMonth() + months);
   const until = months > 0 ? d.getTime() : 0;
   await store.set("plan:" + id, JSON.stringify({ plan: key, until }));
+  await recordActivation(id, key, months, until);
   return until;
 }
 
-module.exports = { globalUsed, chargeGlobal, freeServiceFull, forget, catalog, PLANS, TIERS, VOICES, pickTier, pickVoice, planOf, getPlan, isOwner, touch, periodInfo, usedTokens, charge, setPlan };
+/** Simple activation history per user, newest first, capped at 50 entries. */
+async function recordActivation(id, key, months, until) {
+  try {
+    const raw = await store.get("history:" + id);
+    const list = raw ? JSON.parse(raw) : [];
+    list.unshift({ plan: key, months, at: Date.now(), until });
+    await store.set("history:" + id, JSON.stringify(list.slice(0, 50)));
+  } catch (e) { /* history is a convenience, never block activation */ }
+}
+
+async function activationHistory(id) {
+  try {
+    const raw = await store.get("history:" + id);
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+
+/** Days until expiry, or -1 when there is no expiry. */
+function daysLeft(until, now = Date.now()) {
+  return until > 0 ? Math.ceil((until - now) / 86400000) : -1;
+}
+
+module.exports = { activationHistory, daysLeft, globalUsed, chargeGlobal, freeServiceFull, forget, catalog, PLANS, TIERS, VOICES, pickTier, pickVoice, planOf, getPlan, isOwner, touch, periodInfo, usedTokens, charge, setPlan };
