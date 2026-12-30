@@ -208,4 +208,17 @@
     <string name="onboarding_done_btn">تم</string>
     <string name="onboarding_open_failed">مش قادر أفتح صفحة الإعدادات دي على الموبايل ده</string>
     <string name="file_read_failed">مش قادر أقرأ الملف</string>
+    <string name="s_backup">النسخة الاحتياطية</string>
+    <string name="backup_help">صدّر محادثاتك وملحوظاتك وذاكرتك لملف JSON تختار مكانه، واستعيدها على الموبايل ده أو موبايل تاني. الاستعادة بتضيف على الموجود ومش بتمسح حاجة.</string>
+    <string name="backup_password">كلمة السر (اختياري)</string>
+    <string name="backup_password_help">بكلمة سر الملف بيبقى مشفر (AES-256). من غيرها بيبقى JSON عادي أي حد يقدر يقراه. لو نسيت كلمة السر النسخة مش هتتفتح.</string>
+    <string name="backup_export">تصدير النسخة الاحتياطية</string>
+    <string name="backup_import">استيراد نسخة احتياطية</string>
+    <string name="backup_export_done">اتحفظت النسخة الاحتياطية</string>
+    <string name="backup_import_done">تمت استعادة النسخة الاحتياطية</string>
+    <string name="backup_error">الملف ده مش نسخة احتياطية صالحة لزيركسو</string>
+    <string name="backup_wrong_password">كلمة السر غلط، أو الملف تالف</string>
+    <string name="backup_enter_password">دخّل كلمة سر النسخة الاحتياطية</string>
+    <string name="backup_confirm">تستعيد %1$d محادثة و%2$d رسالة و%3$d ملحوظة و%4$d سطر ذاكرة؟ هيتضافوا على الموجود على الموبايل ده.</string>
+    <string name="backup_restore">استعادة</string>
 </resources>

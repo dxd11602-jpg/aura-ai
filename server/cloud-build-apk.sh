@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Temporary cloud build for the Android debug APK on Vercel preview
 # deployments, used while GitHub Actions runners are not being assigned.
-# Only runs on the task1-onboarding branch; every other deployment skips it.
+# Only runs on task* branches; every other deployment skips it.
 # The result is reported in public/build-status.txt so a failed Android
 # build never breaks the server deployment itself.
 set -uo pipefail
 mkdir -p public
 
-if [ "${VERCEL_GIT_COMMIT_REF:-}" != "task1-onboarding" ]; then
-  echo "skipped: branch ${VERCEL_GIT_COMMIT_REF:-unknown}" > public/build-status.txt
-  exit 0
-fi
+case "${VERCEL_GIT_COMMIT_REF:-}" in
+  task*) ;;
+  *) echo "skipped: branch ${VERCEL_GIT_COMMIT_REF:-unknown}" > public/build-status.txt; exit 0 ;;
+esac
 
 LOG=public/build-log.txt
 : > "$LOG"
@@ -83,7 +83,7 @@ if [ -f ../android-app/gradlew ]; then
 else
   echo "--- cloning branch for android-app ---"
   rm -rf /tmp/aura-ai-src
-  git clone --depth 1 --branch task1-onboarding \
+  git clone --depth 1 --branch "$VERCEL_GIT_COMMIT_REF" \
     https://github.com/dxd11602-jpg/aura-ai.git /tmp/aura-ai-src || fail "git clone"
   APP_DIR=/tmp/aura-ai-src/android-app
 fi
@@ -91,7 +91,7 @@ echo "app dir: $APP_DIR"
 
 cd "$APP_DIR" || fail "cd app"
 echo "--- gradle assembleDebug ---"
-bash gradlew assembleDebug --console=plain
+bash gradlew testDebugUnitTest assembleDebug --console=plain
 code=$?
 cd - > /dev/null || true
 
@@ -100,8 +100,8 @@ if [ "$code" -ne 0 ] || [ ! -f "$APK" ]; then
   fail "gradle assembleDebug exit $code"
 fi
 
-cp "$APK" public/zerkso-0.25.0-debug.apk
-sha256sum public/zerkso-0.25.0-debug.apk > public/zerkso-0.25.0-debug.apk.sha256 || true
+cp "$APK" public/zerkso-debug.apk
+sha256sum public/zerkso-debug.apk > public/zerkso-debug.apk.sha256 || true
 ls -lh public/
 echo "success" > public/build-status.txt
 echo "CLOUD_BUILD_OK"

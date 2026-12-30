@@ -102,6 +102,11 @@ interface AuraDao {
 
     @Insert suspend fun insertNote(note: NoteEntity): Long
     @Query("SELECT * FROM notes ORDER BY id DESC LIMIT 50") suspend fun notes(): List<NoteEntity>
+
+    /* Backup export: every row, no limits. */
+    @Query("SELECT * FROM conversations ORDER BY id") suspend fun allConversations(): List<ConversationEntity>
+    @Query("SELECT * FROM tasks ORDER BY id") suspend fun allTasks(): List<TaskEntity>
+    @Query("SELECT * FROM notes ORDER BY id") suspend fun allNotes(): List<NoteEntity>
     @Query("DELETE FROM notes WHERE id = :id") suspend fun deleteNote(id: Long): Int
 
     @Insert suspend fun log(entry: AuditEntity)

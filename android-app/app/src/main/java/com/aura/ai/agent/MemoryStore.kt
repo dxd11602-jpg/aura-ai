@@ -18,6 +18,25 @@ class MemoryStore(context: Context) {
     @Synchronized
     fun count(): Int = load().size
 
+    /** Every memory line, for backup export. */
+    @Synchronized
+    fun all(): List<String> = load()
+
+    /** Restore from a backup: append lines that are not already here, exactly as saved. */
+    @Synchronized
+    fun restore(lines: List<String>): Int {
+        val all = load()
+        var added = 0
+        for (line in lines) {
+            val clean = line.replace('\n', ' ').trim().take(400)
+            if (clean.isEmpty() || all.contains(clean)) continue
+            all.add(clean); added++
+        }
+        while (all.size > 2000) all.removeAt(0)
+        if (added > 0) file.writeText(all.joinToString("\n"))
+        return added
+    }
+
     @Synchronized
     fun clear() { file.delete() }
 
