@@ -1,5 +1,12 @@
 # Changelog — سجل التغييرات
 
+## 0.45.0
+
+- Final release build after all 20 tasks (15 product + 5 coding):
+  delivered as a normal release APK (minified, resource-shrunk),
+  not a debug build.
+- النسخة الأخيرة بعد العشرين مهمة: APK عادي release مش ديبج.
+
 ## 0.44.0
 
 - Coding: build hygiene — Gradle version catalog
