@@ -468,7 +468,16 @@ class MainActivity : ComponentActivity() {
                     IconButton(onClick = openDrawer) { Icon(Icons.Filled.Menu, null) }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    androidx.compose.animation.Crossfade(targetState = screen, label = "screen") { s ->
+                    val reducedMotion = rememberReducedMotion()
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = screen, label = "screen",
+                        transitionSpec = {
+                            val ms = if (reducedMotion) 0 else 260
+                            (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(ms)) +
+                                androidx.compose.animation.slideInVertically(androidx.compose.animation.core.tween(ms)) { it / 24 })
+                                .togetherWith(androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(ms)))
+                        },
+                    ) { s ->
                         when (s) {
                             0 -> ChatScreen(openDrawer)
                             2 -> ApprovalsScreen(approvals)
@@ -556,6 +565,7 @@ class MainActivity : ComponentActivity() {
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                 LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
                     items(shown, key = { it.id }) { c ->
+                        Box(Modifier.animateItem()) {
                         var menu by remember { mutableStateOf(false) }
                         val selected = current == c.id && screen == 0
                         Box {
@@ -578,6 +588,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                             ConversationMenu(menu, c) { menu = false }
+                        }
                         }
                     }
                     item {
@@ -617,8 +628,11 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun DrawerItem(icon: ImageVector, title: String, onClick: () -> Unit) {
+        val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().pressScale(interaction)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .padding(horizontal = 12.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(icon, null)
@@ -918,7 +932,7 @@ class MainActivity : ComponentActivity() {
                     Surface(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant,
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().animateItem(),
                     ) {
                         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(toolTitle(a.tool), style = MaterialTheme.typography.titleMedium)
@@ -1101,7 +1115,7 @@ class MainActivity : ComponentActivity() {
                     if (failed) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(stringResource(R.string.terms_failed), color = MaterialTheme.colorScheme.error)
                         Button(onClick = { attempt++ }) { Text(stringResource(R.string.retry)) }
-                    } else CircularProgressIndicator()
+                    } else SkeletonLines(4)
                 }
             } else {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1130,7 +1144,7 @@ class MainActivity : ComponentActivity() {
             stringResource(R.string.terms_accepted_on, java.text.DateFormat.getDateInstance().format(java.util.Date(settings.termsAcceptedAt))),
             color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
         val t = terms
-        if (t == null) CircularProgressIndicator() else TermsSections(t)
+        if (t == null) SkeletonLines(5) else TermsSections(t)
     }
 
     @Composable
@@ -1161,7 +1175,7 @@ class MainActivity : ComponentActivity() {
         if (!settings.signedIn) { Text(stringResource(R.string.not_signed)); return }
         val p = info
         if (p == null) {
-            if (err.isEmpty()) CircularProgressIndicator() else Text(err, color = MaterialTheme.colorScheme.error)
+            if (err.isEmpty()) SkeletonLines(4) else Text(err, color = MaterialTheme.colorScheme.error)
             return
         }
         if (p.used >= p.budget) Text(stringResource(R.string.pw_limit), color = MaterialTheme.colorScheme.error)
@@ -1235,13 +1249,15 @@ class MainActivity : ComponentActivity() {
         selected: Boolean, enabled: Boolean, title: String, subtitle: String, onClick: () -> Unit,
         trailing: @Composable () -> Unit = {},
     ) {
+        val choiceInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
             border = androidx.compose.foundation.BorderStroke(
                 if (selected) 1.5.dp else 1.dp,
                 if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+            modifier = Modifier.fillMaxWidth().pressScale(choiceInteraction)
+                .clickable(interactionSource = choiceInteraction, indication = null, onClick = onClick),
         ) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -1279,7 +1295,7 @@ class MainActivity : ComponentActivity() {
         if (!settings.signedIn) { Text(stringResource(R.string.not_signed)); return }
         val p = info
         if (p == null) {
-            if (err.isEmpty()) CircularProgressIndicator() else Text(err, color = MaterialTheme.colorScheme.error)
+            if (err.isEmpty()) SkeletonLines(4) else Text(err, color = MaterialTheme.colorScheme.error)
             return
         }
         Text(stringResource(R.string.mv_model), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
@@ -1419,11 +1435,13 @@ class MainActivity : ComponentActivity() {
     } catch (e: Exception) { "Zerkso AI" }
 
     @Composable
-    private fun SettingsRow(icon: ImageVector, title: String, onClick: () -> Unit) {
+    private fun SettingsRow(index: Int, icon: ImageVector, title: String, onClick: () -> Unit) {
+        val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
         Surface(
             shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceVariant,
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+            modifier = Modifier.fillMaxWidth().staggerIn(index).pressScale(interaction)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         ) {
             Row(Modifier.padding(horizontal = 16.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
@@ -1783,6 +1801,11 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun OnboardingStepCard(index: Int, ok: Boolean, termuxInstalled: Boolean) {
+        Box(Modifier.staggerIn(index)) { OnboardingStepCardContent(index, ok, termuxInstalled) }
+    }
+
+    @Composable
+    private fun OnboardingStepCardContent(index: Int, ok: Boolean, termuxInstalled: Boolean) {
         val icons = listOf(Icons.Filled.Settings, Icons.Filled.Info, Icons.Filled.Face, Icons.Filled.Build)
         val titles = listOf(
             R.string.onboarding_accessibility_title, R.string.onboarding_notifications_title,
