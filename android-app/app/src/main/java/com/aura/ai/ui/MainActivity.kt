@@ -10,6 +10,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -962,22 +963,22 @@ class MainActivity : ComponentActivity() {
                     Text(settings.email.ifEmpty { stringResource(R.string.not_signed) },
                         Modifier.padding(16.dp), fontSize = 16.sp)
                 }
-                SettingsRow(Icons.Filled.Person, stringResource(R.string.s_account)) { settingsPage = 1 }
-                SettingsRow(Icons.Filled.Star, stringResource(R.string.s_plan)) { settingsPage = 10 }
-                SettingsRow(Icons.Filled.Face, stringResource(R.string.s_model_voice)) { settingsPage = 12 }
-                SettingsRow(Icons.Filled.Info, stringResource(R.string.s_terms)) { settingsPage = 14 }
-                SettingsRow(Icons.Filled.Warning, stringResource(R.string.s_errors)) { settingsPage = 15 }
-                if (settings.isOwner) SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_owner)) { settingsPage = 11 }
-                SettingsRow(Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
-                SettingsRow(Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
-                SettingsRow(Icons.Filled.PlayArrow, stringResource(R.string.s_onboarding)) { settingsPage = 16 }
-                SettingsRow(Icons.Filled.Favorite, stringResource(R.string.s_memory)) { settingsPage = 9 }
-                SettingsRow(Icons.Filled.Share, stringResource(R.string.s_backup)) { settingsPage = 17 }
-                SettingsRow(Icons.Filled.CheckCircle, stringResource(R.string.s_approvals)) { settingsPage = 8 }
-                SettingsRow(Icons.Filled.Lock, stringResource(R.string.s_privacy)) { settingsPage = 4 }
-                SettingsRow(Icons.Filled.Build, stringResource(R.string.s_connectors)) { settingsPage = 5 }
-                SettingsRow(Icons.Filled.Settings, stringResource(R.string.s_advanced)) { settingsPage = 6 }
-                SettingsRow(Icons.Filled.Info, stringResource(R.string.s_about)) { settingsPage = 7 }
+                SettingsRow(0, Icons.Filled.Person, stringResource(R.string.s_account)) { settingsPage = 1 }
+                SettingsRow(1, Icons.Filled.Star, stringResource(R.string.s_plan)) { settingsPage = 10 }
+                SettingsRow(2, Icons.Filled.Face, stringResource(R.string.s_model_voice)) { settingsPage = 12 }
+                SettingsRow(3, Icons.Filled.Info, stringResource(R.string.s_terms)) { settingsPage = 14 }
+                SettingsRow(4, Icons.Filled.Warning, stringResource(R.string.s_errors)) { settingsPage = 15 }
+                if (settings.isOwner) SettingsRow(5, Icons.Filled.Lock, stringResource(R.string.s_owner)) { settingsPage = 11 }
+                SettingsRow(6, Icons.Filled.Place, stringResource(R.string.s_language)) { settingsPage = 2 }
+                SettingsRow(7, Icons.Filled.Phone, stringResource(R.string.phone_access)) { settingsPage = 3 }
+                SettingsRow(8, Icons.Filled.PlayArrow, stringResource(R.string.s_onboarding)) { settingsPage = 16 }
+                SettingsRow(9, Icons.Filled.Favorite, stringResource(R.string.s_memory)) { settingsPage = 9 }
+                SettingsRow(10, Icons.Filled.Share, stringResource(R.string.s_backup)) { settingsPage = 17 }
+                SettingsRow(11, Icons.Filled.CheckCircle, stringResource(R.string.s_approvals)) { settingsPage = 8 }
+                SettingsRow(12, Icons.Filled.Lock, stringResource(R.string.s_privacy)) { settingsPage = 4 }
+                SettingsRow(13, Icons.Filled.Build, stringResource(R.string.s_connectors)) { settingsPage = 5 }
+                SettingsRow(14, Icons.Filled.Settings, stringResource(R.string.s_advanced)) { settingsPage = 6 }
+                SettingsRow(15, Icons.Filled.Info, stringResource(R.string.s_about)) { settingsPage = 7 }
             } else {
                 TextButton(onClick = { settingsPage = 0 }) { Text("← " + stringResource(R.string.settings)) }
                 when (settingsPage) {
