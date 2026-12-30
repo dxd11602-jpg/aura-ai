@@ -256,10 +256,6 @@ internal fun ActivateDialog(email: String, onDismiss: () -> Unit, onConfirm: (St
     )
 }
 
-@Composable
-internal fun OnboardingStepCard(index: Int, ok: Boolean, termuxInstalled: Boolean) {
-    Box(Modifier.staggerIn(index)) { OnboardingStepCardContent(index, ok, termuxInstalled) }
-}
 
 @Composable
 internal fun ApprovalsScreen(approvals: List<ApprovalEntity>, onDecide: (ApprovalEntity, Boolean) -> Unit) {
@@ -290,7 +286,8 @@ internal fun ApprovalsScreen(approvals: List<ApprovalEntity>, onDecide: (Approva
 
 @Composable
 internal fun MemoryPage() {
-    val store = remember { com.aura.ai.agent.MemoryStore(androidx.compose.ui.platform.LocalContext.current.applicationContext) }
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val store = remember { com.aura.ai.agent.MemoryStore(context.applicationContext) }
     var on by remember { mutableStateOf(store.enabled()) }
     var count by remember { mutableIntStateOf(store.count()) }
     Text(stringResource(R.string.s_memory), style = MaterialTheme.typography.titleLarge)

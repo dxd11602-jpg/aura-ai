@@ -1788,4 +1788,9 @@ class MainActivity : ComponentActivity() {
             Text(stringResource(R.string.use_account))
         }
     }
+
+    @Composable
+    private fun OnboardingStepCard(index: Int, ok: Boolean, termuxInstalled: Boolean) {
+        Box(Modifier.staggerIn(index)) { OnboardingStepCardContent(index, ok, termuxInstalled) }
+    }
 }
