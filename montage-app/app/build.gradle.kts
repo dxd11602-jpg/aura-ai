@@ -10,12 +10,19 @@ android {
     defaultConfig {
         applicationId = "com.zerkso.cut"
         minSdk = 26
-        targetSdk = 34
-        versionCode = 4
-        versionName = "1.0.3"
-        ndk { abiFilters += listOf("arm64-v8a") }
+        targetSdk = 35
+        versionCode = 5
+        versionName = "1.0.4"
     }
     signingConfigs {
+        // Stable debug signing, same committed debug keystore as Zerkso AI,
+        // so every cloud build has the same certificate (installable updates).
+        getByName("debug") {
+            storeFile = file("../../android-app/app/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         // Private release key from environment only, never the repo.
         System.getenv("RELEASE_KEYSTORE_FILE")?.let { path ->
             create("release") {
