@@ -143,6 +143,20 @@ fun autoWindow(durationMs: Long, targetSeconds: Int): Pair<Long, Long> {
 fun lerp(a: Float, b: Float, t: Float): Float = a + (b - a) * t.coerceIn(0f, 1f)
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        val app = base.applicationContext
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            runCatching {
+                val trace = java.io.StringWriter().also { error.printStackTrace(java.io.PrintWriter(it)) }.toString()
+                File(app.filesDir, "last_crash.txt").writeText(trace.take(6000))
+                app.getExternalFilesDir(null)?.let { File(it, "last_crash.txt").writeText(trace.take(6000)) }
+            }
+            previous?.uncaughtException(thread, error)
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
@@ -160,6 +174,7 @@ class MainActivity : ComponentActivity() {
 fun App() {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("cut_project", Context.MODE_PRIVATE) }
+    var lastCrash by remember { mutableStateOf(runCatching { File(context.filesDir, "last_crash.txt").takeIf { it.exists() }?.readText() }.getOrNull()) }
     var screen by remember { mutableStateOf(Screen.HOME) }
     var tick by remember { mutableIntStateOf(0) }
     val p = remember {
@@ -179,6 +194,14 @@ fun App() {
     fun save() {
         prefs.edit().putString("video", p.videoUri).putString("game", p.game).putString("title", p.title).apply()
         tick++
+    }
+    if (lastCrash != null) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { File(context.filesDir, "last_crash.txt").delete(); lastCrash = null },
+            title = { Text(stringResource(R.string.crash_title)) },
+            text = { Text(lastCrash!!.take(1500), fontSize = 11.sp) },
+            confirmButton = { Button(onClick = { File(context.filesDir, "last_crash.txt").delete(); lastCrash = null }) { Text(stringResource(R.string.ok)) } },
+        )
     }
     val pickVideo = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -690,7 +713,7 @@ fun saveToMovies(context: Context, file: File): Uri? = runCatching {
     val values = ContentValues().apply {
         put(MediaStore.Video.Media.DISPLAY_NAME, "zerkso_cut_${System.currentTimeMillis()}.mp4")
         put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-        put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/ZerksoCut")
+        put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/Faction")
     }
     val uri = context.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: return null
     context.contentResolver.openOutputStream(uri)?.use { out -> file.inputStream().use { it.copyTo(out) } }
