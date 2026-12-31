@@ -1,5 +1,14 @@
 # Changelog — سجل التغييرات
 
+## 0.45.4
+
+- Server: team mode for smart/deep plain chat — several configured
+  models answer in parallel and a fast synthesizer merges them.
+  Free-tier providers Cerebras and SambaNova added (optional keys),
+  plus OpenRouter free models in the open chain. TEAM_MODE=off
+  disables team mode.
+- السيرفر: وضع الفريق، نماذج متوازية تدمج في رد واحد.
+
 ## 0.45.3
 
 - Server: Anthropic (Claude) added as a direct provider via its
