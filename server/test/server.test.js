@@ -218,3 +218,28 @@ test("activation history, days left and CSV export", async () => {
   assert.ok(plans.daysLeft(history[0].until) >= 27);
   assert.equal(plans.daysLeft(0), -1);
 });
+
+test("anthropic: payload and answer translate to and from the native API", () => {
+  const providers = require("../lib/providers");
+  const body = providers.toAnthropic({
+    messages: [
+      { role: "system", content: "be brief" },
+      { role: "user", content: "hi" },
+      { role: "assistant", content: null, tool_calls: [{ id: "t1", type: "function", function: { name: "open_app", arguments: "{\"app\":\"x\"}" } }] },
+      { role: "tool", tool_call_id: "t1", content: "done" },
+    ],
+    tools: [{ type: "function", function: { name: "open_app", description: "open", parameters: { type: "object", properties: {} } } }],
+  }, "claude-sonnet-4-5");
+  assert.strictEqual(body.system, "be brief");
+  assert.strictEqual(body.messages[1].content[0].type, "tool_use");
+  assert.strictEqual(body.messages[2].content[0].type, "tool_result");
+  assert.strictEqual(body.tools[0].input_schema.type, "object");
+  const out = JSON.parse(providers.fromAnthropic(JSON.stringify({
+    content: [{ type: "text", text: "ok" }, { type: "tool_use", id: "t2", name: "open_app", input: { app: "y" } }],
+    usage: { input_tokens: 10, output_tokens: 5 },
+  })));
+  assert.strictEqual(out.choices[0].message.content, "ok");
+  assert.strictEqual(out.choices[0].message.tool_calls[0].function.name, "open_app");
+  assert.strictEqual(out.usage.total_tokens, 15);
+  assert.strictEqual(providers.chainFor("smart")[0].provider, "anthropic");
+});

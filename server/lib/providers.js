@@ -9,6 +9,8 @@ const PROVIDERS = {
   openrouter: { url: "https://openrouter.ai/api/v1/chat/completions", key: "OPENROUTER_API_KEY" },
   deepseek: { url: "https://api.deepseek.com/chat/completions", key: "DEEPSEEK_API_KEY" },
   mistral: { url: "https://api.mistral.ai/v1/chat/completions", key: "MISTRAL_API_KEY" },
+  // Anthropic's native Messages API; requests/responses are translated below.
+  anthropic: { url: "https://api.anthropic.com/v1/messages", key: "ANTHROPIC_API_KEY", native: "anthropic" },
 };
 
 const REASONING = process.env.REASONING_EFFORT || "low"; // "off" skips it
@@ -18,9 +20,9 @@ const configured = (name) => Boolean(process.env[PROVIDERS[name].key]);
 // {"smart":["openai:gpt-5","gemini:gemini-3.8-flash"]}. Providers without a key are skipped.
 const DEFAULT_CHAINS = {
   fast: [`gemini:${TIERS.fast.model}`, "groq:llama-3.3-70b-versatile", "mistral:mistral-small-latest", "deepseek:deepseek-chat"],
-  balanced: [`gemini:${TIERS.balanced.model}`, "openai:gpt-4.1-mini", "openrouter:google/gemini-2.5-flash", "groq:llama-3.3-70b-versatile"],
-  smart: [`gemini:${TIERS.smart.model}`, "openai:gpt-4.1", "openrouter:anthropic/claude-sonnet-4.5", "deepseek:deepseek-chat"],
-  deep: [`gemini:${TIERS.deep.model}`, "openrouter:anthropic/claude-opus-4.1", "openai:gpt-4.1", "deepseek:deepseek-reasoner"],
+  balanced: [`gemini:${TIERS.balanced.model}`, "anthropic:claude-haiku-4-5", "openai:gpt-4.1-mini", "groq:llama-3.3-70b-versatile"],
+  smart: ["anthropic:claude-sonnet-4-5", `gemini:${TIERS.smart.model}`, "openai:gpt-4.1", "deepseek:deepseek-chat"],
+  deep: ["anthropic:claude-opus-4-5", `gemini:${TIERS.deep.model}`, "openai:gpt-4.1", "deepseek:deepseek-reasoner"],
   open: ["groq:llama-3.3-70b-versatile", "openrouter:meta-llama/llama-3.3-70b-instruct", "deepseek:deepseek-chat", "mistral:mistral-small-latest"],
 };
 
@@ -34,6 +36,58 @@ function chainFor(tier) {
 
 // How long one attempt may take. Voice must be quick, so a slow model is dropped fast.
 const ATTEMPT_MS = { fast: 15000, open: 15000, balanced: 18000, smart: 22000, deep: 28000 };
+
+// --- Anthropic translation: OpenAI-shaped payload in, OpenAI-shaped answer out. ---
+function toAnthropic(payload, model) {
+  const system = [];
+  const messages = [];
+  for (const m of payload.messages || []) {
+    if (m.role === "system" || m.role === "developer") { system.push(String(m.content || "")); continue; }
+    if (m.role === "tool") {
+      messages.push({ role: "user", content: [{ type: "tool_result", tool_use_id: m.tool_call_id, content: String(m.content || "") }] });
+      continue;
+    }
+    if (m.role === "assistant" && Array.isArray(m.tool_calls) && m.tool_calls.length) {
+      const content = [];
+      if (m.content) content.push({ type: "text", text: String(m.content) });
+      for (const tc of m.tool_calls) {
+        let input = {};
+        try { input = JSON.parse(tc.function.arguments || "{}"); } catch (e) { /* keep empty */ }
+        content.push({ type: "tool_use", id: tc.id, name: tc.function.name, input });
+      }
+      messages.push({ role: "assistant", content });
+      continue;
+    }
+    messages.push({ role: m.role === "assistant" ? "assistant" : "user", content: String(m.content || "") });
+  }
+  const body = { model, max_tokens: 4096, messages };
+  if (system.length) body.system = system.join("\n\n");
+  if (Array.isArray(payload.tools) && payload.tools.length) {
+    body.tools = payload.tools.map((t) => ({
+      name: t.function.name,
+      description: t.function.description || "",
+      input_schema: t.function.parameters || { type: "object", properties: {} },
+    }));
+  }
+  return body;
+}
+
+function fromAnthropic(text) {
+  const j = JSON.parse(text);
+  const blocks = Array.isArray(j.content) ? j.content : [];
+  const content = blocks.filter((b) => b.type === "text").map((b) => b.text).join("");
+  const toolCalls = blocks.filter((b) => b.type === "tool_use").map((b) => ({
+    id: b.id, type: "function",
+    function: { name: b.name, arguments: JSON.stringify(b.input || {}) },
+  }));
+  const message = { role: "assistant", content: content || null };
+  if (toolCalls.length) message.tool_calls = toolCalls;
+  const usage = j.usage || {};
+  return JSON.stringify({
+    choices: [{ message, finish_reason: toolCalls.length ? "tool_calls" : "stop" }],
+    usage: { total_tokens: (usage.input_tokens || 0) + (usage.output_tokens || 0) },
+  });
+}
 
 /**
  * Tries the tier's chain in order, then always the fast chain as a last resort, so a slow or retired
@@ -54,15 +108,18 @@ async function complete(tier, payload, voice) {
     const p = PROVIDERS[entry.provider];
     const limit = Math.min(left, perAttempt);
     const attempt = async (effort) => {
-      const body = { ...payload, model: entry.model };
+      let body = { ...payload, model: entry.model };
       delete body.reasoning_effort;
       if (effort) body.reasoning_effort = effort;
+      if (p.native === "anthropic") body = toAnthropic(payload, entry.model);
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), limit);
       try {
         const r = await fetch(p.url, {
           method: "POST",
-          headers: { Authorization: "Bearer " + process.env[p.key], "Content-Type": "application/json" },
+          headers: p.native === "anthropic"
+            ? { "x-api-key": process.env[p.key], "anthropic-version": "2023-06-01", "Content-Type": "application/json" }
+            : { Authorization: "Bearer " + process.env[p.key], "Content-Type": "application/json" },
           body: JSON.stringify(body),
           signal: controller.signal,
         });
@@ -80,7 +137,11 @@ async function complete(tier, payload, voice) {
       r = await attempt(effort);
       if (r.status !== 400) break;
     }
-    if (r.ok) return { ok: true, text: r.text, served: entry.provider + ":" + entry.model };
+    if (r.ok) {
+      let text = r.text;
+      if (p.native === "anthropic") { try { text = fromAnthropic(r.text); } catch (e) { /* pass raw */ } }
+      return { ok: true, text, served: entry.provider + ":" + entry.model };
+    }
     let why = r.error || "";
     try { const j = JSON.parse(r.text); why = String((Array.isArray(j) ? j[0] : j).error.message || why).slice(0, 110); } catch (e) { /* keep the short reason */ }
     failures.push(`${entry.provider} ${r.status}${why ? ": " + why : ""}`);
@@ -90,4 +151,4 @@ async function complete(tier, payload, voice) {
   return { ok: false, reason: failures.join(" | ") };
 }
 
-module.exports = { PROVIDERS, configured, chainFor, complete };
+module.exports = { PROVIDERS, configured, chainFor, complete, toAnthropic, fromAnthropic };
