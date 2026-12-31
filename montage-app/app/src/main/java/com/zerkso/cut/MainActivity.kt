@@ -85,7 +85,6 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
 import androidx.media3.ui.PlayerView
-import com.google.common.collect.ImmutableList
 import java.io.File
 import kotlinx.coroutines.delay
 
@@ -625,15 +624,15 @@ fun editedItem(p: ProjectState, segment: Segment): EditedMediaItem {
                 return builder.build()
             }
         }
-        videoEffects.add(OverlayEffect(ImmutableList.of(textureOverlay)))
+        videoEffects.add(OverlayEffect(listOf(textureOverlay)))
     }
     val effects = if (p.speed != 1f) {
-        val speedEffects = Effects.createExperimentalSpeedChangingEffects(p.speed)
-        Effects(
-            speedEffects.audioProcessors,
-            ImmutableList.builder<androidx.media3.common.Effect>()
-                .addAll(speedEffects.videoEffects).addAll(videoEffects).build()
-        )
+        val speedProvider = object : androidx.media3.common.SpeedProvider {
+            override fun getSpeed(timeUs: Long): Float = p.speed
+            override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = androidx.media3.common.C.TIME_UNSET
+        }
+        val speedEffect = Effects.createExperimentalSpeedChangingEffect(speedProvider)
+        Effects(listOf(speedEffect.first), listOf(speedEffect.second) + videoEffects)
     } else {
         Effects(emptyList(), videoEffects)
     }
