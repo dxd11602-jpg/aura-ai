@@ -211,6 +211,7 @@ class MainActivity : ComponentActivity() {
     private val ui by lazy { getSharedPreferences("zerkso_ui", MODE_PRIVATE) }
 
     override fun attachBaseContext(base: android.content.Context) {
+        CrashLogger.install(base)
         val lang = base.getSharedPreferences("zerkso_ui", MODE_PRIVATE).getString("lang", "").orEmpty()
         if (lang.isEmpty()) return super.attachBaseContext(base)
         val config = android.content.res.Configuration(base.resources.configuration)
@@ -237,6 +238,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         CrashLogger.install(this)
         themeMode = uiPrefs.themeMode
+        lastCrash = CrashLogger.last(this)
         if (intent?.getBooleanExtra(WakeWordService.EXTRA_WAKE, false) == true) {
             window.decorView.post { openVoice() }
         }
@@ -282,6 +284,22 @@ class MainActivity : ComponentActivity() {
             MaterialTheme(colorScheme = if (dark) AuraColors else AuraLightColors,
                 typography = AuraTypography, shapes = AuraShapes) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    lastCrash?.let { trace ->
+                        AlertDialog(
+                            onDismissRequest = { CrashLogger.clear(this@MainActivity); lastCrash = null },
+                            title = { Text(stringResource(R.string.crash_title)) },
+                            text = {
+                                Column(Modifier.verticalScroll(rememberScrollState())) {
+                                    Text(trace, fontSize = 11.sp)
+                                }
+                            },
+                            confirmButton = {
+                                Button(onClick = { CrashLogger.clear(this@MainActivity); lastCrash = null }) {
+                                    Text(stringResource(R.string.m_ok))
+                                }
+                            },
+                        )
+                    }
                     if (termsGate) TermsScreen() else if (onboardingGate) OnboardingScreen(firstRun = true) { finishOnboarding() } else {
                         // On wide screens (tablets, foldables) the app keeps a comfortable reading width, centred.
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -375,6 +393,7 @@ class MainActivity : ComponentActivity() {
     // Loaded in onCreate: touching preferences in a field initializer runs
     // before attachBaseContext and crashes the activity on launch.
     private var themeMode by mutableStateOf("system")
+    private var lastCrash by mutableStateOf<String?>(null)
     private var missionOn by mutableStateOf(false)
     private var replyOn by mutableStateOf(false)
 

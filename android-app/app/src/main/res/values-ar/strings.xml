@@ -71,6 +71,7 @@
     <string name="m_outline">فهرس المحادثة</string>
     <string name="m_delete">حذف</string>
     <string name="m_delete_q">حذف المحادثة؟</string>
+    <string name="crash_title">آخر كراش</string>
     <string name="m_ok">تم</string>
     <string name="m_cancel">إلغاء</string>
     <string name="allow_screen">السماح بالتحكم في الشاشة</string>

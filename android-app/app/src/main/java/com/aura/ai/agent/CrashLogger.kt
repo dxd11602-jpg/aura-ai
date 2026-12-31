@@ -20,10 +20,10 @@ object CrashLogger {
             try {
                 val trace = StringWriter().also { error.printStackTrace(PrintWriter(it)) }.toString()
                 val version = try { app.packageManager.getPackageInfo(app.packageName, 0).versionName } catch (e: Exception) { "?" }
-                File(app.filesDir, FILE).writeText(
-                    format(version ?: "?", Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
-                        Build.MANUFACTURER, Build.MODEL, thread.name, trace),
-                )
+                val text = format(version ?: "?", Build.VERSION.RELEASE, Build.VERSION.SDK_INT,
+                    Build.MANUFACTURER, Build.MODEL, thread.name, trace)
+                File(app.filesDir, FILE).writeText(text)
+                app.getExternalFilesDir(null)?.let { File(it, FILE).writeText(text) }
             } catch (e: Exception) { /* never fail while failing */ }
             previous?.uncaughtException(thread, error)
         }

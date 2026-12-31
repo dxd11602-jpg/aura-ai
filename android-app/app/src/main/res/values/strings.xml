@@ -71,6 +71,7 @@ Example: save a note: doctor on Thursday</string>
     <string name="m_outline">Conversation outline</string>
     <string name="m_delete">Delete</string>
     <string name="m_delete_q">Delete this chat?</string>
+    <string name="crash_title">Last crash</string>
     <string name="m_ok">OK</string>
     <string name="m_cancel">Cancel</string>
     <string name="allow_screen">Allow screen control</string>
