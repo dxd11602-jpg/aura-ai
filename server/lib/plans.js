@@ -8,8 +8,8 @@ const num = (name, fallback) => Number(process.env[name] || fallback);
 const TIERS = {
   fast: { name: "سريع", model: MODEL, weight: 1 },
   balanced: { name: "متوازن", model: process.env.MODEL_BALANCED || "gemini-3.5-flash", weight: 3 },
-  smart: { name: "ذكي", model: process.env.MODEL_SMART || "gemini-3.8-flash", weight: 6 },
-  deep: { name: "عميق", model: process.env.MODEL_DEEP || "gemini-3.1-pro-preview", weight: 12 },
+  smart: { name: "ذكي", model: process.env.MODEL_SMART || "gemini-3.8-flash", weight: 8 },
+  deep: { name: "عميق", model: process.env.MODEL_DEEP || "gemini-3.1-pro-preview", weight: 16 },
   open: { name: "مفتوح المصدر", model: "llama-3.3-70b-versatile", weight: 1 },
 };
 
@@ -21,7 +21,7 @@ const VOICES = {
 
 // Budgets are tokens per period. Models default to MODEL until MODEL_<PLAN> is set in Vercel.
 const PLANS = {
-  free: { name: "مجاني", period: "day", budget: num("BUDGET_FREE", 100000), history: 10, voice: "system", model: MODEL, tiers: ["fast"], voices: [] },
+  free: { name: "مجاني", period: "day", budget: num("BUDGET_FREE", 30000), history: 10, voice: "system", model: MODEL, tiers: ["fast"], voices: [] },
   cloud: { name: "سحابة", period: "month", budget: num("BUDGET_CLOUD", 3000000), history: 40, voice: "natural", model: process.env.MODEL_CLOUD || MODEL, ttsModel: process.env.TTS_MODEL_CLOUD, tiers: ["fast", "balanced", "open"], voices: ["Kore", "Puck", "Aoede"] },
   sky: { name: "سماء", period: "month", budget: num("BUDGET_SKY", 8000000), history: 60, voice: "natural", model: process.env.MODEL_SKY || MODEL, ttsModel: process.env.TTS_MODEL_SKY, tiers: ["fast", "balanced", "open", "smart"], voices: ["Kore", "Puck", "Aoede", "Charon", "Leda", "Zephyr", "Sulafat"] },
   orbit: { name: "مدار", period: "month", budget: num("BUDGET_ORBIT", 20000000), history: 80, voice: "natural", model: process.env.MODEL_ORBIT || MODEL, ttsModel: process.env.TTS_MODEL_ORBIT, tiers: ["fast", "balanced", "open", "smart", "deep"], voices: Object.keys(VOICES) },
@@ -118,7 +118,8 @@ async function charge(id, plan, tokens) {
 }
 
 // A global daily ceiling on tokens, so a runaway or abuse can never produce a surprise bill.
-// GLOBAL_DAILY_TOKEN_CAP=0 (default) means no ceiling. When it is reached, only the free plan is paused.
+// Default cap protects a public launch from abuse and surprise bills; set GLOBAL_DAILY_TOKEN_CAP=0 to disable.
+// When it is reached, only the free plan is paused; paying users and owners are never stopped.
 const globalKey = () => "global:d:" + new Date().toISOString().slice(0, 10);
 
 async function globalUsed() {
@@ -131,7 +132,7 @@ async function chargeGlobal(tokens) {
 }
 
 async function freeServiceFull() {
-  const cap = Number(process.env.GLOBAL_DAILY_TOKEN_CAP || 0);
+  const cap = process.env.GLOBAL_DAILY_TOKEN_CAP === undefined ? 20000000 : Number(process.env.GLOBAL_DAILY_TOKEN_CAP);
   return cap > 0 && (await globalUsed()) >= cap;
 }
 

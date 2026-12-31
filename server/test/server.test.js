@@ -107,7 +107,7 @@ test("chat: when every provider fails the user sees why", async () => {
 
 test("chat: the plan budget stops further answers", async () => {
   fresh();
-  await store.set("use:cap1@x.com:d:" + new Date().toISOString().slice(0, 10), "100000", 1000);
+  await store.set("use:cap1@x.com:d:" + new Date().toISOString().slice(0, 10), "30000", 1000);
   const r = await call(chat, "cap1", msgs);
   assert.strictEqual(r.code, 429);
   assert.strictEqual(r.body.plan, "free");
