@@ -627,7 +627,7 @@ fun editedItem(p: ProjectState, segment: Segment): EditedMediaItem {
         videoEffects.add(OverlayEffect(listOf(textureOverlay)))
     }
     val effects = if (p.speed != 1f) {
-        val speedProvider = object : androidx.media3.common.SpeedProvider {
+        val speedProvider = object : androidx.media3.common.audio.SpeedProvider {
             override fun getSpeed(timeUs: Long): Float = p.speed
             override fun getNextSpeedChangeTimeUs(timeUs: Long): Long = androidx.media3.common.C.TIME_UNSET
         }
