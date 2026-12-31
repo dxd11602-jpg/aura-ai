@@ -289,6 +289,7 @@ fun Home(p: ProjectState, pickVideo: () -> Unit, go: (Screen) -> Unit) {
     }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 fun Auto(p: ProjectState, save: () -> Unit) {
     var game by remember { mutableStateOf(p.game) }
@@ -483,6 +484,7 @@ fun Pro(p: ProjectState) {
     }
 }
 
+@OptIn(UnstableApi::class)
 @Composable
 fun Export(p: ProjectState, segments: List<Segment>) {
     val context = LocalContext.current
