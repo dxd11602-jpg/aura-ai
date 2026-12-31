@@ -1,15 +1,6 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- film strip -->
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M26,22 L82,22 Q86,22 86,26 L86,82 Q86,86 82,86 L26,86 Q22,86 22,82 L22,26 Q22,22 26,22 Z" />
-    <path android:fillColor="#7C3AED"
-        android:pathData="M30,30 L78,30 L78,78 L30,78 Z" />
-    <!-- play triangle -->
     <path android:fillColor="#FACC15"
-        android:pathData="M46,40 L68,54 L46,68 Z" />
-    <!-- scissors cut line -->
-    <path android:fillColor="#22D3EE"
-        android:pathData="M22,54 L86,54 L86,57 L22,57 Z" />
+        android:pathData="M40,32 L76,54 L40,76 Z" />
 </vector>
