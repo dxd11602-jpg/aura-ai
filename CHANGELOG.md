@@ -1,5 +1,13 @@
 # Changelog — سجل التغييرات
 
+## 0.45.3
+
+- Server: Anthropic (Claude) added as a direct provider via its
+  native Messages API (ANTHROPIC_API_KEY). Smart tier leads with
+  Claude Sonnet, deep with Claude Opus, balanced falls back to
+  Claude Haiku; providers without a key are skipped as before.
+- السيرفر: إضافة Claude مباشرة من Anthropic للمستويات العالية.
+
 ## 0.45.2
 
 - Diagnostics: crash logger installs at attachBaseContext, also
