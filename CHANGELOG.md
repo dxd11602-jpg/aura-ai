@@ -1,5 +1,14 @@
 # Changelog — سجل التغييرات
 
+## 0.45.5
+
+- Server cost guardrails for public launch: free plan 30k
+  tokens/day (was 100k), smart/deep weights 8/16 (team mode
+  multiplies model calls), global daily ceiling on by default
+  (20M weighted tokens, pauses only the free plan;
+  GLOBAL_DAILY_TOKEN_CAP=0 disables).
+- حماية تكلفة للإطلاق العام: حدود أضبط وسقف يومي افتراضي.
+
 ## 0.45.4
 
 - Server: team mode for smart/deep plain chat — several configured
