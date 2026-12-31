@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Zerkso Cut</string>
+    <string name="app_name">Faction</string>
     <string name="tagline">Gaming montage, clean and fast. No music — game audio, effects and your voice only.</string>
     <string name="pick_video">Pick a video</string>
     <string name="new_project">New project</string>
@@ -84,4 +84,6 @@
     <string name="tools">Tools</string>
     <string name="clean_badge">Clean • No music</string>
     <string name="version">Version 1.0.0</string>
+    <string name="crash_title">Last crash</string>
+    <string name="ok">OK</string>
 </resources>
