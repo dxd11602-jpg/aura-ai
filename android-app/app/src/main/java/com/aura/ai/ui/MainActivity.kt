@@ -236,6 +236,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CrashLogger.install(this)
+        themeMode = uiPrefs.themeMode
         if (intent?.getBooleanExtra(WakeWordService.EXTRA_WAKE, false) == true) {
             window.decorView.post { openVoice() }
         }
@@ -371,8 +372,9 @@ class MainActivity : ComponentActivity() {
     private var updateTag by mutableStateOf<String?>(null)
     private var updateUrl by mutableStateOf("")
 
-    private var themeMode by mutableStateOf(
-        com.aura.ai.data.UiPrefs(this).themeMode)
+    // Loaded in onCreate: touching preferences in a field initializer runs
+    // before attachBaseContext and crashes the activity on launch.
+    private var themeMode by mutableStateOf("system")
     private var missionOn by mutableStateOf(false)
     private var replyOn by mutableStateOf(false)
 

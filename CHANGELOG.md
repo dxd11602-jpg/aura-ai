@@ -1,5 +1,11 @@
 # Changelog — سجل التغييرات
 
+## 0.45.1
+
+- Fix: startup crash — theme preference was read in a field
+  initializer, before attachBaseContext; it now loads in onCreate.
+- إصلاح: كراش عند فتح التطبيق بسبب قراءة الثيم قبل تجهيز السياق.
+
 ## 0.45.0
 
 - Final release build after all 20 tasks (15 product + 5 coding):
