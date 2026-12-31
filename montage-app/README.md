@@ -10,3 +10,5 @@ game audio, sound effects and voiceover only.
 - Bilingual Arabic/English strings.
 - Cloud build: push a `montage*` branch; Vercel preview builds
   `montage-app/` and publishes debug/release APKs.
+
+<!-- faction 1.0.2 -->

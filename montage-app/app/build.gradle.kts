@@ -10,9 +10,10 @@ android {
     defaultConfig {
         applicationId = "com.zerkso.cut"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        targetSdk = 34
+        versionCode = 4
+        versionName = "1.0.3"
+        ndk { abiFilters += listOf("arm64-v8a") }
     }
     signingConfigs {
         // Private release key from environment only, never the repo.
@@ -34,8 +35,8 @@ android {
     }
     buildTypes {
         release {
-            isMinifyEnabled = false
-            isShrinkResources = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
