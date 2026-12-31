@@ -8,7 +8,7 @@ set -uo pipefail
 mkdir -p public
 
 case "${VERCEL_GIT_COMMIT_REF:-}" in
-  task*|final*) ;;
+  task*|final*|montage*) ;;
   *) echo "skipped: branch ${VERCEL_GIT_COMMIT_REF:-unknown}" > public/build-status.txt; exit 0 ;;
 esac
 
@@ -77,22 +77,36 @@ fi
 
 # Prefer the checked-out sources next to server/; fall back to a fresh
 # clone of this branch if the build context only contains server/.
+case "${VERCEL_GIT_COMMIT_REF:-}" in
+  montage*) PROJECT_DIR="montage-app" ;;
+  *) PROJECT_DIR="android-app" ;;
+esac
 APP_DIR=""
-if [ -f ../android-app/gradlew ]; then
-  APP_DIR=$(cd ../android-app && pwd)
+if [ -f "../$PROJECT_DIR/gradlew" ]; then
+  APP_DIR=$(cd "../$PROJECT_DIR" && pwd)
 else
-  echo "--- cloning branch for android-app ---"
+  echo "--- cloning branch for $PROJECT_DIR ---"
   rm -rf /tmp/aura-ai-src
   git clone --depth 1 --branch "$VERCEL_GIT_COMMIT_REF" \
     https://github.com/dxd11602-jpg/aura-ai.git /tmp/aura-ai-src || fail "git clone"
-  APP_DIR=/tmp/aura-ai-src/android-app
+  APP_DIR=/tmp/aura-ai-src/$PROJECT_DIR
 fi
 echo "app dir: $APP_DIR"
+# Binary wrapper jars cannot be pushed through the snapshot tool; reuse
+# the android-app wrapper jar from the same checkout when missing.
+if [ ! -f "$APP_DIR/gradle/wrapper/gradle-wrapper.jar" ]; then
+  for cand in "$(dirname "$APP_DIR")/android-app/gradle/wrapper/gradle-wrapper.jar" ../android-app/gradle/wrapper/gradle-wrapper.jar; do
+    if [ -f "$cand" ]; then mkdir -p "$APP_DIR/gradle/wrapper"; cp "$cand" "$APP_DIR/gradle/wrapper/gradle-wrapper.jar"; break; fi
+  done
+fi
 
 cd "$APP_DIR" || fail "cd app"
 echo "--- gradle assembleDebug ---"
 GRADLE_TASKS="testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest"
-case "${VERCEL_GIT_COMMIT_REF:-}" in final*) GRADLE_TASKS="$GRADLE_TASKS assembleRelease";; esac
+case "${VERCEL_GIT_COMMIT_REF:-}" in
+  final*) GRADLE_TASKS="$GRADLE_TASKS assembleRelease" ;;
+  montage*) GRADLE_TASKS="testDebugUnitTest lintDebug assembleDebug assembleRelease" ;;
+esac
 bash gradlew $GRADLE_TASKS --console=plain
 code=$?
 cd - > /dev/null || true
