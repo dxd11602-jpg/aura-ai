@@ -1,5 +1,12 @@
 # Changelog — سجل التغييرات
 
+## 0.45.2
+
+- Diagnostics: crash logger installs at attachBaseContext, also
+  writes to the external files folder, and the next launch shows the
+  last crash trace in a dialog.
+- تشخيص: تسجيل الكراش من أول لحظة وعرضه عند الفتح التالي.
+
 ## 0.45.1
 
 - Fix: startup crash — theme preference was read in a field
