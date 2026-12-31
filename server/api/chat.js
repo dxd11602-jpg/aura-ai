@@ -104,7 +104,11 @@ module.exports = async (req, res) => {
   if (Array.isArray(body.tools) && body.tools.length) payload.tools = body.tools;
 
   const tUp = Date.now();
-  const result = await providers.complete(tier, payload, body.voice === true);
+  const useTeam = process.env.TEAM_MODE !== "off" && body.voice !== true && !payload.tools
+    && (tier === "smart" || tier === "deep");
+  const result = useTeam
+    ? await providers.completeTeam(tier, payload)
+    : await providers.complete(tier, payload, body.voice === true);
   res.setHeader("x-zerkso-timing", `verify=${verifyMs};upstream=${Date.now() - tUp}`);
   if (!result.ok) return res.status(503).json({ error: { message: ("AI unavailable: " + (result.reason || "unknown")).slice(0, 300) } });
   res.setHeader("x-zerkso-served", result.served);

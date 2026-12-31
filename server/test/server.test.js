@@ -243,3 +243,14 @@ test("anthropic: payload and answer translate to and from the native API", () =>
   assert.strictEqual(out.usage.total_tokens, 15);
   assert.strictEqual(providers.chainFor("smart")[0].provider, "anthropic");
 });
+
+test("team mode: smart chat merges parallel answers", async () => {
+  fresh();
+  await plans.setPlan("team1@x.com", "sky", 1);
+  let n = 0;
+  behaviour = () => ({ ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: "draft" + (++n) } }], usage: { total_tokens: 100 } }) });
+  const r = await call(chat, "team1", { ...msgs, tier: "smart" });
+  assert.strictEqual(r.code, 200);
+  assert.match(r.h["x-zerkso-served"], /^team:/);
+  assert.ok(n >= 3);
+});

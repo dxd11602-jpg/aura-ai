@@ -11,6 +11,9 @@ const PROVIDERS = {
   mistral: { url: "https://api.mistral.ai/v1/chat/completions", key: "MISTRAL_API_KEY" },
   // Anthropic's native Messages API; requests/responses are translated below.
   anthropic: { url: "https://api.anthropic.com/v1/messages", key: "ANTHROPIC_API_KEY", native: "anthropic" },
+  // Free-tier providers (optional keys; skipped when unset).
+  cerebras: { url: "https://api.cerebras.ai/v1/chat/completions", key: "CEREBRAS_API_KEY" },
+  sambanova: { url: "https://api.sambanova.ai/v1/chat/completions", key: "SAMBANOVA_API_KEY" },
 };
 
 const REASONING = process.env.REASONING_EFFORT || "low"; // "off" skips it
@@ -23,7 +26,7 @@ const DEFAULT_CHAINS = {
   balanced: [`gemini:${TIERS.balanced.model}`, "anthropic:claude-haiku-4-5", "openai:gpt-4.1-mini", "groq:llama-3.3-70b-versatile"],
   smart: ["anthropic:claude-sonnet-4-5", `gemini:${TIERS.smart.model}`, "openai:gpt-4.1", "deepseek:deepseek-chat"],
   deep: ["anthropic:claude-opus-4-5", `gemini:${TIERS.deep.model}`, "openai:gpt-4.1", "deepseek:deepseek-reasoner"],
-  open: ["groq:llama-3.3-70b-versatile", "openrouter:meta-llama/llama-3.3-70b-instruct", "deepseek:deepseek-chat", "mistral:mistral-small-latest"],
+  open: ["groq:llama-3.3-70b-versatile", "cerebras:llama-3.3-70b", "sambanova:Meta-Llama-3.3-70B-Instruct", "openrouter:meta-llama/llama-3.3-70b-instruct:free", "mistral:mistral-small-latest"],
 };
 
 function chainFor(tier) {
@@ -151,4 +154,48 @@ async function complete(tier, payload, voice) {
   return { ok: false, reason: failures.join(" | ") };
 }
 
-module.exports = { PROVIDERS, configured, chainFor, complete, toAnthropic, fromAnthropic };
+/**
+ * Team mode: several configured models answer the same request in parallel, then a fast
+ * synthesizer merges them into one answer. Used for plain chat (no tools) on smart/deep.
+ * Free-tier providers join automatically when their keys are set. Falls back to a single
+ * answer when fewer than two models respond.
+ */
+async function completeTeam(tier, payload) {
+  const lanes = [tier, "open", "balanced"];
+  const results = await Promise.all(lanes.map((t) => complete(t, payload, false).catch(() => ({ ok: false }))));
+  const answers = [];
+  const seen = new Set();
+  let tokens = 0;
+  for (const r of results) {
+    if (!r.ok || seen.has(r.served)) continue;
+    try {
+      const j = JSON.parse(r.text);
+      const text = j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+      if (!text) continue;
+      seen.add(r.served);
+      answers.push({ served: r.served, text });
+      tokens += (j.usage && j.usage.total_tokens) || 0;
+    } catch (e) { /* skip unparsable */ }
+  }
+  if (!answers.length) return results[0] && results[0].ok ? results[0] : { ok: false, reason: "team: no model answered" };
+  if (answers.length === 1) return { ok: true, text: results.find((r) => r.ok && r.served === answers[0].served).text, served: answers[0].served };
+  const lastUser = [...(payload.messages || [])].reverse().find((m) => m.role === "user");
+  const synthPayload = {
+    messages: [
+      { role: "system", content: "You merge several AI drafts into one final answer. Keep the best facts and wording, fix disagreements by choosing the most accurate version, do not mention the drafts or that you merged anything. Reply in the same language as the user request." },
+      { role: "user", content: "User request:\n" + String((lastUser && lastUser.content) || "") + "\n\n" + answers.map((a, i) => "Draft " + (i + 1) + ":\n" + a.text).join("\n\n") },
+    ],
+  };
+  const synth = await complete("fast", synthPayload, false).catch(() => ({ ok: false }));
+  if (!synth.ok) return { ok: true, text: results.find((r) => r.ok && r.served === answers[0].served).text, served: answers[0].served };
+  try {
+    const j = JSON.parse(synth.text);
+    tokens += (j.usage && j.usage.total_tokens) || 0;
+    j.usage = { total_tokens: tokens };
+    return { ok: true, text: JSON.stringify(j), served: "team:" + answers.map((a) => a.served).join("+") };
+  } catch (e) {
+    return { ok: true, text: synth.text, served: "team:" + answers.map((a) => a.served).join("+") };
+  }
+}
+
+module.exports = { PROVIDERS, configured, chainFor, complete, completeTeam, toAnthropic, fromAnthropic };
