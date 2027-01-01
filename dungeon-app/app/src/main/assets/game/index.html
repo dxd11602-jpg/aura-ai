@@ -420,6 +420,28 @@ body.lowhp #lowHpVin{animation:lowHpPulse .9s ease-in-out infinite alternate}
 #rotateNow{font-size:20px;font-weight:900;padding:15px 40px;border-radius:16px;border:3px solid #ffe9a8;background:linear-gradient(180deg,#ffb02e,#e07b00);color:#2a1800;cursor:pointer;box-shadow:0 12px 34px #e07b0066}
 #rotateSkip{font-size:15px;font-weight:800;padding:11px 28px;border-radius:14px;border:2px solid #fff5;background:#ffffff14;color:#fff;cursor:pointer}
 @media(prefers-reduced-motion:reduce){#rotatePhone{animation:none;transform:rotate(-90deg)}}
+
+#showPower{font-size:13px;font-weight:800;color:#cdbfff;text-align:center;min-height:18px}
+#missionsList,#achList{width:min(640px,96vw);display:flex;flex-direction:column;gap:10px}
+.missionRow{display:flex;align-items:center;gap:12px;background:#171233e6;border:2px solid #aa66ff55;border-radius:16px;padding:12px 14px;text-align:right}
+.missionRow .mi{font-size:28px;flex:none}
+.missionRow .mt{flex:1;min-width:0}
+.missionRow .mt b{font-size:16px}
+.missionRow .mt small{display:block;opacity:.78;margin-top:2px;line-height:1.5}
+.mProg{height:8px;background:#0009;border-radius:5px;overflow:hidden;margin-top:7px;border:1px solid #fff2}
+.mProg i{display:block;height:100%;background:linear-gradient(90deg,#33dd88,#aaffcc);border-radius:5px;transition:width .4s}
+.claimBtn{flex:none;font-size:15px;font-weight:900;padding:11px 18px;border-radius:13px;border:2.5px solid #ffe9a8;background:linear-gradient(180deg,#ffb02e,#e07b00);color:#2a1800;cursor:pointer;box-shadow:0 6px 18px #e07b0055}
+.claimBtn:disabled{opacity:.45;cursor:default;box-shadow:none}
+.claimBtn.done{background:#1d3a28;border-color:#55dd88;color:#b8ffd2}
+.achRow{display:flex;align-items:center;gap:12px;background:#120e28cc;border:2px solid #ffffff22;border-radius:16px;padding:11px 14px;text-align:right;opacity:.55}
+.achRow.got{opacity:1;border-color:#ffcc4488;background:#241a10e6}
+.achRow .mi{font-size:26px;flex:none}
+.achRow small{display:block;opacity:.78;margin-top:2px}
+.panel h2.sec{margin:22px 0 12px;font-size:22px;font-weight:900;color:#ffdd88}
+#dmgDir{position:fixed;left:50%;top:50%;width:190px;height:190px;margin:-95px 0 0 -95px;z-index:12;pointer-events:none;opacity:0;transition:opacity .45s}
+#dmgDir i{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:17px solid transparent;border-right:17px solid transparent;border-bottom:30px solid rgba(255,45,70,.92);filter:drop-shadow(0 0 10px #ff2244)}
+#pause .setRow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#pause .hint2{font-size:13px;opacity:.75;line-height:1.9;max-width:520px}
 </style></head><body>
 <div id="vignette"></div><div id="grain"></div>
 <div id="select"><div id="lobbyHall" aria-hidden="true"><span class="pillar p1"></span><span class="pillar p2"></span><span class="pillar p3"></span><span class="pillar p4"></span><span class="bannerArt b1">⚔️</span><span class="bannerArt b2">👑</span><span class="torchArt t1"></span><span class="torchArt t2"></span><span class="arch"></span></div>
@@ -439,6 +461,7 @@ body.lowhp #lowHpVin{animation:lowHpPulse .9s ease-in-out infinite alternate}
  <button class="modeBtn ranked" id="modeRanked">🏆 رانكد<small>ساحات قتال • خصوم ذكاء اصطناعي</small></button>
  <button class="modeBtn" id="modeOnline" style="background:linear-gradient(135deg,#0a4d8a,#1293d8);border-color:#a8e0ff">🌐 أونلاين 3 ضد 3<small>ساحات • فريق ضد فريق ذكاء اصطناعي</small></button>
  <button class="modeBtn" id="modeChars">🦸 الشخصيات<small id="charsSub"></small></button>
+ <button class="modeBtn" id="modeMissions" style="background:linear-gradient(135deg,#0d5c3a,#17a86b);border-color:#8dffc8">🎯 المهام والإنجازات<small id="missionsSub">مهام يومية ومكافآت</small></button>
 </div>
 <div id="heroCol">
 <div id="showcase">
@@ -448,6 +471,7 @@ body.lowhp #lowHpVin{animation:lowHpPulse .9s ease-in-out infinite alternate}
 </div>
 <div id="showName"></div>
 <div id="showSkill"></div>
+<div id="showPower"></div>
 <button id="showUnlock"></button>
 <div id="showDots"></div>
 <div id="charStrip"></div>
@@ -459,7 +483,7 @@ body.lowhp #lowHpVin{animation:lowHpPulse .9s ease-in-out infinite alternate}
 <div id="playWrap"><button id="arenaBtn">🏟️ الساحة: عشوائية</button><button id="playBtn">▶️ العب</button></div>
 <span></span>
 </div>
-<p class="hint">📱 عصا شمال للحركة + أزرار ضرب يمين: هجوم وقوية وقفز وداش ومهارة<br>⌨️ WASD للحركة • مسافة هجوم • F ضربة قوية • G قفز • Shift داش • E مهارة</p></div>
+<p class="hint">📱 عصا شمال للحركة + أزرار ضرب يمين: هجوم وقوية وقفز وداش ومهارة<br>⌨️ WASD للحركة • مسافة هجوم • F ضربة قوية • G قفز • Shift داش • E مهارة<br>💨 داش في آخر لحظة = تفادي مثالي • 🦘 هجوم في الهوا = ضربة أرضية</p></div>
 
 <div class="panel" id="charsPanel">
  <div class="panelHead"><h1>🦸 الشخصيات</h1><button class="ghostBtn panelBack">↩️ اللوبي</button></div>
@@ -480,6 +504,15 @@ body.lowhp #lowHpVin{animation:lowHpPulse .9s ease-in-out infinite alternate}
  <p class="honestNote">🤖 بصراحة: الخصوم هنا ذكاء اصطناعي بأسماء ورتب وبيتطوروا معاك — مش لاعبين حقيقيين أونلاين. الفوز بيكسبك نقاط ودهب وخبرة، والخسارة بتنقص نقاط.</p>
  <button id="startRankedBtn">🏆 ابدأ مباراة رانكد</button>
  <div id="boardWrap"><h2>📋 جدول الترتيب</h2><table id="board"></table></div>
+</div>
+
+<div class="panel" id="missionsPanel">
+ <div class="panelHead"><h1>🎯 المهام والإنجازات</h1><button class="ghostBtn panelBack">↩️ اللوبي</button></div>
+ <h2 class="sec" style="margin-top:0">📅 مهام النهاردة</h2>
+ <div id="missionsList"></div>
+ <h2 class="sec">🏅 الإنجازات</h2>
+ <div id="achList"></div>
+ <p class="hint" style="margin-top:16px;font-size:13px;opacity:.7;text-align:center;line-height:1.8">المهام بتتجدد كل يوم — خلّصها وارجع هنا استلم الدهب والخبرة 🪙</p>
 </div>
 
 <div class="modal" id="rankResult"><h1 id="rankResultTitle"></h1><div id="rankResultStats"></div>
@@ -508,7 +541,7 @@ body.lowhp #lowHpVin{animation:lowHpPulse .9s ease-in-out infinite alternate}
 <canvas id="minimap" width="112" height="112"></canvas>
 <div id="topBtns"><button class="iconBtn" id="muteBtn" aria-label="الصوت">🔊</button><button class="iconBtn" id="pauseBtn" aria-label="إيقاف">⏸️</button></div>
 <div id="toast"></div><div id="banner"></div><div id="hurtVin"></div><div id="lowHpVin"></div><div id="ultFlash"></div><div id="letterTop"></div><div id="letterBot"></div><div id="fade"></div>
-<div id="dmgLayer"></div><div id="arrow">➤</div>
+<div id="dmgLayer"></div><div id="arrow">➤</div><div id="dmgDir"><i></i></div>
 <div id="controls">
  <div id="joyWrap"><div id="joy">
   <span class="dir" style="top:7px;left:50%;transform:translateX(-50%)">▲</span>
@@ -527,6 +560,9 @@ body.lowhp #lowHpVin{animation:lowHpPulse .9s ease-in-out infinite alternate}
 <div class="modal" id="pause"><h1>⏸️ إيقاف مؤقت</h1>
 <button class="bigBtn" id="resumeBtn">▶️ كمّل لعب</button>
 <button class="ghostBtn" id="pauseRestart">🔄 ابدأ من الأول</button>
+<div class="setRow"><button class="ghostBtn" id="qualityBtn">🎨 الجودة: تلقائية</button>
+<button class="ghostBtn" id="shakeBtn">📳 اهتزاز الشاشة: شغال</button></div>
+<p class="hint2">💡 داش في آخر لحظة قبل الضربة = <b>تفادي مثالي</b> وضربتك الجاية أقوى ×1.6<br>🦘 اهجم وانت ناطط = ضربة أرضية مدمرة • الصناديق الدهب فيها كنوز • اقفز فوق موجات الزعيم</p>
 <button class="ghostBtn" id="pauseHero">🏠 اللوبي</button></div>
 <div class="modal" id="over"><h1>💀 وقعت في الدنجين</h1><div id="overStats"></div>
 <button class="bigBtn" id="restartBtn">🔄 العب تاني</button>
@@ -566,6 +602,8 @@ function defaultProfile(){return{
  name:'آدم',pLevel:1,pXp:0,pXpNext:120,bank:60,
  unlocked:['red','gold','blue'],selected:0,
  rankPoints:0,wins:0,losses:0,arena:-1,lastDaily:'',bestFloor:0,totalKills:0,
+ mastery:{},ach:{},missions:null,winStreak:0,
+ settings:{quality:'auto',shake:true},stats:{perfect:0,bosses:0,chests:0,elites:0},
  bots:[
   {name:'الأسطورة زين',points:1120,hero:5},{name:'كابوس',points:905,hero:4},
   {name:'نور الفجر',points:760,hero:5},{name:'ملكة الجليد',points:585,hero:2},
@@ -574,7 +612,11 @@ function defaultProfile(){return{
   {name:'الصقر',points:95,hero:1},{name:'ظل الليل',points:40,hero:4}]};}
 function loadProfile(){
  try{const raw=localStorage.getItem(SAVE_KEY);
-  profile=raw?{...defaultProfile(),...JSON.parse(raw)}:defaultProfile();}
+  const d=defaultProfile();
+  profile=raw?{...d,...JSON.parse(raw)}:d;
+  profile.settings={...d.settings,...(profile.settings||{})};
+  profile.stats={...d.stats,...(profile.stats||{})};
+  profile.mastery=profile.mastery||{};profile.ach=profile.ach||{};}
  catch(e){profile=defaultProfile();}
  if(!HEROES[profile.selected]||!profile.unlocked.includes(HEROES[profile.selected].key))
   profile.selected=0;
@@ -614,12 +656,123 @@ function tryUnlock(i){
  try{tone(220,140,.2,'square',.06);}catch(e){}
  return false;
 }
+
+// ===== المهام اليومية والإنجازات وإتقان الأبطال =====
+const MISSION_POOL=[
+ {id:'kills25',type:'kills',icon:'💀',label:'اقضِ على 25 وحش',target:25,gold:90,xp:40},
+ {id:'kills60',type:'kills',icon:'☠️',label:'اقضِ على 60 وحش',target:60,gold:180,xp:80},
+ {id:'floor5',type:'floor',icon:'⬇️',label:'اوصل للطابق 5',target:5,gold:120,xp:60,max:true},
+ {id:'floor8',type:'floor',icon:'🌋',label:'اوصل للطابق 8',target:8,gold:220,xp:100,max:true},
+ {id:'combo20',type:'combo',icon:'🔥',label:'اعمل كومبو 20 ضربة',target:20,gold:110,xp:50,max:true},
+ {id:'combo35',type:'combo',icon:'🌪️',label:'اعمل كومبو 35 ضربة',target:35,gold:200,xp:90,max:true},
+ {id:'perfect3',type:'perfect',icon:'💨',label:'اعمل 3 تفادي مثالي',target:3,gold:100,xp:45},
+ {id:'chest2',type:'chest',icon:'🎁',label:'افتح صندوقين كنز',target:2,gold:90,xp:40},
+ {id:'boss1',type:'boss',icon:'👑',label:'اهزم زعيم دنجين',target:1,gold:200,xp:90},
+ {id:'win2',type:'win',icon:'🏆',label:'اكسب مباراتين (رانكد أو أونلاين)',target:2,gold:160,xp:70},
+ {id:'online8',type:'onlineKill',icon:'🌐',label:'اقضِ على 8 خصوم في الأونلاين',target:8,gold:130,xp:60},
+ {id:'elite2',type:'elite',icon:'⭐',label:'اقضِ على وحشين نخبة (الدهبي)',target:2,gold:140,xp:65}];
+function ensureMissions(){
+ const today=new Date().toDateString();
+ if(profile.missions&&profile.missions.date===today&&profile.missions.list)return;
+ let seed=0;for(const c of today)seed=(seed*31+c.charCodeAt(0))>>>0;
+ const pool=[...MISSION_POOL],list=[];
+ for(let i=0;i<3;i++){seed=(seed*1103515245+12345)>>>0;
+  list.push(pool.splice(seed%pool.length,1)[0].id);}
+ profile.missions={date:today,list,prog:{},claimed:{}};
+ saveProfile();
+}
+function missionDef(id){return MISSION_POOL.find(m=>m.id===id);}
+function missionEvent(type,n=1){
+ ensureMissions();
+ let changed=false;
+ profile.missions.list.forEach(id=>{
+  const m=missionDef(id);if(!m||m.type!==type||profile.missions.claimed[id])return;
+  const cur=profile.missions.prog[id]||0;
+  const nv=m.max?Math.max(cur,n):cur+n;
+  if(nv!==cur){profile.missions.prog[id]=nv;changed=true;
+   if(cur<m.target&&nv>=m.target){
+    setTimeout(()=>{toast('🎯 مهمة خلصت: '+m.label+' — استلم مكافأتك من اللوبي!');
+     try{sfxReady();}catch(e){}},350);}}});
+ if(changed){saveProfile();updateMissionsBadge();}
+}
+function claimableMissions(){ensureMissions();
+ return profile.missions.list.filter(id=>{const m=missionDef(id);
+  return m&&!profile.missions.claimed[id]&&(profile.missions.prog[id]||0)>=m.target;}).length;}
+function updateMissionsBadge(){const el=document.getElementById('missionsSub');if(!el)return;
+ const c=claimableMissions();
+ el.textContent=c?('🎁 عندك '+c+' مكافأة جاهزة للاستلام!'):'مهام يومية ومكافآت دهب وخبرة';}
+function renderMissions(){
+ ensureMissions();
+ const box=$('missionsList');box.innerHTML='';
+ profile.missions.list.forEach(id=>{
+  const m=missionDef(id),prog=Math.min(profile.missions.prog[id]||0,m.target),
+   claimed=!!profile.missions.claimed[id],done=prog>=m.target;
+  const row=document.createElement('div');row.className='missionRow';
+  row.innerHTML=`<span class="mi">${m.icon}</span><div class="mt"><b>${m.label}</b>
+   <small>المكافأة: ${m.gold} 🪙 + ${m.xp} ⭐ &nbsp;•&nbsp; التقدم: ${prog}/${m.target}</small>
+   <div class="mProg"><i style="width:${prog/m.target*100}%"></i></div></div>`;
+  const b=document.createElement('button');b.className='claimBtn'+(claimed?' done':'');
+  b.textContent=claimed?'✅ استلمتها':done?'🎁 استلم':'لسه...';
+  b.disabled=!done||claimed;
+  b.onclick=()=>{if(profile.missions.claimed[id])return;
+   profile.missions.claimed[id]=true;profile.bank+=m.gold;saveProfile();
+   try{sfxLevel();}catch(e){}
+   toast('🎁 +'+m.gold+' 🪙 و +'+m.xp+' ⭐ — عاش يا '+profile.name+'!');
+   gainProfileXp(m.xp);renderMissions();refreshLobby();};
+  row.appendChild(b);box.appendChild(row);});
+ const ab=$('achList');ab.innerHTML='';
+ ACHS.forEach(a=>{
+  const got=!!profile.ach[a.id];
+  const row=document.createElement('div');row.className='achRow'+(got?' got':'');
+  row.innerHTML=`<span class="mi">${got?a.icon:'🔒'}</span>
+   <div><b>${a.label}</b><small>${a.desc} — المكافأة ${a.gold} 🪙</small></div>`;
+  ab.appendChild(row);});
+ updateMissionsBadge();
+}
+const ACHS=[
+ {id:'firstBoss',icon:'👑',label:'قاتل الزعماء',desc:'اهزم أول زعيم دنجين',gold:150},
+ {id:'floor10',icon:'🌋',label:'الغواص العميق',desc:'اوصل للطابق 10',gold:250},
+ {id:'kills100',icon:'💀',label:'حصاد الوحوش',desc:'اقضِ على 100 وحش إجمالًا',gold:150},
+ {id:'kills500',icon:'☠️',label:'أسطورة الدنجين',desc:'اقضِ على 500 وحش إجمالًا',gold:400},
+ {id:'combo40',icon:'🌪️',label:'إعصار الضربات',desc:'كومبو 40 ضربة من غير ما تتضرب',gold:200},
+ {id:'perfect10',icon:'💨',label:'شبح لا يُمس',desc:'10 تفادي مثالي إجمالًا',gold:200},
+ {id:'chest10',icon:'🎁',label:'صياد الكنوز',desc:'افتح 10 صناديق كنز',gold:180},
+ {id:'elite10',icon:'⭐',label:'صياد النخبة',desc:'اقضِ على 10 وحوش نخبة',gold:220},
+ {id:'streak3',icon:'🔥',label:'سلسلة نارية',desc:'اكسب 3 مباريات ورا بعض',gold:200},
+ {id:'rankGold',icon:'🥇',label:'الذهبي',desc:'اوصل لرتبة دهب في الرانكد',gold:250},
+ {id:'allHeroes',icon:'🦸',label:'جامع الأبطال',desc:'افتح كل الشخصيات الستة',gold:300},
+ {id:'level10',icon:'⭐',label:'المخضرم',desc:'اوصل لليفل حساب 10',gold:250}];
+function unlockAch(id){
+ if(!profile||profile.ach[id])return;
+ const a=ACHS.find(x=>x.id===id);if(!a)return;
+ profile.ach[id]=true;profile.bank+=a.gold;saveProfile();
+ setTimeout(()=>{toast('🏅 إنجاز جديد: '+a.icon+' '+a.label+' (+'+a.gold+' 🪙)');
+  try{sfxLevel();}catch(e){}},700);
+ if(state==='select')refreshLobby();
+}
+function masteryLevel(key){
+ const xp=profile.mastery[key]||0;
+ return Math.min(10,Math.floor(Math.sqrt(xp/55)));}
+function heroPower(h){
+ const ml=masteryLevel(h.key);
+ return Math.round(h.hp*.9+h.atk*14+h.spd*22+ml*28);}
+function gainMastery(n){
+ if(!hero)return;
+ const before=masteryLevel(hero.key);
+ profile.mastery[hero.key]=(profile.mastery[hero.key]||0)+n;
+ const after=masteryLevel(hero.key);
+ if(after>before)setTimeout(()=>toast('🌟 إتقان '+hero.name+' بقى ليفل '+after+
+  '! (هجوم وصحة زيادة دايمة)'),500);
+ saveProfile();
+}
 const THEMES=[
  {name:'سرداب البنفسج',wall:'#454a6b',wallLine:'#23263c',floor:'#2c2f47',floorLine:'#191b2c',cap:0x5a4a8a,fog:0x0b0818,amb:0x8a7bb8,torch:0xff9933,crystal:0xbb77ff,carpet:0x5a1f4d},
  {name:'كهوف الطحالب',wall:'#3f5a48',wallLine:'#1f3026',floor:'#2a3d30',floorLine:'#16211a',cap:0x4a7a52,fog:0x07120c,amb:0x7bb88a,torch:0xffaa33,crystal:0x55ff99,carpet:0x1f4d33},
  {name:'أعماق الجمر',wall:'#5c3a3a',wallLine:'#331d1d',floor:'#3d2727',floorLine:'#211313',cap:0x8a3a2a,fog:0x140707,amb:0xb87b6b,torch:0xff7722,crystal:0xff6633,carpet:0x6b1a1a},
  {name:'قاعات الصقيع',wall:'#3d5570',wallLine:'#1e2c3d',floor:'#2b3d52',floorLine:'#17222f',cap:0x4a7ab8,fog:0x060d16,amb:0x7ba8cc,torch:0x88ccff,crystal:0x66ddff,carpet:0x1a3a6b},
- {name:'عرش الزعيم',wall:'#4d4230',wallLine:'#29221a',floor:'#352c20',floorLine:'#1d1811',cap:0xa8822f,fog:0x100b05,amb:0xb89a6b,torch:0xffbb44,crystal:0xffcc44,carpet:0x6b1414}];
+ {name:'عرش الزعيم',wall:'#4d4230',wallLine:'#29221a',floor:'#352c20',floorLine:'#1d1811',cap:0xa8822f,fog:0x100b05,amb:0xb89a6b,torch:0xffbb44,crystal:0xffcc44,carpet:0x6b1414},
+ {name:'المكتبة الملعونة',wall:'#4a3a5c',wallLine:'#2a1f38',floor:'#332845',floorLine:'#1e1729',cap:0x7a4a9e,fog:0x0d0818,amb:0xa88ac8,torch:0xcc88ff,crystal:0xdd99ff,carpet:0x3a1a5c},
+ {name:'أعماق المحيط',wall:'#1f4a5c',wallLine:'#102c38',floor:'#173845',floorLine:'#0c2029',cap:0x2a7a9e,fog:0x04121a,amb:0x6bb8cc,torch:0x55ddff,crystal:0x44ffee,carpet:0x0f3a4d}];
 
 // ===== شكل كل بطل في الـ3D: شعر ولبس وسلاح مختلفين =====
 const HERO3D={
@@ -660,7 +813,10 @@ let allies=[],projectiles=[],npcs=[],selectedMode='dungeon';
 let teamScore=0,enemyScore=0,matchTimer=0,playerMatchKills=0,playerDeadT=0,lastAttackerName='';
 let heavyCd=0,jumpT=0,jumpY=0,landT=0,leanAngle=0,prevFaceAng=0,emberTimer=0;
 let mapTimer=0,lightTimer=0,roamLights=[],sunLight=null,lookTarget=new THREE.Vector3(),camFov=58;
-let ultZoomT=0,fpsAcc=0,fpsFrames=0,fpsTime=0,qualityDropped=0,lastFrameMs=0;
+let ultZoomT=0,fpsAcc=0,fpsFrames=0,fpsTime=0,qualityDropped=0,lastFrameMs=0,fpsGood=0;
+let chests=[],traps=[],hazards=[],runes=[],pending=[],lockRing=null,lockTarget=null;
+let dashRecent=0,perfectCd=0,counterBuffT=0,runPerfect=0,lifesteal=0,heavyMult=1,magnetR=2.6;
+let particleCap=240,windT=6,windDir=0,windGust=0,hazardTick=0,dmgDirTimer=null;
 const reducedMotion=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 const escHtml=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rand=(a,b)=>a+Math.random()*(b-a);
@@ -703,6 +859,7 @@ function renderCards(){
   c.innerHTML=`<img alt="${h.name}" src="${IMGS[h.key+'_portrait']}">${un?'':'<span class="lockBadge">🔒</span>'}<h2 style="color:${h.css}">${h.name}</h2><p class="el">${h.el}</p>`+
    bar('❤️ صحة',h.hp,160)+bar('⚔️ هجوم',h.atk,20)+bar('🏃 سرعة',h.spd,9)+
    `<p class="skill">🔮 ${h.skill}</p><p class="skillDesc">${h.skillDesc}</p>`+
+   `<p class="skillDesc" style="color:#cdbfff;font-weight:800">⚡ قوة ${heroPower(h)} • 🌟 إتقان ليفل ${masteryLevel(h.key)}${masteryLevel(h.key)?' (+'+masteryLevel(h.key)+' هجوم، +'+masteryLevel(h.key)*6+' صحة)':''}</p>`+
    `<p class="go">${un?(profile.selected===i?'✅ البطل الحالي':'▶️ العب بـ'+h.name):'🔒 ليفل '+h.unlockLevel+' أو '+h.unlockCost+' 🪙'}</p>`;
   c.onclick=()=>{ac();
    if(un){profile.selected=i;saveProfile();showHero(i);closePanels();refreshLobby();
@@ -721,6 +878,8 @@ function showHero(i,animate=true){
  $('showLock').style.display=un?'none':'block';
  $('showName').innerHTML=`<span style="color:${h.css}">${h.name}</span> <span style="font-size:19px">${h.el}</span>`;
  $('showSkill').textContent='🔮 '+h.skill+' — '+h.skillDesc;
+ $('showPower').textContent='⚡ قوة '+heroPower(h)+' • 🌟 إتقان ليفل '+masteryLevel(h.key)+
+  (masteryLevel(h.key)?' (هجوم +'+masteryLevel(h.key)+'، صحة +'+masteryLevel(h.key)*6+')':' — العب بيه عشان إتقانه يعلى');
  const ub=$('showUnlock');
  if(un){ub.style.display='none';
   if(profile.selected!==showIdx){profile.selected=showIdx;saveProfile();}
@@ -754,6 +913,10 @@ function refreshLobby(){
  }else{db.disabled=true;db.className='';
   db.textContent='🎁 خدت مكافأة النهاردة — ارجع بكرة لمكافأة جديدة';}
  showHero(showIdx,false);
+ updateMissionsBadge();
+ if(profile.unlocked.length>=HEROES.length)unlockAch('allHeroes');
+ if(profile.pLevel>=10)unlockAch('level10');
+ if(profile.rankPoints>=250)unlockAch('rankGold');
  renderFriends();renderStrip();markSelectedMode();
  renderCards();renderRanked();
 }
@@ -810,9 +973,9 @@ function markSelectedMode(){
  const ab=$('arenaBtn');
  if(ab)ab.textContent='🏟️ ساحة الرانكد والأونلاين: '+arenaLabel()+' — دوس للتغيير';
 }
-function closePanels(){$('charsPanel').style.display='none';$('rankedPanel').style.display='none';}
+function closePanels(){$('charsPanel').style.display='none';$('rankedPanel').style.display='none';$('missionsPanel').style.display='none';}
 function openPanel(id){closePanels();$(id).style.display='flex';
- if(id==='rankedPanel')renderRanked();if(id==='charsPanel')renderCards();}
+ if(id==='rankedPanel')renderRanked();if(id==='charsPanel')renderCards();if(id==='missionsPanel')renderMissions();}
 loadProfile();
 showIdx=profile.selected;
 refreshLobby();
@@ -877,6 +1040,7 @@ $('playBtn').onclick=()=>{ac();goLandscape();
  else startGame(profile.selected,selectedMode);};
 $('modeRanked').onclick=()=>{ac();selectedMode='ranked';markSelectedMode();openPanel('rankedPanel');};
 $('modeChars').onclick=()=>{ac();openPanel('charsPanel');};
+$('modeMissions').onclick=()=>{ac();openPanel('missionsPanel');};
 $('startRankedBtn').onclick=()=>{ac();goLandscape();startGame(profile.selected,'ranked');};
 document.querySelectorAll('.panelBack').forEach(b=>b.onclick=()=>{closePanels();refreshLobby();});
 $('dailyBtn').onclick=()=>{
@@ -960,9 +1124,20 @@ function disposeObj(o){o.traverse(n=>{
  if(n.material){(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{
   if(m.userData&&m.userData.shared)return;
   if(m.map&&m.map!==glowTex)m.map.dispose();m.dispose();});}});}
+function applyQuality(){
+ if(!renderer)return;
+ const q=profile?profile.settings.quality:'auto';
+ if(q==='low'){renderer.setPixelRatio(1);particleCap=120;
+  if(sunLight)sunLight.castShadow=false;}
+ else if(q==='high'){renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
+  particleCap=300;if(sunLight)sunLight.castShadow=true;}
+ else{renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.35:1.25));
+  particleCap=240;if(sunLight)sunLight.castShadow=true;qualityDropped=0;}
+ renderer.setSize(innerWidth,innerHeight);
+}
 function initThree(){
  scene=new THREE.Scene();
- camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,160);
+ camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,220);
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
  renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.35:1.25));
  renderer.setSize(innerWidth,innerHeight);
@@ -993,6 +1168,25 @@ function initThree(){
  dg.setAttribute('position',new THREE.BufferAttribute(dp,3));
  const dust=new THREE.Points(dg,new THREE.PointsMaterial({map:glowTex,color:0xccbbff,size:.16,transparent:true,opacity:.42,depthWrite:false,blending:THREE.AdditiveBlending}));
  dust.name='dust';scene.add(dust);
+ // سما: نجوم وقمر فوق الدنجين
+ {const sg=new THREE.BufferGeometry(),sp=new Float32Array(520*3);
+  for(let i=0;i<520;i++){const a=rand(0,Math.PI*2),e=rand(.12,1.35),r=105;
+   sp[i*3]=GW*TILE/2+Math.cos(a)*Math.cos(e)*r;
+   sp[i*3+1]=Math.sin(e)*r*.62;
+   sp[i*3+2]=GH*TILE/2+Math.sin(a)*Math.cos(e)*r;}
+  sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+  const stars=new THREE.Points(sg,new THREE.PointsMaterial({map:glowTex,color:0xdde4ff,
+   size:1.5,transparent:true,opacity:.85,depthWrite:false,fog:false,
+   blending:THREE.AdditiveBlending}));
+  stars.name='stars';scene.add(stars);
+  const moon=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xf4ecd8,
+   transparent:true,opacity:.95,depthWrite:false,fog:false}));
+  moon.scale.set(17,17,1);moon.position.set(GW*TILE/2-46,42,GH*TILE/2-78);
+  moon.name='moon';scene.add(moon);
+  const moonCore=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfffbe8,
+   transparent:true,opacity:1,depthWrite:false,fog:false}));
+  moonCore.scale.set(6.5,6.5,1);moonCore.position.copy(moon.position);
+  scene.add(moonCore);}
  addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;
   camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
 }
@@ -1021,6 +1215,10 @@ function clearWorld(){
  allies.forEach(a=>{scene.remove(a.g);disposeObj(a.g);});allies=[];
  projectiles.forEach(pr=>{scene.remove(pr.m);disposeObj(pr.m);});projectiles=[];
  npcs.forEach(n=>{scene.remove(n.g);disposeObj(n.g);});npcs=[];$('npcBubble').style.display='none';
+ chests.forEach(c=>{scene.remove(c.g);disposeObj(c.g);});chests=[];
+ traps.forEach(c=>{scene.remove(c.g);disposeObj(c.g);});traps=[];
+ runes.forEach(c=>{scene.remove(c.m);disposeObj(c.m);});runes=[];
+ hazards=[];pending=[];lockTarget=null;
 }
 function buildFloorWalls(){
  // الأرضية
@@ -1067,7 +1265,7 @@ function buildFloorWalls(){
  scene.add(towers);scene.add(tips);walls.push(towers,tips);
 }
 function genDungeon(){
- applyTheme(THEMES[(floor-1)%THEMES.length]);
+ applyTheme(floor%5===0?THEMES[4]:THEMES[[0,1,2,3,5,6][(floor-1)%6]]);
  clearWorld();
  if(floor>profile.bestFloor){profile.bestFloor=floor;saveProfile();}
  grid=Array.from({length:GH},()=>Array(GW).fill(1));
@@ -1218,6 +1416,24 @@ function genDungeon(){
    capX.forEach(([x,y,z,r],i)=>{q.identity();v.set(x,y,z);sc.set(r,1,r);
     m4.compose(v,q,sc);caps.setMatrixAt(i,m4);});
    scene.add(caps);walls.push(caps);}}
+ // صناديق كنز وفخاخ أشواك وحلقات سحرية في الغرف البعيدة
+ {const far=rooms.slice(1).sort(()=>Math.random()-.5);
+  const nChest=Math.min(2,far.length);
+  for(let i=0;i<nChest;i++){const r=far[i];
+   const cx2=r.x*TILE+rand(1.4,r.w*TILE-1.4),cz2=r.y*TILE+rand(1.4,r.h*TILE-1.4);
+   if(collide({x:cx2,z:cz2},.7))continue;
+   spawnChest(cx2,cz2);}
+  const nTrap=floor>=2?Math.min(3,far.length):0;
+  for(let i=0;i<nTrap;i++){const r=far[(i+2)%far.length];if(!r)continue;
+   const tx2=r.cx*TILE+TILE/2,tz2=r.cy*TILE+TILE/2;
+   if(!collide({x:tx2,z:tz2},1))spawnTrap(tx2,tz2);}
+  rooms.forEach(r=>{if(Math.random()<.55){
+   const rm=new THREE.Mesh(new THREE.RingGeometry(1.05,1.22,36),
+    new THREE.MeshBasicMaterial({color:theme.crystal,transparent:true,opacity:.4,
+     side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+   rm.rotation.x=-Math.PI/2;
+   rm.position.set(r.cx*TILE+TILE/2,.045,r.cy*TILE+TILE/2);
+   scene.add(rm);runes.push({m:rm,ph:rand(0,9)});}});}
  const s=rooms[0];
  player.position.set(s.cx*TILE+TILE/2,0,s.cy*TILE+TILE/2);
  const npcZ=clamp(s.cy*TILE+2.4,s.y*TILE+1.1,(s.y+s.h)*TILE-1.1);
@@ -1238,6 +1454,44 @@ function genDungeon(){
  $('floorLine').textContent='الطابق '+floor+' • '+theme.name+(bossFloor?' 👑':'');
  updateObjective();updateHUD();drawMinimap();
 }
+
+function spawnChest(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rand(0,Math.PI*2);
+ const wood=new THREE.MeshStandardMaterial({color:0x7a4a22,roughness:.85});
+ const goldM=new THREE.MeshStandardMaterial({color:0xd8a017,roughness:.35,metalness:.7,
+  emissive:0xaa7700,emissiveIntensity:.35});
+ const base=new THREE.Mesh(new THREE.BoxGeometry(1.05,.55,.75),wood);
+ base.position.y=.28;base.castShadow=true;g.add(base);
+ const lidPivot=new THREE.Group();lidPivot.position.set(0,.55,-.37);g.add(lidPivot);
+ const lid=new THREE.Mesh(new THREE.BoxGeometry(1.05,.3,.75),wood);
+ lid.position.set(0,.15,.37);lid.castShadow=true;lidPivot.add(lid);
+ const band=new THREE.Mesh(new THREE.BoxGeometry(1.09,.62,.16),goldM);
+ band.position.y=.3;g.add(band);
+ const lock=new THREE.Mesh(new THREE.OctahedronGeometry(.16),
+  new THREE.MeshBasicMaterial({color:0xffdd44}));
+ lock.position.set(0,.52,.42);lock.name='core';g.add(lock);
+ const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffcc44,
+  transparent:true,opacity:.45,depthWrite:false,blending:THREE.AdditiveBlending}));
+ glow.scale.set(2.4,1.6,1);glow.position.y=.7;g.add(glow);
+ g.add(blobShadow(.75));
+ scene.add(g);
+ chests.push({g,lidPivot,x,z,opened:false,openT:0});
+}
+function spawnTrap(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ const plate=new THREE.Mesh(new THREE.CylinderGeometry(1.05,1.15,.12,18),
+  new THREE.MeshStandardMaterial({color:0x3a3a4a,roughness:.7,metalness:.4,
+   emissive:0xff2233,emissiveIntensity:0}));
+ plate.position.y=.06;plate.receiveShadow=true;g.add(plate);
+ const spikes=new THREE.Group();
+ const spikeM=new THREE.MeshStandardMaterial({color:0xc8d2e0,roughness:.3,metalness:.8});
+ for(let i=0;i<9;i++){const a=i/9*Math.PI*2;
+  const sp=new THREE.Mesh(new THREE.ConeGeometry(.11,.85,6),spikeM);
+  sp.position.set(i?Math.cos(a)*.62:0,.42,i?Math.sin(a)*.62:0);spikes.add(sp);}
+ spikes.scale.y=.05;g.add(spikes);
+ scene.add(g);
+ traps.push({g,plate,spikes,x,z,t:rand(0,2.4),hitDone:false});
+}
 function updateObjective(){
  const el=$('objective');el.style.display='block';
  if(gameMode==='ranked'){
@@ -1249,7 +1503,8 @@ function updateObjective(){
    :'⚔️ وحوش باقية: '+enemies.length);}
 // خريطة طريق للوحوش: كل بلاطة عارفة أقصر طريق للبطل، فمفيش وحش يعلق في حيطة
 function computeFlow(){
- flow=Array.from({length:GH},()=>Array(GW).fill(9999));
+ if(flow.length!==GH)flow=Array.from({length:GH},()=>Array(GW).fill(9999));
+ else for(let y=0;y<GH;y++)flow[y].fill(9999);
  if(!player)return;
  const sx=clamp(Math.floor(player.position.x/TILE),0,GW-1),
        sy=clamp(Math.floor(player.position.z/TILE),0,GH-1);
@@ -1455,6 +1710,9 @@ function setModelFlash(model,k,color){
   else m.emissiveIntensity=0;});}
 function setModelOpacity(model,o){
  if(!model)return;
+ const key=Math.round(o*20);
+ if(model.userData._opKey===key)return;
+ model.userData._opKey=key;
  model.visible=o>.04;
  model.userData.mats.forEach(m=>{m.transparent=o<.999;m.opacity=o;});}
 const lerpA=(a,b,f)=>{let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return a+d*f;};
@@ -1616,6 +1874,7 @@ function arenaProp(kind,x,z,arena){
   orb.position.y=4.3;orb.name='orb';g.add(orb);
   colliders.push({x,z,r:.66});
  }
+ hazards.push({x,z,r:kind==='lava'?1.75:1.9,kind});
  scene.add(g);walls.push(g);return g;}
 function buildArena(arena,x0,x1,y0,y1,obstacles){
  applyTheme(arena.theme);clearWorld();
@@ -1797,7 +2056,8 @@ function updateRival(e,dt,t){
    e.state='strike';e.tState=.22;e.strikeDir={x:dirx,z:dirz};
    e.atkCd=rand(.95,1.4)-e.tier*.05;
    sfxSwing();
-   if(dist<3.5)hurtPlayer(e.dmg,p.x,p.z);
+   if(dist<3.5)hurtPlayer(e.dmg*(e.heavyNext?1.65:1),p.x,p.z);
+   e.heavyNext=false;
   }
   return;
  }
@@ -1830,6 +2090,9 @@ function updateRival(e,dt,t){
  const strafeAmt=dist<5.5?.65:.25;
  mx+=(-dirz)*e.strafeDir*strafeAmt;mz+=dirx*e.strafeDir*strafeAmt;
  if(dist<2.1){mx=-dirx*.7;mz=-dirz*.7;} // ما يلزقش في البطل
+ hazards.forEach(hz=>{if(hz.kind!=='lava')return;
+  const hx=p.x-hz.x,hzz=p.z-hz.z,hd=Math.hypot(hx,hzz);
+  if(hd<2.6&&hd>.01){mx+=hx/hd*1.6;mz+=hzz/hd*1.6;}});
  const ml=Math.hypot(mx,mz)||1;
  const sp=e.spd*(dist>7?1.08:.95);
  moveEntity(e,mx/ml*sp*dt,mz/ml*sp*dt,e.radius);
@@ -1840,8 +2103,9 @@ function updateRival(e,dt,t){
   telegraph(p.x,p.z,5.6,.75);
   toast('⚠️ '+e.bot.name+' بيجهّز مهارته! ابعد أو داش!');
  }else if(e.atkCd<=0&&dist<3.1){
-  e.state='windup';e.tState=.4-e.tier*.02;
-  telegraph(p.x+dirx*1.4,p.z+dirz*1.4,2.1,e.tState);
+  e.heavyNext=Math.random()<.22+e.tier*.03;
+  e.state='windup';e.tState=(e.heavyNext?.6:.4)-e.tier*.02;
+  telegraph(p.x+dirx*1.4,p.z+dirz*1.4,e.heavyNext?2.6:2.1,e.tState);
  }
 }
 function rankedEnd(win,e){
@@ -1854,14 +2118,17 @@ function rankedEnd(win,e){
  if(win){
   dPts=24+Math.max(0,tier-before.idx)*4;
   goldGain=70+tier*25;xpGain=55+tier*10;
-  profile.wins++;bot.points=Math.max(0,bot.points-10);
+  profile.wins++;profile.winStreak=(profile.winStreak||0)+1;
+  missionEvent('win');gainMastery(12);
+  if(profile.winStreak>=3)unlockAch('streak3');
+  bot.points=Math.max(0,bot.points-10);
   if(e){e.dead=true;e.deadT=0;burst(e.g.position,0xffdd44,70,6,1.8);
    shockRing(e.g.position,e.heroDef.color,6,.6);}
   sfxLevel();banner('🏆 فوز!');
  }else{
   dPts=-Math.min(14,profile.rankPoints);
   goldGain=15;xpGain=20;
-  profile.losses++;bot.points+=12;
+  profile.losses++;profile.winStreak=0;bot.points+=12;
   sfxRoar();banner('💀 خسارة');
  }
  profile.rankPoints=Math.max(0,profile.rankPoints+dPts);
@@ -1942,6 +2209,8 @@ function killFighter(e,attackerName){
  if(e.team==='enemy'){teamScore++;sfxKill();}
  else{enemyScore++;sfxRoar();}
  feed((e.team==='enemy'?'🔵 ':'🔴 ')+(attackerName||'؟')+' قضى على '+e.bot.name+' ⚔️');
+ if(Math.random()<.3)setTimeout(()=>{if(state==='play')
+  feed('💬 '+e.bot.name+': '+['هرجعلك! 😤','دي كانت غلطة!','استنى عليا بس...','أوه! ضربة حلوة'][Math.random()*4|0]);},900);
  updateMatchHud();updateObjective();
  if(teamScore>=10||enemyScore>=10)matchEnd();
 }
@@ -1960,6 +2229,10 @@ function matchEnd(){
   .sort((a,b)=>b.kills-a.kills);
  const mvp=all[0];
  const goldGain=win?140:draw?70:40,xpGain=win?90:draw?50:35;
+ if(win){profile.winStreak=(profile.winStreak||0)+1;missionEvent('win');
+  gainMastery(12);if(profile.winStreak>=3)unlockAch('streak3');}
+ else if(!draw)profile.winStreak=0;
+ saveProfile();
  profile.bank+=goldGain;saveProfile();
  if(win){sfxLevel();banner('🏆 فريقك كسب!');}
  else if(draw){banner('🤝 تعادل!');}
@@ -1985,13 +2258,18 @@ function updateOnlineBot(e,dt,t){
   if(playerDeadT<=0){target={pos:player.position,isPlayer:true};
    td=p.distanceTo(player.position);}
   allies.forEach(a=>{if(a.dead)return;
-   const d=p.distanceTo(a.g.position);
-   if(d<td){td=d;target={pos:a.g.position,ref:a};}});
+   const d=p.distanceTo(a.g.position)*(a.hp<a.maxHp*.3?.55:1);
+   if(d<td){td=p.distanceTo(a.g.position);target={pos:a.g.position,ref:a};}});
+  // الخصوم بيركزوا عليك لو صحتك قليلة
+  if(playerDeadT<=0&&hp<maxHp*.35){target={pos:player.position,isPlayer:true};
+   td=p.distanceTo(player.position);}
  }else{
+  // الزملاء بيركزوا على أقرب خصم ليك (نار مركزة)
   enemies.forEach(a=>{if(a.dead)return;
-   const d=p.distanceTo(a.g.position);
-   if(d<td){td=d;target={pos:a.g.position,ref:a};}});
+   const d=a.g.position.distanceTo(player.position)*.7+p.distanceTo(a.g.position)*.3;
+   if(d<td){td=p.distanceTo(a.g.position);target={pos:a.g.position,ref:a};}});
  }
+ if(!target)return; // كل الخصوم ميتين أو اللاعب بيتنفس — استنى
  e.flash=Math.max(0,e.flash-dt*7);
  if(Math.abs(e.vx)>.05||Math.abs(e.vz)>.05){
   moveEntity(e,e.vx*dt,e.vz*dt,e.radius);
@@ -2005,15 +2283,22 @@ function updateOnlineBot(e,dt,t){
   if(e.tState<=0){e.state='strike';e.tState=.2;e.strikeDir={x:dirx,z:dirz};
    e.atkCd=rand(.95,1.45);sfxSwing();
    if(dist<3.5){
-    if(target.isPlayer){lastAttackerName=e.bot.name;hurtPlayer(e.dmg,p.x,p.z);
+    const bd=e.dmg*(e.heavyNext?1.65:1);e.heavyNext=false;
+    if(target.isPlayer){lastAttackerName=e.bot.name;hurtPlayer(bd,p.x,p.z);
      if(playerDeadT>0)e.kills++;}
     else{const wasDead=target.ref.dead;
-     damageFighter(target.ref,e.dmg*rand(.9,1.1),dirx,dirz,false,e.bot.name);
+     damageFighter(target.ref,bd*rand(.9,1.1),dirx,dirz,false,e.bot.name);
      if(!wasDead&&target.ref.dead)e.kills++;}}}
   return;
  }
  if(e.state==='strike'){
   moveEntity(e,e.strikeDir.x*9*dt,e.strikeDir.z*9*dt,e.radius);
+  if(e.tState<=0)e.state='chase';
+  return;
+ }
+ if(e.state==='dash'){
+  moveEntity(e,e.strikeDir.x*e.spd*2.7*dt,e.strikeDir.z*e.spd*2.7*dt,e.radius);
+  burst(p,e.heroDef.color,2,1.3,.8);
   if(e.tState<=0)e.state='chase';
   return;
  }
@@ -2039,14 +2324,26 @@ function updateOnlineBot(e,dt,t){
  const strafeAmt=dist<5.5?.6:.22;
  mx+=(-dirz)*e.strafeDir*strafeAmt;mz+=dirx*e.strafeDir*strafeAmt;
  if(dist<2.1){mx=-dirx*.7;mz=-dirz*.7;}
+ const lowHp=e.hp<e.maxHp*.28;
+ if(lowHp&&dist<7){mx=-dirx;mz=-dirz;} // بيهرب لما صحته تقل
+ hazards.forEach(hz=>{if(hz.kind!=='lava')return;
+  const hx=p.x-hz.x,hzz=p.z-hz.z,hd=Math.hypot(hx,hzz);
+  if(hd<2.6&&hd>.01){mx+=hx/hd*1.6;mz+=hzz/hd*1.6;}});
  const ml=Math.hypot(mx,mz)||1;
  moveEntity(e,mx/ml*e.spd*.96*dt,mz/ml*e.spd*.96*dt,e.radius);
  e.runT-=dt;if(e.runT<=0){e.runT=.135;e.runF^=1;}
- if(e.energyR>=100&&e.skillCdR<=0&&dist<8){
+ // داش هجومي أو هروبي
+ if(e.dashCdR<=0&&((!lowHp&&dist>3.6&&dist<6.5&&Math.random()<dt*1.1)||
+    (lowHp&&dist<4&&Math.random()<dt*2))){
+  e.state='dash';e.tState=.2;e.dashCdR=rand(2,3.2);
+  e.strikeDir=lowHp?{x:-dirx,z:-dirz}:{x:dirx,z:dirz};
+  burst(p,e.heroDef.color,8,1.8,.9);sfxDash();return;}
+ if(e.energyR>=100&&e.skillCdR<=0&&dist<8.5){
   e.state='skillTele';e.tState=.7;telegraph(p.x,p.z,5.4,.7);
  }else if(e.atkCd<=0&&dist<3.1){
-  e.state='windup';e.tState=.38;
-  telegraph(p.x+dirx*1.3,p.z+dirz*1.3,2,.38);
+  e.heavyNext=Math.random()<.24;
+  e.state='windup';e.tState=e.heavyNext?.58:.38;
+  telegraph(p.x+dirx*1.3,p.z+dirz*1.3,e.heavyNext?2.5:2,e.tState);
  }
 }
 // ===== أشكال الوحوش =====
@@ -2175,6 +2472,56 @@ function makeMonster(type,boss){
   const core=new THREE.Mesh(new THREE.OctahedronGeometry(.2),
    new THREE.MeshBasicMaterial({color:0xff8833}));
   core.position.set(0,1.62,.52);core.name='core';body.add(core);}
+ else if(type===8){ // نينجا الظل — سريع وبيختفي وراك
+  const cloth=mat(0x1c1c2e),trim=mat(0xc81f36);
+  const torso=new THREE.Mesh(new THREE.CylinderGeometry(.3,.38,.85,9),cloth);
+  torso.position.y=.95;body.add(torso);
+  const belt=new THREE.Mesh(new THREE.TorusGeometry(.35,.06,6,14),trim);
+  belt.rotation.x=Math.PI/2;belt.position.y=.72;body.add(belt);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.33,14,12),mat(0xe8b48f));
+  head.position.y=1.66;body.add(head);
+  const mask=new THREE.Mesh(new THREE.BoxGeometry(.5,.3,.42),cloth);
+  mask.position.set(0,1.52,.1);body.add(mask);
+  const hood=new THREE.Mesh(new THREE.ConeGeometry(.42,.7,9),cloth);
+  hood.position.y=1.95;body.add(hood);
+  eye(-.12,1.72,.3,.06,0xff2244);eye(.12,1.72,.3,.06,0xff2244);
+  const scarf=new THREE.Mesh(new THREE.BoxGeometry(.16,.7,.05),trim);
+  scarf.position.set(-.3,1.25,-.32);scarf.rotation.x=.5;scarf.name='core';body.add(scarf);
+  [-1,1].forEach(d=>{
+   const arm=new THREE.Mesh(new THREE.CylinderGeometry(.08,.07,.75,7),cloth);
+   arm.position.set(d*.44,1.0,0);arm.rotation.z=d*.45;arm.name='arm'+d;body.add(arm);
+   const leg=new THREE.Mesh(new THREE.CylinderGeometry(.1,.08,.6,7),cloth);
+   leg.position.set(d*.17,.3,0);leg.name='leg'+d;body.add(leg);});
+  const katana=new THREE.Mesh(new THREE.BoxGeometry(.05,1.05,.13),
+   new THREE.MeshStandardMaterial({color:0xd8e4f2,roughness:.2,metalness:.85,
+    emissive:0xffffff,emissiveIntensity:0}));
+  mats.push(katana.material);
+  katana.position.set(.68,.75,.2);katana.rotation.z=.65;body.add(katana);}
+ else if(type===9){ // شامان الغابة — بيعالج الوحوش ويضرب من بعيد
+  const robe=mat(0x1f5c3a),trim=mat(0xd8b04a);
+  const cloak=new THREE.Mesh(new THREE.ConeGeometry(.55,1.6,10),robe);
+  cloak.position.y=.8;body.add(cloak);
+  const belt=new THREE.Mesh(new THREE.TorusGeometry(.36,.06,6,14),trim);
+  belt.rotation.x=Math.PI/2;belt.position.y=.98;body.add(belt);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.31,13,11),mat(0xd8a878));
+  head.position.y=1.78;body.add(head);
+  const maskM=new THREE.Mesh(new THREE.BoxGeometry(.46,.55,.14),mat(0xe8dcc0));
+  maskM.position.set(0,1.78,.26);body.add(maskM);
+  eye(-.11,1.86,.34,.055,0x22ff88);eye(.11,1.86,.34,.055,0x22ff88);
+  [-1,1].forEach(d=>{
+   const horn=new THREE.Mesh(new THREE.ConeGeometry(.08,.5,6),trim);
+   horn.position.set(d*.3,2.12,0);horn.rotation.z=d*-.55;body.add(horn);
+   const arm=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.8,6),robe);
+   arm.position.set(d*.44,1.15,.1);arm.rotation.z=d*.7;arm.rotation.x=-.5;
+   arm.name='arm'+d;body.add(arm);});
+  const staff=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,2.0,6),mat(0x5a3d22));
+  staff.position.set(.6,1.2,.25);staff.rotation.z=.14;body.add(staff);
+  const orb=new THREE.Mesh(new THREE.OctahedronGeometry(.2),
+   new THREE.MeshBasicMaterial({color:0x44ff99}));
+  orb.position.set(.46,2.3,.25);orb.name='core';body.add(orb);
+  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x33dd77,
+   transparent:true,opacity:.55,depthWrite:false,blending:THREE.AdditiveBlending}));
+  glow.scale.set(1.4,1.4,1);glow.position.copy(orb.position);body.add(glow);}
  else{
   const rock=mat(boss?0x5a4a66:0x5c5c6e),dark=mat(0x3d3d4d);
   const torso=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.4,.85),rock);torso.position.y=1.15;body.add(torso);
@@ -2209,15 +2556,19 @@ const ENEMY_STATS=[
  {hp:160,spd:1.9,dmg:20,xp:45,radius:.85,range:2.1},
  {hp:46,spd:4.3,dmg:11,xp:20,radius:.55,range:1.6},
  {hp:52,spd:2.6,dmg:13,xp:24,radius:.48,range:7.5},
- {hp:230,spd:1.7,dmg:24,xp:60,radius:.9,range:2.4}];
+ {hp:230,spd:1.7,dmg:24,xp:60,radius:.9,range:2.4},
+ {hp:46,spd:4.7,dmg:14,xp:27,radius:.45,range:1.55},
+ {hp:60,spd:2.5,dmg:11,xp:31,radius:.48,range:6.8}];
 function spawnEnemy(x,z,boss){
  let type;
  if(boss)type=4;
- else{const pool=[0,1];if(floor>=2)pool.push(2,3,5);if(floor>=3)pool.push(4,6);if(floor>=4)pool.push(7);
+ else{const pool=[0,1];if(floor>=2)pool.push(2,3,5);if(floor>=3)pool.push(4,6,8);
+  if(floor>=4)pool.push(7,9);
   type=pool[Math.random()*pool.length|0];}
+ const elite=!boss&&floor>=2&&Math.random()<.12;
  const{body,mats}=makeMonster(type,boss);
  const g=new THREE.Group();g.position.set(x,0,z);
- const baseScale=boss?2.3:(type===7?1.18:(type===4?1.22:1.08));
+ const baseScale=(boss?2.3:(type===7?1.18:(type===4?1.22:1.08)))*(elite?1.24:1);
  body.scale.setScalar(baseScale);g.add(body);
  g.add(blobShadow(boss?1.5:(type===4||type===7)?1:.62));
  const c=document.createElement('canvas');c.width=72;c.height=10;
@@ -2226,13 +2577,22 @@ function spawnEnemy(x,z,boss){
  bar.position.y=boss?6.4:(type===7?3.6:(type===4?3.8:(type===6?2.9:2.4)));bar.visible=false;g.add(bar);
  scene.add(g);
  const st=ENEMY_STATS[type],mult=1+(floor-1)*.2;
- const hpBase=boss?500*(1+(floor-5)*.16):st.hp*mult;
+ const hpBase=(boss?500*(1+(floor-5)*.16):st.hp*mult)*(elite?2.3:1);
  const e={g,body,mats,bar,barCanvas:c,type,boss,hp:hpBase,maxHp:hpBase,baseScale,
-  spd:boss?2.2:st.spd*rand(.9,1.1),dmg:(boss?28:st.dmg)+floor*1.2,
-  xp:boss?150:st.xp+floor*2,radius:boss?1.3:st.radius,range:boss?2.9:st.range,
+  spd:boss?2.2:st.spd*rand(.9,1.1),dmg:((boss?28:st.dmg)+floor*1.2)*(elite?1.3:1),
+  xp:Math.round((boss?150:st.xp+floor*2)*(elite?2.6:1)),radius:boss?1.3:st.radius*(elite?1.2:1),range:boss?2.9:st.range,
+  elite,poise:0,bossSkillCd:6,teleCd:rand(2,3.5),healCd:rand(2.5,4),
   ph:rand(0,9),aggro:false,state:'wander',tState:rand(0,2),atkCd:rand(.3,1),
   stun:0,flash:0,vx:0,vz:0,homeX:x,homeZ:z,tx:x,tz:z,chargeDir:null,
   summoned66:false,summoned33:false,enraged:false,introduced:false,strikeDir:null,shootCd:rand(1,2)};
+ if(elite){const er=new THREE.Mesh(new THREE.RingGeometry(.62,.78,30),
+   new THREE.MeshBasicMaterial({color:0xffcc33,transparent:true,opacity:.9,
+    side:THREE.DoubleSide,depthWrite:false}));
+  er.rotation.x=-Math.PI/2;er.position.y=.06;g.add(er);
+  const crown=new THREE.Mesh(new THREE.ConeGeometry(.22,.34,6),
+   new THREE.MeshBasicMaterial({color:0xffcc33}));
+  crown.position.y=[1.15,2.15,2.05,2.35,3.5,1.35,2.65,3.3,2.35,2.5][type]*baseScale;crown.name='core';g.add(crown);
+  bar.visible=true;}
  drawBar(e);enemies.push(e);return e;
 }
 function drawBar(e){const x=e.barCanvas.getContext('2d');
@@ -2271,6 +2631,11 @@ function makePlayer(){
  const glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:hero.color,
   transparent:true,opacity:.2,depthWrite:false,blending:THREE.AdditiveBlending}));
  glow.scale.set(3.2,3.2,1);glow.position.y=1.4;player.add(glow);
+ lockRing=new THREE.Mesh(new THREE.RingGeometry(.68,.82,36),
+  new THREE.MeshBasicMaterial({color:0xff4455,transparent:true,opacity:.95,
+   side:THREE.DoubleSide,depthWrite:false,depthTest:false}));
+ lockRing.rotation.x=-Math.PI/2;lockRing.position.y=.07;lockRing.renderOrder=3;
+ lockRing.visible=false;scene.add(lockRing);
  heroLight=new THREE.PointLight(hero.color,30,11,1.9);
  heroLight.position.y=2.4;player.add(heroLight);
  slashMesh=new THREE.Mesh(new THREE.PlaneGeometry(6.6,6.6),
@@ -2321,7 +2686,7 @@ function updateDmgNums(dt){
 function burst(pos,color,n=14,sp=3.4,y=1.1){
  for(let i=0;i<n;i++){
   let p=particles.find(o=>o.life<=0);
-  if(!p){if(particles.length>=260)break;
+  if(!p){if(particles.length>=particleCap)break;
    const m=new THREE.Mesh(pGeo,new THREE.MeshBasicMaterial({color:0xffffff}));
    m.visible=false;scene.add(m);p={m,life:0};particles.push(p);}
   p.m.material.color.setHex(color);p.m.visible=true;
@@ -2402,13 +2767,21 @@ function damageEnemy(e,dmg,kx,kz,crit=false){
  if(gameMode==='online'&&e.team==='enemy'){
   const wasDead=e.dead;
   damageFighter(e,dmg,kx,kz,crit,profile.name);
-  if(!wasDead&&e.dead)playerMatchKills++;
+  if(!wasDead&&e.dead){playerMatchKills++;missionEvent('onlineKill');gainMastery(3);}
   return;}
  if(!enemies.includes(e))return;
  e.hp-=dmg;e.flash=1;e.aggro=true;e.bar.visible=true;drawBar(e);
  if(e.boss||e.isRival){$('bossWrap').style.display='block';
   $('bossBar').style.width=clamp(e.hp/e.maxHp*100,0,100)+'%';}
  if(e.isRival)e.energyR=clamp(e.energyR+7,0,100);
+ if(lifesteal>0&&hp>0&&hp<maxHp){hp=Math.min(maxHp,hp+dmg*lifesteal);updateHUD();}
+ if(!e.isRival&&e.hp>0){e.poise=(e.poise||0)+dmg;
+  const poiseMax=e.maxHp*(e.boss?.55:.45);
+  if(e.poise>=poiseMax){e.poise=0;e.stun=Math.max(e.stun,e.boss?.55:1.15);
+   e.state='chase';
+   dmgNum({x:e.g.position.x,y:e.boss?5.6:2.5,z:e.g.position.z},'💥 كسر دفاع!','crit');
+   shockRing(e.g.position,0xffdd44,e.boss?4.5:2.6,.4);sfxCrit();
+   hitStop=Math.max(hitStop,.05);}}
  const kb=e.boss?.18:(e.isRival?.3:(e.type===4?.35:.85));
  e.vx+=kx*kb*7;e.vz+=kz*kb*7;
  if(e.stun<.1&&!e.boss)e.stun=.1;
@@ -2424,15 +2797,21 @@ function killEnemy(e){
   rankedEnd(true,e);updateObjective();updateHUD();return;}
  kills++;comboHits++;comboHitTimer=2.5;updateCombo();
  profile.totalKills++;saveProfile();
+ missionEvent('kills');gainMastery(e.boss?16:e.elite?6:2);
+ if(profile.totalKills>=100)unlockAch('kills100');
+ if(profile.totalKills>=500)unlockAch('kills500');
+ if(e.elite){profile.stats.elites++;saveProfile();missionEvent('elite');
+  toast('⭐ قضيت على وحش نخبة! كنز زيادة جاي');if(profile.stats.elites>=10)unlockAch('elite10');}
+ if(e.boss){profile.stats.bosses++;saveProfile();missionEvent('boss');unlockAch('firstBoss');}
  burst(e.g.position,0xffdd44,e.boss?80:26,e.boss?6:4.6,e.boss?2.4:1.1);
  burst(e.g.position,hero.color,e.boss?40:14,3.6,1.1);
  shockRing(e.g.position,e.boss?0xff5533:0xffdd44,e.boss?7:3.2,.5);
  hitStop=Math.max(hitStop,e.boss?.14:.045);
- if(e.boss){shake=.6;sfxRoar();banner('👑 سقط الزعيم!');$('bossWrap').style.display='none';}
+ if(e.boss){shake=.6;sfxRoar();banner('👑 سقط الزعيم!');$('bossWrap').style.display='none';pending=[];}
  else sfxKill();
- const coins=e.boss?10:1+(Math.random()*3|0);
+ const coins=e.boss?10:e.elite?8:1+(Math.random()*3|0);
  for(let i=0;i<coins;i++)dropPickup(e.g.position,'coin');
- if(Math.random()<.22||e.boss)dropPickup(e.g.position,'potion');
+ if(Math.random()<.22||e.boss||e.elite)dropPickup(e.g.position,'potion');
  if(Math.random()<.35)dropPickup(e.g.position,'orb');
  e.bar.visible=false;
  enemies.splice(enemies.indexOf(e),1);
@@ -2444,7 +2823,18 @@ function killEnemy(e){
  updateObjective();updateHUD();
 }
 function hurtPlayer(dmg,fromX,fromZ){
- if(invuln>0||state!=='play'||playerDeadT>0)return;
+ if(state!=='play'||playerDeadT>0)return;
+ if(invuln>0){
+  // تفادي مثالي: داش في آخر لحظة قبل ما الضربة توصل
+  if(dashRecent>0&&perfectCd<=0){
+   perfectCd=1.4;runPerfect++;profile.stats.perfect++;saveProfile();
+   slowMo=Math.max(slowMo,.5);counterBuffT=2.6;gainEnergy(18);
+   dmgNum({x:player.position.x,y:3.6,z:player.position.z},'💨 تفادي مثالي!','heal');
+   toast('💨 تفادي مثالي! ضربتك الجاية ×1.6');
+   shockRing(player.position,0xffffff,2.6,.4);sfxReady();
+   missionEvent('perfect');
+   if(profile.stats.perfect>=10)unlockAch('perfect10');}
+  return;}
  if(jumpY>.55)dmg*=.45; // القفز بيقلل الضرر الأرضي
  const real=Math.max(1,Math.round(dmg-armor));
  hp-=real;invuln=.75;hurtT=.28;shake=Math.max(shake,.32);
@@ -2452,6 +2842,10 @@ function hurtPlayer(dmg,fromX,fromZ){
  const dx=player.position.x-fromX,dz=player.position.z-fromZ,l=Math.hypot(dx,dz)||1;
  pvx+=dx/l*6;pvz+=dz/l*6;
  $('hurtVin').style.opacity=1;
+ {const dd=$('dmgDir'),ang=Math.atan2(fromZ-player.position.z,fromX-player.position.x);
+  dd.style.transform='rotate('+(ang*180/Math.PI+90)+'deg)';
+  dd.style.opacity=1;clearTimeout(dmgDirTimer);
+  dmgDirTimer=setTimeout(()=>dd.style.opacity=0,260);}
  setTimeout(()=>$('hurtVin').style.opacity=0,110);
  dmgNum({x:player.position.x,y:3.4,z:player.position.z},'-'+real,'player');
  burst(player.position,0xff3355,12,3.4,1.6);sfxHurt();updateHUD();
@@ -2467,7 +2861,24 @@ function hurtPlayer(dmg,fromX,fromZ){
 }
 function attack(){
  if(atkCd>0||state!=='play'||playerDeadT>0)return;
- let nearest=null,nd=3.9;
+ if(jumpY>.45){ // ضربة أرضية من الهوا
+  atkCd=.42;atkAnimT=.3;heavyAnimT=.4;jumpT=Math.min(jumpT,.1);
+  shake=Math.max(shake,.34);hitStop=Math.max(hitStop,.05);
+  shockRing(player.position,hero.color,4.4,.5);
+  burst(player.position,hero.color,36,5.6,.7);
+  noise(.3,180,.12,1);tone(120,45,.32,'sawtooth',.1);
+  let hitAny=false;
+  enemies.slice().forEach(e=>{if(e.dead)return;
+   const d=e.g.position.distanceTo(player.position);
+   if(d<3.9+e.radius){hitAny=true;
+    const dir=e.g.position.clone().sub(player.position);dir.y=0;
+    if(dir.lengthSq()<.001)dir.set(1,0,0);else dir.normalize();
+    const crit=Math.random()<critCh;
+    damageEnemy(e,atk*1.95*rand(.95,1.15)*(crit?1.85:1)*(counterBuffT>0?1.6:1),
+     dir.x*2.2,dir.z*2.2,crit);}});
+  if(hitAny){gainEnergy(12);counterBuffT=0;}
+  return;}
+ let nearest=null,nd=4.7;
  enemies.forEach(e=>{if(e.dead)return;const d=e.g.position.distanceTo(player.position);
   if(d<nd){nd=d;nearest=e;}});
  if(nearest){const dir=nearest.g.position.clone().sub(player.position);dir.y=0;
@@ -2493,13 +2904,15 @@ function attack(){
    if(dir.dot(facing)>.02||d<1.5){
     hitAny=true;
     const crit=Math.random()<critCh;
-    const dmg=atk*(finisher?1.75:comboStep===1?1.12:1)*rand(.9,1.15)*(crit?1.85:1);
+    const dmg=atk*(finisher?1.75:comboStep===1?1.12:1)*rand(.9,1.15)*(crit?1.85:1)*(counterBuffT>0?1.6:1);
     damageEnemy(e,dmg,dir.x*(finisher?1.9:1),dir.z*(finisher?1.9:1),crit);
     if(crit)sfxCrit();}}});
  burst({x:player.position.x+facing.x*1.8,z:player.position.z+facing.z*1.8},
   hero.color,finisher?14:7,3.2,1.4);
  if(hitAny){sfxHit();hitStop=Math.max(hitStop,finisher?.07:.035);
   if(finisher)shake=Math.max(shake,.16);
+  if(counterBuffT>0){counterBuffT=0;
+   dmgNum({x:player.position.x,y:3.5,z:player.position.z},'⚔️ ضربة مضادة!','crit');}
   gainEnergy(8);}
 }
 let dashDirX=0,dashDirZ=-1;
@@ -2513,7 +2926,7 @@ function dash(){
  else{dashDirX=facing.x;dashDirZ=facing.z;}
  facing.set(dashDirX,0,dashDirZ);
  if(Math.abs(dashDirX)>.18)lastFlip=dashDirX<0?-1:1;
- dashT=.17;dashCd=dashCdMax;invuln=Math.max(invuln,.3);sfxDash();
+ dashT=.17;dashCd=dashCdMax;invuln=Math.max(invuln,.3);dashRecent=.3;sfxDash();
  burst(player.position,hero.color,10,2,1);
 }
 function heavyAttack(){
@@ -2540,8 +2953,8 @@ function heavyAttack(){
    if(dir.lengthSq()<.001)dir.copy(facing);else dir.normalize();
    if(dir.dot(facing)>.05||d<1.8){hitAny=true;
     const crit=Math.random()<critCh;
-    damageEnemy(e,atk*2.3*rand(.95,1.15)*(crit?1.85:1),dir.x*2.6,dir.z*2.6,crit);}}});
- if(hitAny)gainEnergy(14);
+    damageEnemy(e,atk*2.3*heavyMult*rand(.95,1.15)*(crit?1.85:1)*(counterBuffT>0?1.6:1),dir.x*2.6,dir.z*2.6,crit);}}});
+ if(hitAny){gainEnergy(14);counterBuffT=0;}
 }
 function jump(){
  if(state!=='play'||jumpT>0||playerDeadT>0)return;
@@ -2635,7 +3048,11 @@ const UPS=[
  {t:'💚 تجدد +0.9/ث',d:'صحتك ترجع لوحدها',f:()=>regen+=.9},
  {t:'🎯 نقدي +9%',d:'فرصة ضربة نقدية ×1.85',f:()=>critCh+=.09},
  {t:'🔮 شحن مهارة أسرع',d:'الطاقة تتملى أسرع بـ40%',f:()=>enGain+=.4},
- {t:'💨 داش أسرع',d:'الداش يرجع أسرع',f:()=>dashCdMax=Math.max(.45,dashCdMax-.25)}];
+ {t:'💨 داش أسرع',d:'الداش يرجع أسرع',f:()=>dashCdMax=Math.max(.45,dashCdMax-.25)},
+ {t:'🩸 مصاص دماء',d:'كل ضربة تعالجك بنسبة من الضرر',f:()=>lifesteal+=.045},
+ {t:'💥 قوية مدمرة',d:'الضربة القوية والهجوم الجوي +45%',f:()=>heavyMult+=.45},
+ {t:'🧲 مغناطيس الكنوز',d:'الدهب والجرعات بتجري وراك من بعيد',f:()=>magnetR+=2.2},
+ {t:'🎯 عين الصقر',d:'نقدي +7% وهجوم +2',f:()=>{critCh+=.07;atk+=2;}}];
 function showUpgrades(){
  if(state!=='play'||pendingLevels<=0)return;
  state='upgrade';pendingLevels--;
@@ -2660,7 +3077,11 @@ function banner(t){const el=$('banner');el.textContent=t;el.classList.add('show'
  clearTimeout(bannerTimer);bannerTimer=setTimeout(()=>el.classList.remove('show'),1500);}
 function updateCombo(){
  const el=$('combo');
- if(comboHits>=3){el.innerHTML=comboHits+'<small>كومبو 🔥</small>';el.style.opacity=1;
+ if(comboHits>=3){
+  const rank=comboHits>=40?'SS 🌪️':comboHits>=25?'S 🔥':comboHits>=15?'A ⚡':comboHits>=8?'B 💥':'C';
+  el.innerHTML=comboHits+'<small>كومبو '+rank+'</small>';el.style.opacity=1;
+  missionEvent('combo',comboHits);
+  if(comboHits>=40)unlockAch('combo40');
   el.style.transform=`rotate(-4deg) scale(${1+Math.min(comboHits,20)*.02})`;}
  else el.style.opacity=0;
  const milestone=Math.floor(comboHits/15)*15;
@@ -2693,6 +3114,8 @@ function drawMinimap(){
   x.arc(e.g.position.x/TILE*s,e.g.position.z/TILE*s,3.4,0,7);x.fill();});
  enemies.forEach(e=>{if(e.dead)return;x.fillStyle=e.boss?'#ff3355':(e.isRival?'#ffdd44':(e.team==='enemy'?'#ff4455':'#ff7755'));x.beginPath();
   x.arc(e.g.position.x/TILE*s,e.g.position.z/TILE*s,(e.boss||e.isRival)?4.4:2.4,0,7);x.fill();});
+ chests.forEach(c=>{if(c.opened)return;x.fillStyle='#ffcc33';x.beginPath();
+  x.arc(c.x/TILE*s,c.z/TILE*s,3.2,0,7);x.fill();});
  npcs.forEach(n=>{x.fillStyle='#ffdd88';x.beginPath();
   x.arc(n.g.position.x/TILE*s,n.g.position.z/TILE*s,2.6,0,7);x.fill();});
  if(player){x.fillStyle='#fff';x.strokeStyle=hero?hero.css:'#fff';x.lineWidth=2;
@@ -2732,7 +3155,7 @@ function snapCamera(){
 function updateCamera(rawDt){
  const desired=camDesired(_v2);
  camera.position.lerp(desired,1-Math.pow(.0006,rawDt));
- if(shake>0){shake-=rawDt;const sh=reducedMotion?shake*.3:shake;
+ if(shake>0){shake-=rawDt;  const sh=(reducedMotion||(profile&&profile.settings&&!profile.settings.shake))?0:shake;
   camera.position.x+=rand(-1,1)*sh*.5;
   camera.position.y+=rand(-1,1)*sh*.36;}
  _v.set(player.position.x+facing.x*.9,1.25,player.position.z-1.5+facing.z*.9);
@@ -2752,7 +3175,10 @@ function startGame(i,mode){
  gameMode=mode||'dungeon';
  heroIdx=i;hero=HEROES[i];
  profile.selected=i;saveProfile();
- maxHp=hp=hero.hp;atk=hero.atk;spd=hero.spd;
+ const ml=masteryLevel(hero.key);
+ maxHp=hp=hero.hp+ml*6;atk=hero.atk+ml;spd=hero.spd;
+ lifesteal=0;heavyMult=1;magnetR=2.6;runPerfect=0;
+ dashRecent=perfectCd=counterBuffT=0;windT=6;windGust=0;hazardTick=0;
  floor=1;gold=0;level=1;xp=0;xpNext=45;kills=0;runTime=0;energy=0;pendingLevels=0;
  armor=0;regen=0;critCh=.15;dashCdMax=1.05;enGain=1;
  comboHits=0;comboStep=0;comboTimer=0;comboRewarded=0;
@@ -2771,8 +3197,10 @@ function startGame(i,mode){
  $('hud').style.display='block';$('controls').style.display='block';
  $('minimap').style.display='block';$('topBtns').style.display='flex';
  if(!renderer)initThree();
+ applyQuality();refreshSettingsBtns();
  if(player){scene.remove(player);disposeObj(player);
-  scene.remove(slashMesh);disposeObj(slashMesh);}
+  scene.remove(slashMesh);disposeObj(slashMesh);
+  if(lockRing){scene.remove(lockRing);disposeObj(lockRing);lockRing=null;}}
  particles.forEach(p=>{p.life=0;p.m.visible=false;});
  makePlayer();
  $('matchHud').style.display='none';$('killFeed').style.display='none';
@@ -2801,7 +3229,8 @@ function backToSelect(){
  $('hud').style.display='none';$('controls').style.display='none';
  $('minimap').style.display='none';$('topBtns').style.display='none';
  $('bossWrap').style.display='none';$('objective').style.display='none';
- $('arrow').style.display='none';$('select').style.display='flex';$('matchHud').style.display='none';$('killFeed').style.display='none';$('npcBubble').style.display='none';
+ $('arrow').style.display='none';if(lockRing)lockRing.visible=false;
+ $('select').style.display='flex';$('matchHud').style.display='none';$('killFeed').style.display='none';$('npcBubble').style.display='none';
  showIdx=profile.selected;refreshLobby();updateRotateOverlay();
 }
 function gameOver(){
@@ -2815,7 +3244,8 @@ function gameOver(){
   `وصلت للطابق <b>${floor}</b> (${theme.name})<br>`+
   `⭐ ليفل ${level} &nbsp; 💀 قتلت ${kills} وحش<br>`+
   `🪙 ${gold} دهب &nbsp; ⏱️ ${mm}:${String(ss).padStart(2,'0')}<br>`+
-  `🏦 رصيدك بقى ${profile.bank} 🪙 • ⭐ ليفل الحساب ${profile.pLevel}`;
+  `🏦 رصيدك بقى ${profile.bank} 🪙 • ⭐ ليفل الحساب ${profile.pLevel}<br>`+
+  `💨 تفادي مثالي: ${runPerfect} &nbsp;•&nbsp; 🎯 مهام جاهزة: ${claimableMissions()}`;
  setTimeout(()=>{if(state==='over')$('over').style.display='flex';},700);
 }
 function descend(){
@@ -2823,6 +3253,7 @@ function descend(){
  state='transition';sfxPortal();
  $('fade').style.opacity=1;
  setTimeout(()=>{floor++;hp=Math.min(maxHp,hp+22);gainProfileXp(8);
+  missionEvent('floor',floor);if(floor>=10)unlockAch('floor10');
   genDungeon();state='play';
   $('fade').style.opacity=0;
   banner(floor%5===0?'👑 الطابق '+floor+' — الزعيم!':'⬇️ الطابق '+floor);
@@ -2880,8 +3311,19 @@ addEventListener('pointerup',()=>{atkHeld=false;
 addEventListener('pointercancel',()=>{atkHeld=false;});
 bindBtn('heavyBtn',heavyAttack);bindBtn('jumpBtn',jump);
 $('muteBtn').onclick=()=>{muted=!muted;$('muteBtn').textContent=muted?'🔇':'🔊';};
+function refreshSettingsBtns(){
+ const q=profile.settings.quality;
+ $('qualityBtn').textContent='🎨 الجودة: '+(q==='high'?'عالية ✨':q==='low'?'خفيفة (أسرع)':'تلقائية');
+ $('shakeBtn').textContent='📳 اهتزاز الشاشة: '+(profile.settings.shake?'شغال':'مقفل');}
+$('qualityBtn').onclick=()=>{
+ const order=['auto','high','low'];
+ profile.settings.quality=order[(order.indexOf(profile.settings.quality)+1)%3];
+ saveProfile();refreshSettingsBtns();applyQuality();
+ toast('🎨 الجودة: '+$('qualityBtn').textContent.split(': ')[1]);};
+$('shakeBtn').onclick=()=>{profile.settings.shake=!profile.settings.shake;
+ saveProfile();refreshSettingsBtns();};
 function togglePause(){
- if(state==='play'){state='pause';$('pause').style.display='flex';}
+ if(state==='play'){state='pause';refreshSettingsBtns();$('pause').style.display='flex';}
  else if(state==='pause'){state='play';$('pause').style.display='none';}
 }
 $('pauseBtn').onclick=togglePause;
@@ -2893,6 +3335,8 @@ $('rankRematch').onclick=()=>startGame(heroIdx,gameMode==='online'?'online':'ran
 $('rankToLobby').onclick=backToSelect;
 $('overHero').onclick=backToSelect;
 document.addEventListener('contextmenu',e=>{if(state!=='select')e.preventDefault();});
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&state==='play')togglePause();});
 // ===== ذكاء الوحوش =====
 function updateEnemy(e,dt,t){
  if(e.isRival){updateRival(e,dt,t);return;}
@@ -2950,6 +3394,31 @@ function updateEnemy(e,dt,t){
   if(frac<.3&&!e.enraged){e.enraged=true;e.spd*=1.45;e.dmg*=1.25;
    toast('🔥 الزعيم غضب!');sfxRoar();
    e.mats.forEach(m=>m.emissive.setHex(0xff2200));}
+  e.bossSkillCd-=dt;
+  if(e.bossSkillCd<=0&&frac<.68&&dist<16){
+   e.bossSkillCd=e.enraged?5.2:7;
+   if(frac<.36&&dist<6.5){ // موجة دوران — اقفز فوقها!
+    telegraph(p.x,p.z,4.4,.75);
+    toast('🌀 الزعيم بيلف! اقفز فوق الموجة!');
+    const bx=p.x,bz=p.z,bd=e.dmg*1.05;
+    pending.push({t:.75,fn:()=>{shockRing({x:bx,z:bz},0xff6633,5,.55);
+     burst({x:bx,z:bz},0xff8844,40,6,.8);shake=Math.max(shake,.4);
+     noise(.35,150,.12,1.2);
+     if(Math.hypot(player.position.x-bx,player.position.z-bz)<4.4&&jumpY<.75)
+      hurtPlayer(bd,bx,bz);}});
+   }else{ // مطر نيازك على مكانك
+    toast('☄️ الزعيم بينزّل نيازك! اتحرك!');
+    sfxRoar();
+    for(let i=0;i<6;i++){
+     const mx=player.position.x+rand(-4.5,4.5),mz=player.position.z+rand(-4.5,4.5);
+     telegraph(mx,mz,1.9,1.05);
+     const bd2=e.dmg*.95;
+     pending.push({t:1.05,fn:()=>{burst({x:mx,z:mz},0xff7733,34,5.5,1.6);
+      shockRing({x:mx,z:mz},0xff5533,2.6,.45);shake=Math.max(shake,.28);
+      noise(.3,160,.11,1.2);
+      if(Math.hypot(player.position.x-mx,player.position.z-mz)<1.9)
+       hurtPlayer(bd2,mx,mz);}});}}
+  }
  }
  e.tState-=dt;
  if(e.state==='windup'){
@@ -3010,6 +3479,34 @@ function updateEnemy(e,dt,t){
  const ml=Math.hypot(mx,mz)||1;
  if(dist>e.range*.82||e.type===3)
   moveEntity(e,mx/ml*sp*dt,mz/ml*sp*dt,e.radius);
+ if(e.type===8){ // النينجا بيختفي ويظهر ورا ضهرك
+  e.teleCd-=dt;
+  if(e.teleCd<=0&&dist>3.4&&dist<10){
+   e.teleCd=rand(3,4.2);
+   burst(p,0x8844ff,22,3.4,1.2);sfxDash();
+   const bx=player.position.x-facing.x*1.9,bz=player.position.z-facing.z*1.9;
+   if(!collide({x:bx,z:bz},e.radius)){p.x=bx;p.z=bz;}
+   burst(p,0xcc44ff,22,3.4,1.2);
+   dmgNum({x:p.x,y:2.7,z:p.z},'🥷','alert');
+   e.state='windup';e.tState=.34;e.atkCd=1.2;
+   telegraph(p.x,p.z,2.1,.34);
+   return;}}
+ if(e.type===9){ // الشامان بيعالج صحابه ويضرب كرات طبيعة
+  e.healCd-=dt;e.shootCd-=dt;
+  if(dist<4.8)moveEntity(e,-dirx*e.spd*dt,-dirz*e.spd*dt,e.radius);
+  if(e.healCd<=0){e.healCd=rand(3.6,4.6);
+   let healedAny=false;
+   enemies.forEach(o=>{if(o!==e&&!o.boss&&o.hp<o.maxHp&&
+     p.distanceTo(o.g.position)<7){o.hp=Math.min(o.maxHp,o.hp+16);
+     drawBar(o);healedAny=true;
+     burst(o.g.position,0x44ff99,10,2.2,1.4);
+     dmgNum({x:o.g.position.x,y:2.4,z:o.g.position.z},'+16','heal');}});
+   if(healedAny){toast('🌿 الشامان بيعالج الوحوش! اقضِ عليه الأول');
+    burst(p,0x44ff99,16,3,1.8);}}
+  if(e.shootCd<=0&&dist<10.5){e.shootCd=rand(2.2,3);
+   spawnProjectile(p,dirx,dirz,e.dmg,0x44ff99);
+   burst(p,0x44ff99,10,2.6,2);tone(700,240,.22,'sawtooth',.04);}
+  return;}
  if(e.type===6){ // الساحر بيحافظ على مسافته ويضرب كرات سحر
   e.shootCd-=dt;
   if(dist<4.6)moveEntity(e,-dirx*e.spd*dt,-dirz*e.spd*dt,e.radius);
@@ -3091,6 +3588,10 @@ function loop(){
  else if(slowMo>0){slowMo-=rawDt;dt=rawDt*.35;}
  if(state==='play'){
   runTime+=dt;atkCd-=dt;dashCd-=dt;heavyCd-=dt;heavyAnimT-=dt;invuln-=dt;comboTimer-=dt;atkAnimT-=dt;hurtT-=dt;skillAnimT-=dt;landT-=dt;
+  dashRecent-=dt;perfectCd-=dt;counterBuffT-=dt;
+  for(let i=pending.length-1;i>=0;i--){pending[i].t-=dt;
+   if(pending[i].t<=0){const fn=pending[i].fn;pending.splice(i,1);
+    if(state==='play')fn();}}
   if(jumpT>0){jumpT-=dt;const jk=1-clamp(jumpT/.52,0,1);
    jumpY=Math.sin(jk*Math.PI)*1.55;
    if(jumpT<=0){jumpY=0;landT=.16;burst(player.position,0xccccdd,10,2,.25);noise(.1,300,.04);}}
@@ -3112,6 +3613,14 @@ function loop(){
    if(Math.abs(mx)>.22)lastFlip=mx<0?-1:1;
    moveEntity(player,mx*spd*dt,mz*spd*dt,.45);
   }
+  // اندفاع الهجوم وارتداد الضربات (كان بيتحسب ومبيتطبقش)
+  if(Math.abs(pvx)>.02||Math.abs(pvz)>.02){
+   moveEntity(player,pvx*dt,pvz*dt,.45);
+   const ice=currentArena&&currentArena.prop==='ice'&&gameMode!=='dungeon';
+   const decay=ice?.06:.0009;
+   pvx*=Math.pow(decay,dt);pvz*=Math.pow(decay,dt);}
+  if(currentArena&&currentArena.prop==='ice'&&gameMode!=='dungeon'&&moving){
+   pvx+=mx*dt*7;pvz+=mz*dt*7;} // أرض الجليد بتزحلق
   if(dashT>0){ // الداش حركة لوحده حتى لو مش دايس اتجاه
    dashT-=dt;
    moveEntity(player,dashDirX*spd*2.9*dt,dashDirZ*spd*2.9*dt,.45);
@@ -3191,7 +3700,7 @@ function loop(){
     theme.torch,1,.5,rand(.4,2.4));}
   pickups.slice().forEach(p=>{
    const d=p.g.position.distanceTo(player.position);
-   if(d<2.6){const dir=player.position.clone().sub(p.g.position);dir.y=0;
+   if(d<magnetR){const dir=player.position.clone().sub(p.g.position);dir.y=0;
     if(dir.lengthSq()>.001){dir.normalize();p.vx+=dir.x*dt*46;p.vz+=dir.z*dt*46;}}
    p.g.position.x+=p.vx*dt;p.g.position.z+=p.vz*dt;
    p.vx*=Math.pow(.02,dt);p.vz*=Math.pow(.02,dt);
@@ -3206,6 +3715,80 @@ function loop(){
     burst(p.g.position,p.kind==='coin'?0xffcc33:p.kind==='potion'?0xff4466:0xcc88ff,8,2.4,.8);
     scene.remove(p.g);disposeObj(p.g);pickups.splice(pickups.indexOf(p),1);updateHUD();}
   });
+  // صناديق الكنز: قرب منها وتتفتح
+  chests.forEach(c=>{
+   if(c.opened){if(c.openT<1){c.openT=Math.min(1,c.openT+dt*3);
+     c.lidPivot.rotation.x=-c.openT*1.9;}return;}
+   c.g.rotation.y+=dt*.4;
+   if(playerDeadT<=0&&Math.hypot(player.position.x-c.x,player.position.z-c.z)<1.7){
+    c.opened=true;profile.stats.chests++;saveProfile();
+    missionEvent('chest');if(profile.stats.chests>=10)unlockAch('chest10');
+    burst({x:c.x,z:c.z},0xffcc44,44,5,1.2);shockRing({x:c.x,z:c.z},0xffcc44,3.4,.5);
+    sfxLevel();
+    const roll=Math.random();
+    if(roll<.45){const g2=45+(Math.random()*55|0);gold+=g2;addGold(g2);
+     toast('🎁 صندوق كنز! +'+g2+' 🪙');
+     dmgNum({x:c.x,y:2.2,z:c.z},'+'+g2+' 🪙','crit');}
+    else if(roll<.75){dropPickup({x:c.x,z:c.z},'potion');
+     dropPickup({x:c.x,z:c.z},'coin');dropPickup({x:c.x,z:c.z},'coin');
+     toast('🎁 صندوق كنز! جرعة ودهب');}
+    else{gainEnergy(60);toast('🎁 صندوق كنز! +60 طاقة مهارة 🔮');
+     dmgNum({x:c.x,y:2.2,z:c.z},'+60 🔮','heal');}
+    updateHUD();}});
+  // فخاخ الأشواك: تحذير أحمر ثم أشواك — اقفز فوقها
+  traps.forEach(tr=>{
+   tr.t+=dt;const cyc=tr.t%2.7;
+   if(cyc<1.5){tr.spikes.scale.y=Math.max(.05,tr.spikes.scale.y-dt*6);
+    tr.plate.material.emissiveIntensity=0;tr.hitDone=false;}
+   else if(cyc<2.1){tr.plate.material.emissiveIntensity=.35+Math.sin(t*26)*.3;}
+   else{tr.spikes.scale.y=Math.min(1,tr.spikes.scale.y+dt*9);
+    tr.plate.material.emissiveIntensity=.8;
+    if(!tr.hitDone&&playerDeadT<=0&&jumpY<.4&&
+     Math.hypot(player.position.x-tr.x,player.position.z-tr.z)<1.05){
+     tr.hitDone=true;hurtPlayer(13+floor*1.5,tr.x,tr.z);}}});
+  // مخاطر الساحات
+  if(gameMode!=='dungeon'&&currentArena){
+   hazardTick-=dt;
+   if(currentArena.prop==='sky'){ // رياح المعبد
+    windT-=dt;
+    if(windT<=0){windT=rand(7,10);windGust=2.2;windDir=rand(0,Math.PI*2);
+     toast('🌬️ رياح المعبد بتهب!');feed('🌬️ رياح قوية في الساحة');}
+    if(windGust>0){windGust-=dt;
+     pvx+=Math.cos(windDir)*dt*9;pvz+=Math.sin(windDir)*dt*9;
+     enemies.concat(allies).forEach(e=>{if(!e.dead){
+      e.vx+=Math.cos(windDir)*dt*7;e.vz+=Math.sin(windDir)*dt*7;}});}}
+   if(hazardTick<=0){hazardTick=.55;
+    hazards.forEach(hz=>{
+     const pd=Math.hypot(player.position.x-hz.x,player.position.z-hz.z);
+     if(hz.kind==='lava'&&pd<hz.r&&playerDeadT<=0){
+      dmgNum({x:player.position.x,y:3.2,z:player.position.z},'🌋','player');
+      hurtPlayer(8,hz.x,hz.z);}
+     if(hz.kind==='forest'&&pd<hz.r&&playerDeadT<=0&&hp<maxHp){
+      hp=Math.min(maxHp,hp+3);
+      dmgNum({x:player.position.x,y:3.2,z:player.position.z},'+3 🌿','heal');
+      updateHUD();}
+     if(hz.kind==='lava'&&gameMode==='online')enemies.concat(allies).forEach(e=>{
+      if(!e.dead&&Math.hypot(e.g.position.x-hz.x,e.g.position.z-hz.z)<hz.r)
+       damageFighter(e,7,0,0,false,'🌋 الحمم');});});}}
+  // علامة الهدف المقفول عليه
+  {let bd=7.5;lockTarget=null;
+   enemies.forEach(e=>{if(e.dead)return;
+    const d=e.g.position.distanceTo(player.position);
+    if(d<bd){bd=d;lockTarget=e;}});
+   if(lockRing){if(lockTarget&&playerDeadT<=0){lockRing.visible=true;
+     lockRing.position.set(lockTarget.g.position.x,.07,lockTarget.g.position.z);
+     lockRing.rotation.z+=dt*3.4;
+     const sc=(lockTarget.boss?2.1:lockTarget.elite?1.35:1)*(1+Math.sin(t*7)*.09);
+     lockRing.scale.setScalar(sc);
+     lockRing.material.color.setHex(counterBuffT>0?0xffffff:
+      lockTarget.boss||lockTarget.elite?0xffcc33:0xff4455);}
+    else lockRing.visible=false;}}
+  // هالة الطاقة الكاملة وأثر السلاح
+  if(energy>=100&&Math.random()<dt*16)
+   burst(player.position,hero.color,2,1.6,rand(.4,2.2));
+  if(atkAnimT>0&&Math.random()<dt*40)
+   burst({x:player.position.x+facing.x*1.7,z:player.position.z+facing.z*1.7},
+    hero.color,1,1.2,1.3);
   if(portal){
    portal.children.forEach(c=>{
     if(c.name==='ring1')c.rotation.z+=dt*1.8;
@@ -3252,16 +3835,26 @@ function loop(){
   const realDt=lastFrameMs?Math.min((nowMs-lastFrameMs)/1000,2):rawDt;
   lastFrameMs=nowMs;
   fpsAcc+=realDt;fpsFrames++;fpsTime+=realDt;
-  if(fpsTime>4){const fps=fpsFrames/Math.max(fpsAcc,.001);
+  if(fpsTime>2.5){const fps=fpsFrames/Math.max(fpsAcc,.001);
    fpsAcc=0;fpsFrames=0;fpsTime=0;
-   if(fps<22&&qualityDropped<3){
-    qualityDropped++;
-    if(renderer.getPixelRatio()>1){
-     renderer.setPixelRatio(Math.max(1,renderer.getPixelRatio()-.25));
-     renderer.setSize(innerWidth,innerHeight);}
-    if(qualityDropped>=2&&sunLight)sunLight.castShadow=false;}}}
+   if(profile.settings.quality==='auto'){
+    if(fps<24&&qualityDropped<3){
+     qualityDropped++;fpsGood=0;
+     if(renderer.getPixelRatio()>1){
+      renderer.setPixelRatio(Math.max(1,renderer.getPixelRatio()-.25));
+      renderer.setSize(innerWidth,innerHeight);}
+     if(qualityDropped>=2){if(sunLight)sunLight.castShadow=false;particleCap=140;}}
+    else if(fps>56&&qualityDropped>0){
+     if(++fpsGood>=2){fpsGood=0;qualityDropped--;
+      renderer.setPixelRatio(Math.min(devicePixelRatio||1,
+       renderer.getPixelRatio()+.25));
+      renderer.setSize(innerWidth,innerHeight);
+      if(qualityDropped<2&&sunLight)sunLight.castShadow=true;}}
+    else fpsGood=0;}}}
  torches.forEach(tc=>{const f=1+Math.sin(t*12+tc.ph)*.2+Math.sin(t*23+tc.ph*2)*.08;
   tc.flame.scale.set(.85*f,1.15*f,1);tc.core.scale.set(f,f,1);});
+ runes.forEach(r=>{r.m.rotation.z+=dt*.7;
+  r.m.material.opacity=.3+Math.sin(t*3+r.ph)*.14;});
  crystals.forEach(c=>{c.g.children.forEach(ch=>{
   if(ch.geometry&&ch.geometry.type==='OctahedronGeometry')ch.rotation.y+=dt*.8;});
   c.g.position.y=Math.sin(t*2+c.ph)*.06;});
@@ -3307,6 +3900,9 @@ window.__dbg={start:startGame,attack,dash,skill,descend,
   rival:rivalRef?{name:rivalRef.bot.name,hp:Math.round(rivalRef.hp),maxHp:rivalRef.maxHp,state:rivalRef.state}:null,
   teamScore,enemyScore,allies:allies.length,arena:currentArena?currentArena.name:null,model3d:!!playerModel,fighterModels:enemies.filter(e=>e.model).length+allies.length,dying:dying.length,pr:renderer?renderer.getPixelRatio():0,matchTimer:Math.round(matchTimer),playerDeadT:+playerDeadT.toFixed(1),npcs:npcs.length,types:enemies.map(e=>e.type)}),
  killAll:()=>enemies.slice().forEach(e=>damageEnemy(e,99999,0,0)),
+ missions:()=>{ensureMissions();return JSON.parse(JSON.stringify(profile.missions));},
+ chests:()=>chests.length,traps:()=>traps.length,
+ perfect:()=>{dashRecent=.3;invuln=.3;hurtPlayer(10,player.position.x+1,player.position.z);},
  fillEnergy:()=>{energy=100;updateHUD();},
  teleport:(x,z)=>{if(player)player.position.set(x,0,z);}};
 </script>
