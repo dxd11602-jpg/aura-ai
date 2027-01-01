@@ -1,0 +1,30 @@
+name: Dungeon APK
+on:
+  push:
+    branches: [dungeon-apk]
+    paths:
+      - "dungeon-app/**"
+      - ".github/workflows/dungeon-apk.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.10.2"
+      - name: Build release APK
+        working-directory: dungeon-app
+        run: gradle assembleRelease --console=plain
+      - uses: actions/upload-artifact@v4
+        with:
+          name: anime-dungeon-apk
+          path: dungeon-app/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
