@@ -2,6 +2,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>دنجين الأنمي 3D ⚔️</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;800;900&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:system-ui,'Segoe UI',sans-serif;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 html,body{height:100%}body{background:#07060f;color:#fff;overflow:hidden;touch-action:none}
@@ -605,28 +607,224 @@ table#cloudBoard td.pts{text-align:left;font-weight:900;color:#ffdd88;white-spac
 @keyframes comboPop{0%{scale:1.35}100%{scale:1}}
 @media(max-height:500px){#storyCard{bottom:calc(150px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));padding:8px 14px}#storyText{font-size:14.5px}}
 @media(prefers-reduced-motion:reduce){#select .ember{display:none}#storyCard{transition:opacity .2s}}
+
+/* ===== لوبي ستايل فري فاير (أصلي): بطل في النص، بروفايل وعملات فوق، قوائم جناب، بانرات أحداث، زر لعب كبير ===== */
+#select,#select button,#select h1,#select p{font-family:'Cairo',system-ui,'Segoe UI',sans-serif}
+#select{background:linear-gradient(180deg,#141e52 0%,#33256e 30%,#7a2a6e 52%,#c94a5e 68%,#ff7a3c 84%,#ffb347 100%);padding:0;gap:0;justify-content:flex-start;overflow-x:hidden}
+#select::before{display:none}
+#lobbyHall .ffSun{position:absolute;left:50%;top:13%;width:min(360px,46vw);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,#fff6d8 0%,#ffd76e 36%,#ff9a3c 60%,rgba(255,122,60,0) 72%);opacity:.95}
+#lobbyHall .ffCloud{position:absolute;height:34px;border-radius:999px;background:rgba(255,220,200,.34);filter:blur(9px);animation:cloudDrift 26s ease-in-out infinite alternate}
+#lobbyHall .c1{top:12%;left:6%;width:210px}
+#lobbyHall .c2{top:22%;right:4%;width:260px;animation-duration:34s}
+#lobbyHall .c3{top:6%;right:26%;width:150px;opacity:.7;animation-duration:22s}
+@keyframes cloudDrift{from{transform:translateX(-16px)}to{transform:translateX(22px)}}
+#lobbyHall .ffMountains{position:absolute;left:0;right:0;pointer-events:none}
+#lobbyHall .ffMountains.far{bottom:15%;height:36%;background:rgba(58,37,102,.72);clip-path:polygon(0 100%,0 62%,9% 38%,17% 58%,26% 30%,35% 55%,44% 36%,53% 60%,62% 32%,71% 56%,80% 40%,89% 60%,100% 44%,100% 100%)}
+#lobbyHall .ffMountains.near{bottom:10%;height:27%;background:rgba(30,18,62,.92);clip-path:polygon(0 100%,0 55%,12% 30%,22% 58%,33% 34%,45% 62%,56% 38%,67% 60%,78% 32%,88% 56%,100% 42%,100% 100%)}
+#lobbyHall .ffGround{position:absolute;left:0;right:0;bottom:0;height:15%;background:linear-gradient(180deg,rgba(20,12,44,.25),#120a2c 34%),repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 2px,transparent 2px 110px)}
+#lobbyHall .ffPlatform{position:absolute;left:50%;bottom:7.5%;width:min(560px,62vw);height:64px;transform:translateX(-50%);border-radius:50%;border:3px solid var(--acc);opacity:.34;box-shadow:0 0 34px var(--acc),inset 0 0 30px rgba(0,0,0,.65)}
+.panel{background:linear-gradient(180deg,#1b2a6b 0%,#4a2a7a 45%,#8a3a5e 78%,#2a1438 100%)}
+/* الشريط العلوي: بروفايل + عملات */
+#profileBar{width:100%;max-width:none;border:none;border-radius:0;background:linear-gradient(180deg,rgba(6,8,26,.9),rgba(6,8,26,.55) 80%,transparent);box-shadow:none;padding:8px 14px 16px;gap:10px 12px;flex-wrap:wrap;align-items:center}
+#profFace{width:52px;height:52px;border:3px solid #ffc400;border-radius:10px;clip-path:polygon(0 0,calc(100% - 11px) 0,100% 11px,100% 100%,11px 100%,0 calc(100% - 11px))}
+#profInfo{flex:1 1 150px;max-width:250px}
+#profNameRow{font-size:19px;text-shadow:0 2px 6px #000}
+#editName{background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.35);border-radius:8px}
+#profLevel{color:#ffd76e;font-size:12.5px}
+.xpWrap{height:7px;background:rgba(0,0,0,.65);border:none;border-radius:4px}
+#profXp{background:linear-gradient(90deg,#ffc400,#ff7a3c)}
+#profStats{margin-inline-start:auto;display:flex;align-items:center;gap:8px;text-align:left;line-height:1.2}
+.curPill{background:rgba(6,8,26,.8);border:1.5px solid rgba(255,255,255,.24);border-radius:999px;padding:6px 14px;font-size:15px;font-weight:900;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+#profGold{color:#ffe9a8}
+#profRank{color:#e6dcff;font-size:13.5px}
+#goldPlus{width:27px;height:27px;flex:none;border-radius:8px;border:none;background:linear-gradient(180deg,#3fe06a,#17a84b);color:#fff;font-size:20px;font-weight:900;line-height:1;cursor:pointer;margin-inline-start:-15px;position:relative;z-index:1;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+#goldPlus:active{transform:scale(.9)}
+#googleBtn{padding:8px 13px;font-size:12.5px}
+#select h1{margin-top:2px;font-size:clamp(27px,6vw,38px);text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 28px rgba(255,150,60,.55)}
+#select p.sub{margin:2px 0 4px;padding:0 16px;font-size:14px;font-weight:700;text-shadow:0 2px 6px #000a}
+#rotateHint{width:auto;margin:6px 12px 2px;font-size:13.5px;padding:8px 14px}
+/* جسم اللوبي */
+#lobbyMain{width:100%;max-width:780px;margin:0 auto;padding:4px 12px 0;display:flex;flex-direction:column;align-items:stretch;gap:10px}
+#heroCol{order:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:0;position:relative}
+#eventRail{order:2;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#modeBtns{order:3;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:auto;margin:0}
+#sidePanel{display:none}
+/* قائمة الأوضاع الجانبية */
+#select #lobbyMain>#modeBtns .modeBtn{position:relative;flex:1 1 0;min-height:62px;border:none;border-radius:6px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);background:linear-gradient(90deg,rgba(10,14,38,.93),rgba(10,14,38,.7));color:#fff;text-align:right;padding:8px 20px 8px 12px;font-size:18px;font-weight:900;line-height:1.25;box-shadow:none;overflow:hidden;cursor:pointer}
+#select #lobbyMain>#modeBtns .modeBtn::before{content:'';position:absolute;inset-inline-start:0;top:0;bottom:0;width:6px;background:var(--tile,#aa66ff)}
+#select #lobbyMain>#modeBtns .modeBtn.main{--tile:#ff3355}
+#select #lobbyMain>#modeBtns .modeBtn.ranked{--tile:#ffc400}
+#select #lobbyMain>#modeBtns .modeBtn.mOnline{--tile:#33aaff}
+#select #lobbyMain>#modeBtns .modeBtn.mSurvival{--tile:#ff5577}
+#select #lobbyMain #modeChars{--tile:#aa66ff}
+#select #lobbyMain>#modeBtns .modeBtn.mMissions{--tile:#2fe07a}
+#select #lobbyMain>#modeBtns .modeBtn small{display:block;font-size:11px;font-weight:700;opacity:.78;margin-top:2px;line-height:1.4}
+#select #lobbyMain>#modeBtns .modeBtn.selMode{background:linear-gradient(90deg,#ffd76e,#ffc400);color:#241a00;outline:none}
+#select #lobbyMain>#modeBtns .modeBtn.selMode small{opacity:.72}
+#select #lobbyMain>#modeBtns .modeBtn:active{transform:scale(.97)}
+/* بانرات الأحداث */
+#eventRail .evBanner,#eventRail #dailyBtn{position:relative;left:auto;right:auto;top:auto;bottom:auto;max-width:none;width:100%;border:none;border-radius:8px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);color:#fff;text-align:right;padding:10px 18px;cursor:pointer;overflow:hidden;font-weight:900;margin:0;min-height:60px}
+#eventRail #dailyBtn{background:linear-gradient(120deg,#0d7a3e,#17a86b 55%,#2fe07a);font-size:13.5px;line-height:1.5}
+#eventRail #dailyBtn.ready{animation:evPulse .8s ease-in-out infinite alternate;border:none}
+#eventRail #dailyBtn:disabled{background:linear-gradient(120deg,#2a2f45,#3a405c);opacity:.78;animation:none;cursor:default}
+@keyframes evPulse{from{filter:brightness(1)}to{filter:brightness(1.24)}}
+#eventRail .evBanner b{display:block;font-size:16.5px;line-height:1.3}
+#eventRail .evBanner small{display:block;font-size:11.5px;font-weight:700;opacity:.9;margin-top:1px}
+#eventRail .evMissions{background:linear-gradient(120deg,#3a1a7a,#7b2ff7 60%,#b45cff)}
+#eventRail .evRanked{background:linear-gradient(120deg,#8a5a00,#d8a017 55%,#ffc400);color:#2a1c00}
+#eventRail .evSurvival{background:linear-gradient(120deg,#7a0d2e,#c21847 55%,#ff5577)}
+#eventRail .evTag{position:absolute;top:0;inset-inline-end:16px;background:#ff3355;color:#fff;font-size:10.5px;font-weight:900;padding:2px 9px;border-radius:0 0 7px 7px;z-index:1}
+#eventRail .evRanked .evTag{background:#241a00;color:#ffd76e}
+#eventRail .evBanner::after,#eventRail #dailyBtn::after{content:'';position:absolute;top:0;bottom:0;width:42%;left:-60%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.32),transparent);transform:skewX(-18deg);animation:evShine 3.8s ease-in-out infinite;pointer-events:none}
+@keyframes evShine{0%,55%{left:-60%}85%,100%{left:130%}}
+#eventRail .evBanner:active,#eventRail #dailyBtn:active{transform:scale(.97)}
+/* البطل في النص */
+#showcase{gap:4px;margin-top:0}
+#showStage{height:min(310px,37dvh);width:min(330px,72vw)}
+.showArrow{width:42px;height:66px;border:none;border-radius:8px;background:rgba(8,10,30,.55);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);font-size:19px;color:#fff}
+.showArrow:active{background:rgba(255,196,0,.75);color:#241a00}
+#heroPlate{margin-top:4px;background:linear-gradient(180deg,rgba(8,10,30,.84),rgba(8,10,30,.66));border:1.5px solid rgba(255,255,255,.2);border-radius:12px;padding:7px 18px 8px;text-align:center;max-width:min(540px,94vw);backdrop-filter:blur(3px)}
+#showName{font-size:25px;margin:0;line-height:1.3}
+#showSkill{font-size:13px;color:#ffd76e;min-height:0;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#showPower{font-size:12px;color:#cdbfff;min-height:0}
+#showStory{font-size:12px;opacity:.88;min-height:0;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#showDots{margin-top:2px;font-size:12px;justify-content:center}
+#showUnlock{position:static;transform:none;margin-top:8px;font-size:15px;padding:10px 24px;border-radius:8px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);border:none;background:linear-gradient(180deg,#ffd76e,#ffc400);color:#241a00;font-weight:900;cursor:pointer}
+/* الشريط السفلي: صعوبة + اختيار شخصية + لعب كبير */
+#lobbyBottom{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;margin-top:10px;padding:2px 12px calc(122px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+#diffBtn{font-size:13.5px;font-weight:900;padding:9px 18px;border-radius:999px;border:1.5px solid rgba(255,153,85,.55);background:rgba(42,20,8,.85);color:#ffd9b0;cursor:pointer}
+#charStrip{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;max-width:96vw;margin:0;padding:4px;overflow:visible}
+.stripFace{width:45px;height:45px;border-radius:9px;border:2.5px solid rgba(255,255,255,.3);flex:none;cursor:pointer;padding:0;overflow:hidden;background:#0008}
+.stripFace.on{border-color:#ffc400;transform:translateY(-4px) scale(1.12);box-shadow:0 0 16px rgba(255,196,0,.6)}
+#playWrap{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:min(440px,94vw);z-index:6;display:flex;flex-direction:column;align-items:stretch;gap:6px;filter:drop-shadow(0 12px 24px rgba(255,150,0,.45))}
+#arenaBtn{align-self:center;font-size:12.5px;font-weight:900;padding:6px 16px;border-radius:7px;border:1.5px solid rgba(255,255,255,.3);background:rgba(8,10,30,.85);color:#fff;cursor:pointer}
+#select #playBtn{display:block;position:static;transform:none;width:100%;font-size:26px;font-weight:900;letter-spacing:.5px;padding:15px 12px;border:none;border-radius:6px;clip-path:polygon(16px 0,100% 0,calc(100% - 16px) 100%,0 100%);background:linear-gradient(180deg,#ffd76e,#ffc400 45%,#ff9500);color:#241a00;cursor:pointer;box-shadow:none;animation:evPulse 1s ease-in-out infinite alternate}
+#select #playBtn:active{transform:scale(.97)}
+#select .hint{padding:0 14px 6px}
+/* ===== بالعرض: لوبي فري فاير كامل على شاشة واحدة ===== */
+@media(orientation:landscape) and (min-width:680px){
+ #select{overflow:hidden;padding:0}
+ #select h1,#select p.sub,#rotateHint,#select .hint{display:none!important}
+ #profileBar{flex-wrap:nowrap;padding:7px 14px 12px}
+ #profFace{width:47px;height:47px}
+ #profNameRow{font-size:17px}
+ #lobbyMain{flex:1;min-height:0;max-width:none;display:grid;grid-template-columns:214px minmax(0,1fr) 232px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"menu hero events" "menu hero friends";gap:9px 12px;padding:0 12px}
+ #select #lobbyMain>#modeBtns{grid-area:menu;display:flex;flex-direction:column;gap:8px;width:auto;flex:none;justify-content:center;min-height:0}
+ #select #lobbyMain>#modeBtns .modeBtn{min-height:46px;max-height:96px;font-size:18.5px;padding:7px 20px 7px 12px}
+ #heroCol{grid-area:hero;overflow:hidden}
+ #showStage{height:clamp(170px,43dvh,440px);width:min(360px,34vw)}
+ #heroPlate{max-width:min(500px,46vw);padding:6px 16px 7px}
+ #showName{font-size:24px}
+ #eventRail{grid-area:events;display:flex;flex-direction:column;gap:8px}
+ #eventRail .evBanner,#eventRail #dailyBtn{min-height:52px;padding:8px 18px}
+ #select #lobbyMain>#sidePanel{grid-area:friends;display:block;position:static;width:auto;flex:none;align-self:stretch;max-height:none;min-height:0;overflow:auto;background:rgba(8,10,30,.78);border:1.5px solid rgba(255,255,255,.18);border-radius:12px;padding:9px 12px;touch-action:pan-y;backdrop-filter:blur(3px)}
+ #sidePanel h3{font-size:14.5px;color:#ffd76e;margin-bottom:5px}
+ .friendRow{display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid rgba(255,255,255,.1);font-size:12.5px;font-weight:700}
+ .friendRow .pts{margin-inline-start:auto;color:#ffd76e;font-size:11.5px}
+ #lobbyBottom{display:grid;grid-template-columns:216px minmax(0,1fr) 258px;align-items:end;gap:12px;margin:0;padding:2px 14px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #diffBtn{justify-self:start;margin-bottom:8px}
+ #charStrip{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:9px 6px 5px;scrollbar-width:thin;touch-action:pan-x}
+ .stripFace{width:46px;height:46px}
+ #playWrap{position:static;transform:none;width:auto}
+ #select #playBtn{font-size:27px;padding:14px 12px}
+ #arenaBtn{font-size:12px;padding:5px 14px}
+}
+@media(orientation:landscape) and (min-width:680px) and (max-width:960px){
+ #lobbyMain{grid-template-columns:184px minmax(0,1fr) 202px;gap:8px 9px;padding:0 9px}
+ #googleLbl{display:none}
+ #googleBtn{padding:8px 10px}
+ #lobbyBottom{grid-template-columns:184px minmax(0,1fr) 224px;padding-inline:10px}
+ .curPill{padding:5px 11px;font-size:13.5px}
+ #profRank{font-size:12px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #profileBar{padding:5px 12px 9px}
+ #profFace{width:40px;height:40px}
+ #profNameRow{font-size:15.5px}
+ #profLevel{font-size:11px}
+ #showStage{height:32dvh}
+ #heroPlate{padding:4px 14px 5px}
+ #showName{font-size:20px}
+ #showStory{display:none}
+ #showUnlock{margin-top:5px;font-size:13px;padding:7px 18px}
+ #select #lobbyMain>#modeBtns .modeBtn{min-height:0;font-size:15.5px;padding:5px 18px 5px 10px}
+ #select #lobbyMain>#modeBtns .modeBtn small{display:none}
+ #eventRail .evBanner,#eventRail #dailyBtn{min-height:42px;padding:6px 16px}
+ #eventRail .evBanner b{font-size:14.5px}
+ #eventRail .evBanner small{display:none}
+ #eventRail #dailyBtn{font-size:12px;line-height:1.4}
+ #select #playBtn{font-size:22px;padding:11px 10px}
+ .stripFace{width:40px;height:40px}
+ #diffBtn{font-size:12px;padding:7px 13px;margin-bottom:5px}
+}
+@media(orientation:landscape) and (max-height:400px){
+ #select #lobbyMain>#sidePanel{display:none}
+ #lobbyMain{grid-template-rows:minmax(0,1fr);grid-template-areas:"menu hero events"}
+ #eventRail{justify-content:center}
+ #showPower{display:none}
+}
+@media(max-width:640px){
+ #profStats{order:4;flex:1 1 100%;margin-inline-start:0;justify-content:flex-start}
+ #googleLbl{display:none}
+ #googleBtn{order:0;flex:none;width:auto;padding:9px 11px}
+ #showStage{height:min(240px,27dvh)}
+ #showStory{display:none}
+ #heroPlate{padding:6px 14px 7px}
+ #select h1{font-size:27px}
+ #select p.sub{font-size:13px}
+ #eventRail .evBanner b{font-size:15px}
+ #select #lobbyMain>#modeBtns .modeBtn{font-size:16.5px;min-height:58px;padding:7px 18px 7px 10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #lobbyHall .ffCloud,#eventRail .evBanner::after,#eventRail #dailyBtn::after,#eventRail #dailyBtn.ready,#select #playBtn{animation:none}
+}
+/* ===== بورتريه الموبايل: زر اللعب شريط سفلي في التخطيط، واللوبي يتمرر فوقه من غير ما يتغطى ===== */
+@media(orientation:portrait){
+ #select{overflow:hidden}
+ #select>*{flex:none}
+ #profileBar{padding-bottom:10px}
+ #lobbyMain{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;overscroll-behavior:contain;padding-bottom:14px;-webkit-overflow-scrolling:touch}
+ #lobbyMain>*{flex:none}
+ #eventRail #dailyBtn,#eventRail .evSurvival{grid-column:1/-1}
+ #lobbyBottom{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);align-items:center;gap:8px;margin-top:0;padding:10px 12px calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:linear-gradient(180deg,rgba(18,10,44,0),rgba(18,10,44,.9) 26%)}
+ #playWrap{display:contents}
+ #diffBtn{grid-area:1/1;justify-self:start;font-size:12.5px;padding:8px 13px;white-space:nowrap}
+ #arenaBtn{grid-area:1/2;justify-self:end;font-size:11.5px;padding:7px 10px;white-space:nowrap}
+ #charStrip{grid-area:2/1/3/3;flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;overflow-y:hidden;width:100%;max-width:100%;padding:6px 4px;touch-action:pan-x;scrollbar-width:none}
+ #charStrip::-webkit-scrollbar{display:none}
+ .stripFace{width:42px;height:42px}
+ #select #playBtn{grid-area:3/1/4/3;width:100%;filter:drop-shadow(0 10px 20px rgba(255,150,0,.45))}
+ #select .hint{display:none}
+}
+@media(orientation:portrait) and (max-width:640px){
+ #select h1{font-size:24px;margin-top:0}
+ #select p.sub{display:none}
+ #rotateHint{font-size:12px;padding:6px 12px;margin-top:4px}
+ #showStage{height:min(205px,24.5dvh)}
+ #showName{font-size:22px}
+}
 </style></head><body>
 <div id="vignette"></div><div id="grade"></div><div id="grain"></div>
-<div id="select"><div id="lobbyHall" aria-hidden="true"><span class="pillar p1"></span><span class="pillar p2"></span><span class="pillar p3"></span><span class="pillar p4"></span><span class="bannerArt b1">⚔️</span><span class="bannerArt b2">👑</span><span class="torchArt t1"></span><span class="torchArt t2"></span><span class="arch"></span></div>
+<div id="select"><div id="lobbyHall" aria-hidden="true"><span class="ffSun"></span><span class="ffCloud c1"></span><span class="ffCloud c2"></span><span class="ffCloud c3"></span><span class="ffMountains far"></span><span class="ffMountains near"></span><span class="ffGround"></span><span class="ffPlatform"></span></div>
 <div id="profileBar"><div id="profFace" class="avatarBox" aria-hidden="true">🦸</div>
  <div id="profInfo">
   <div id="profNameRow"><span id="profName"></span><button id="editName" aria-label="غيّر اسمك">✏️</button></div>
   <div id="profLevel"></div>
   <div class="xpWrap"><div id="profXp"></div></div>
  </div>
- <div id="profStats"><div id="profGold"></div><div id="profRank"></div></div>
+ <div id="profStats"><div class="curPill" id="profGold"></div><button id="goldPlus" aria-label="اكسب دهب من المهام" title="اكسب دهب من المهام">+</button><div class="curPill" id="profRank"></div></div>
 <button id="googleBtn" aria-label="حفظ البروفايل على الجهاز"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.7-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.7-.4-3.9z"/></svg><span id="googleLbl">تسجيل الدخول بجوجل</span></button>
 </div>
-<h1>⚔️ دنجين الأنمي 3D</h1><div id="rotateHint">📱➡️🔄 اللعبة أحلى بالعرض! لفّ موبايلك على جنبه عشان لوبي وأزرار زي كول أوف ديوتي</div>
-<p class="sub">لوبي الأبطال — اختر بطلك وانزل الدنجين... زعيم مستنيك كل ٥ طوابق 👑</p>
+<h1>⚔️ دنجين الأنمي 3D</h1><div id="rotateHint">📱 لفّ موبايلك بالعرض عشان اللوبي يبقى زي فري فاير: بطل في النص وقوائم على الجناب وزر لعب كبير</div>
+<p class="sub">اختر بطلك، خد مكافآت الأحداث، وانزل الدنجين — زعيم مستنيك كل ٥ طوابق 👑</p>
 <div id="lobbyMain">
 <div id="modeBtns">
  <button class="modeBtn main" id="modeDungeon">⚔️ الدنجين<small id="dungeonSub">طوابق ووحوش وزعيم كل ٥ طوابق</small></button>
  <button class="modeBtn ranked" id="modeRanked">🏆 رانكد<small>ساحات قتال • خصوم ذكاء اصطناعي</small></button>
- <button class="modeBtn" id="modeOnline" style="background:linear-gradient(135deg,#0a4d8a,#1293d8);border-color:#a8e0ff">🌐 أونلاين 3 ضد 3<small>ساحات • فريق ضد فريق ذكاء اصطناعي</small></button>
- <button class="modeBtn" id="modeSurvival" style="background:linear-gradient(135deg,#5c0d2a,#c21847);border-color:#ff9db8">🌊 النجاة<small>موجات وحوش لا نهائية • زعيم كل ٥ موجات</small></button>
+ <button class="modeBtn mOnline" id="modeOnline">🌐 أونلاين 3 ضد 3<small>ساحات • فريق ضد فريق ذكاء اصطناعي</small></button>
+ <button class="modeBtn mSurvival" id="modeSurvival">🌊 النجاة<small>موجات وحوش لا نهائية • زعيم كل ٥ موجات</small></button>
  <button class="modeBtn" id="modeChars">🦸 الشخصيات<small id="charsSub"></small></button>
- <button class="modeBtn" id="modeMissions" style="background:linear-gradient(135deg,#0d5c3a,#17a86b);border-color:#8dffc8">🎯 المهام والإنجازات<small id="missionsSub">مهام يومية ومكافآت</small></button>
+ <button class="modeBtn mMissions" id="modeMissions">🎯 المهام والإنجازات<small id="missionsSub">مهام يومية ومكافآت</small></button>
 </div>
 <div id="heroCol">
 <div id="showcase">
@@ -634,20 +832,27 @@ table#cloudBoard td.pts{text-align:left;font-weight:900;color:#ffdd88;white-spac
  <div id="showStage"><div id="showGlow"></div><div id="showFloor"></div><div id="showImg" aria-hidden="true">🔥</div><div id="showLock">🔒</div></div>
  <button class="showArrow" id="showPrev" aria-label="البطل اللي قبله">▶</button>
 </div>
+<div id="heroPlate">
 <div id="showName"></div>
 <div id="showSkill"></div>
 <div id="showPower"></div>
 <div id="showStory"></div>
-<button id="showUnlock"></button>
 <div id="showDots"></div>
-<div id="charStrip"></div>
+</div>
+<button id="showUnlock"></button>
+</div>
+<div id="eventRail" aria-label="الأحداث والمكافآت">
+<button id="dailyBtn"></button>
+<button class="evBanner evMissions" id="evMissions"><span class="evTag">حدث</span><b>🎯 مهام اليوم</b><small>خلّصها وخد دهب وخبرة</small></button>
+<button class="evBanner evRanked" id="evRanked"><span class="evTag">موسم</span><b>🏆 موسم الرانكد</b><small>اصعد في جدول الترتيب</small></button>
+<button class="evBanner evSurvival" id="evSurvival"><span class="evTag">جديد</span><b>🌊 حدث النجاة</b><small>موجات وحوش لا نهائية</small></button>
 </div>
 <div id="sidePanel"><h3>👥 الأصدقاء والترتيب</h3><div id="friendsList"></div></div>
 </div>
 <div id="lobbyBottom">
-<button id="dailyBtn"></button>
-<div id="playWrap"><button id="arenaBtn">🏟️ الساحة: عشوائية</button><button id="playBtn">▶️ العب</button></div>
 <button id="diffBtn">🔥 الصعوبة: عادية</button>
+<div id="charStrip" aria-label="اختر بطلك"></div>
+<div id="playWrap"><button id="arenaBtn">🏟️ الساحة: عشوائية</button><button id="playBtn">▶️ العب</button></div>
 </div>
 <p class="hint">📱 عصا شمال للحركة + أزرار ضرب يمين: هجوم وقوية وقفز وداش ومهارة<br>⌨️ WASD للحركة • مسافة هجوم • F ضربة قوية • G قفز • Shift داش • E مهارة<br>💨 داش في آخر لحظة = تفادي مثالي • 🛡️ صدّ في آخر لحظة = باري يدوّخ العدو • 💥 الضربة القوية بعنصر تاني = تفاعل عنصري</p></div>
 
@@ -6090,9 +6295,9 @@ function refreshLobby(){
  const today=new Date().toDateString(),db=$('dailyBtn');
  if(profile.lastDaily!==today){
   db.disabled=false;db.className='ready';
-  db.textContent='🎁 مكافأة اليوم: +150 🪙 و +50 ⭐ — دوس وخدها!';
+  db.textContent='🎁 مكافأة اليوم +150 🪙 +50 ⭐ — دوس وخدها!';
  }else{db.disabled=true;db.className='';
-  db.textContent='🎁 خدت مكافأة النهاردة — ارجع بكرة لمكافأة جديدة';}
+  db.textContent='🎁 مكافأة اليوم اتاخدت — ارجع بكرة';}
  showHero(showIdx,false);
  updateMissionsBadge();
  if(profile.unlocked.length>=HEROES.length)unlockAch('allHeroes');
@@ -6147,6 +6352,10 @@ function renderStrip(){
   b.onclick=()=>{ac();if(isUnlocked(i)){profile.selected=i;saveProfile();showHero(i);refreshLobby();}
    else if(tryUnlock(i)){showHero(i);refreshLobby();}};
   box.appendChild(b);});
+ const on=box.querySelector('.stripFace.on');
+ if(on&&box.scrollWidth>box.clientWidth){const br=box.getBoundingClientRect(),or2=on.getBoundingClientRect();
+  if(or2.left<br.left||or2.right>br.right)
+   box.scrollLeft+=(or2.left+or2.width/2)-(br.left+br.width/2);}
 }
 function markSelectedMode(){
  const map={dungeon:'modeDungeon',ranked:'modeRanked',online:'modeOnline',survival:'modeSurvival'};
@@ -6157,7 +6366,7 @@ function markSelectedMode(){
   selectedMode==='ranked'?'▶️ العب رانكد':selectedMode==='survival'?'▶️ العب النجاة':'▶️ العب الدنجين';
  const db2=$('diffBtn');if(db2)db2.textContent=diff().icon+' الصعوبة: '+diff().name+' (مكافآت ×'+diff().reward+')';
  const ab=$('arenaBtn');
- if(ab)ab.textContent='🏟️ ساحة الرانكد والأونلاين: '+arenaLabel()+' — دوس للتغيير';
+ if(ab)ab.textContent='🏟️ الساحة: '+arenaLabel()+' ▾';
 }
 function closePanels(){$('charsPanel').style.display='none';$('rankedPanel').style.display='none';$('missionsPanel').style.display='none';}
 function openPanel(id){closePanels();$(id).style.display='flex';
@@ -6237,6 +6446,10 @@ $('diffBtn').onclick=()=>{ac();profile.settings.difficulty=((profile.settings.di
 $('playBtn').onclick=()=>{ac();goLandscape();
  if(selectedMode==='ranked')openPanel('rankedPanel');
  else startGame(profile.selected,selectedMode);};
+$('goldPlus').onclick=()=>{ac();$('modeMissions').click();};
+$('evMissions').onclick=()=>{ac();$('modeMissions').click();};
+$('evRanked').onclick=()=>{ac();$('modeRanked').click();};
+$('evSurvival').onclick=()=>{ac();$('modeSurvival').click();};
 $('modeRanked').onclick=()=>{ac();selectedMode='ranked';markSelectedMode();openPanel('rankedPanel');};
 $('modeChars').onclick=()=>{ac();openPanel('charsPanel');};
 $('modeMissions').onclick=()=>{ac();openPanel('missionsPanel');};
