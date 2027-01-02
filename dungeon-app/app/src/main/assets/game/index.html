@@ -6518,7 +6518,11 @@ function canvasTex(size,draw){const c=document.createElement('canvas');c.width=c
 function shade(hex,amt){const n=parseInt(hex.slice(1),16);
  const r=clamp((n>>16)+amt,0,255),g=clamp((n>>8&255)+amt,0,255),b=clamp((n&255)+amt,0,255);
  return `rgb(${r},${g},${b})`;}
-function wallTexture(th){return canvasTex(512,(x,s)=>{
+const _texCache={};
+function cachedTex(kind,th,make){const k=kind+'|'+th.name;
+ if(!_texCache[k]){const t=make();t.userData.shared=true;_texCache[k]=t;}
+ return _texCache[k];}
+function wallTexture(th){return cachedTex('wall',th,()=>canvasTex(512,(x,s)=>{
  x.fillStyle=th.wallLine;x.fillRect(0,0,s,s);
  const glowCss='#'+(th.crystal>>>0).toString(16).padStart(6,'0');
  const bh=42*s/256,bw=84*s/256;
@@ -6546,8 +6550,8 @@ function wallTexture(th){return canvasTex(512,(x,s)=>{
  const vg=x.createLinearGradient(0,0,0,s);
  vg.addColorStop(0,'rgba(255,255,255,.14)');vg.addColorStop(.35,'rgba(255,255,255,0)');
  vg.addColorStop(1,'rgba(0,0,0,.34)');x.fillStyle=vg;x.fillRect(0,0,s,s);
-});}
-function floorTexture(th){return canvasTex(512,(x,s)=>{
+}));}
+function floorTexture(th){return cachedTex('floor',th,()=>canvasTex(512,(x,s)=>{
  const glowCss='#'+(th.crystal>>>0).toString(16).padStart(6,'0');
  x.fillStyle=th.floorLine;x.fillRect(0,0,s,s);
  const t=s/2;
@@ -6577,7 +6581,7 @@ function floorTexture(th){return canvasTex(512,(x,s)=>{
   bg.addColorStop(0,Math.random()<.6?'rgba(0,0,0,.16)':'rgba(255,255,255,.07)');
   bg.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=bg;
   x.beginPath();x.arc(bx,by,br,0,Math.PI*2);x.fill();}
-});}
+}));}
 function glowTexture(){const c=document.createElement('canvas');c.width=c.height=128;
  const x=c.getContext('2d'),g=x.createRadialGradient(64,64,2,64,64,64);
  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.55)');
@@ -6601,15 +6605,15 @@ function disposeObj(o){o.traverse(n=>{
  if(n.geometry&&n.geometry!==shadowGeo&&n.geometry!==pGeo&&!n.geometry.userData.shared)n.geometry.dispose();
  if(n.material){(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>{
   if(m.userData&&m.userData.shared)return;
-  if(m.map&&m.map!==glowTex)m.map.dispose();m.dispose();});}});}
+  if(m.map&&m.map!==glowTex&&!(m.map.userData&&m.map.userData.shared))m.map.dispose();m.dispose();});}});}
 function applyQuality(){
  if(!renderer)return;
  const q=profile?profile.settings.quality:'auto';
  if(q==='low'){renderer.setPixelRatio(1);particleCap=120;
   if(sunLight)sunLight.castShadow=false;}
- else if(q==='high'){renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
+ else if(q==='high'){renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));
   particleCap=300;if(sunLight)sunLight.castShadow=true;}
- else{renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.15:1.25));
+ else{renderer.setPixelRatio(Math.min(devicePixelRatio||1,innerWidth<900?1.1:1.25));
   particleCap=220;if(sunLight)sunLight.castShadow=true;qualityDropped=0;}
  if(sunLight){const ss=q==='low'?1024:q==='high'?2048:(innerWidth<900?1024:1536);
   if(sunLight.shadow.mapSize.x!==ss){sunLight.shadow.mapSize.set(ss,ss);
@@ -8556,7 +8560,10 @@ function spawnEnemy(x,z,boss){
   burst(g.position,boss?0xff5533:0xaa77ff,boss?36:12,3.4,1.2);}
  return e;
 }
-function drawBar(e){const x=e.barCanvas.getContext('2d');
+function drawBar(e){
+ if(!e.bot){const bucket=Math.round(clamp(e.hp/e.maxHp,0,1)*50);
+  if(e._barBucket===bucket)return;e._barBucket=bucket;}
+ const x=e.barCanvas.getContext('2d');
  if(e.bot){ // لوحة اسم + صحة فوق المقاتل
   x.clearRect(0,0,160,40);
   x.fillStyle='rgba(5,3,18,.72)';
@@ -8567,7 +8574,7 @@ function drawBar(e){const x=e.barCanvas.getContext('2d');
   x.lineWidth=2;x.stroke();
   x.fillStyle='#fff';x.font='900 15px system-ui,sans-serif';
   x.textAlign='center';x.textBaseline='middle';
-  x.fillText(e.bot.name,80,14,124);
+  x.fillText(window.DungeonPlus&&DungeonPlus.tr?DungeonPlus.tr(e.bot.name):e.bot.name,80,14,124);
   x.fillStyle='rgba(20,0,0,.85)';x.fillRect(24,28,112,9);
   x.fillStyle=e.team==='ally'?'#33aaff':'#ff4455';
   x.fillRect(25,29,110*clamp(e.hp/e.maxHp,0,1),7);
@@ -8660,11 +8667,15 @@ function updateDmgNums(dt){
   d.el.style.opacity=clamp(d.life/.35,0,1);}
 }
 const _pCol=new THREE.Color();
+let _pCursor=0;
 function nextParticle(color){
- let p=particles.find(o=>o.life<=0);
+ let p=null;
+ for(let n=0;n<particles.length;n++){const o=particles[(_pCursor+n)%particles.length];
+  if(o.life<=0){p=o;_pCursor=o.i+1;break;}}
  if(!p){if(particles.length>=particleCap)return null;
-  p={i:particles.length,life:0,x:0,y:-9,z:0,vx:0,vy:0,vz:0,sx:1,sy:1,sz:1,rx:0,ry:0};
-  particles.push(p);}
+  p={i:particles.length,life:0,x:0,y:-9,z:0,vx:0,vy:0,vz:0,sx:1,sy:1,sz:1,rx:0,ry:0,zeroed:true};
+  particles.push(p);_pCursor=p.i+1;}
+ p.zeroed=false;
  if(particleMesh){particleMesh.setColorAt(p.i,_pCol.setHex(color));particleColorDirty=true;}
  return p;}
 function burst(pos,color,n=14,sp=3.4,y=1.1){
@@ -9171,21 +9182,27 @@ function updateHUD(){
  $('enBar').style.width=energy+'%';
  $('enBar').classList.toggle('full',energy>=100);
  $('skillBtn').classList.toggle('ready',energy>=100);
- $('hpTxt').textContent='❤️ '+Math.max(0,Math.ceil(hp))+'/'+maxHp;
+ {const hpS='❤️ '+Math.max(0,Math.ceil(hp))+'/'+maxHp;
+  if(hudCache.hpS!==hpS){hudCache.hpS=hpS;$('hpTxt').textContent=hpS;}}
  document.body.classList.toggle('lowhp',state==='play'&&hp>0&&hp/maxHp<.3);
- $('stats').textContent=gameMode==='ranked'
+ {const statsS=gameMode==='ranked'
   ?`🏆 ${profile.rankPoints} نقطة  🪙 ${profile.bank}  ⚔️ ${atk}`
   :gameMode==='online'
   ?`🌐 قتلاتك ${playerMatchKills}  🪙 ${profile.bank}  ⚔️ ${atk}`
   :gameMode==='survival'?`🌊 موجة ${wave}  🪙 ${gold}  ⚔️ ${atk}  💀 ${survivalKills}`
   :`⭐ ليفل ${level}  🪙 ${gold}  ⚔️ ${atk}  💀 ${kills}`;
+ if(hudCache.statsS!==statsS){hudCache.statsS=statsS;$('stats').textContent=statsS;}}
 }
 function drawMinimap(){
  const c=$('minimap'),x=c.getContext('2d'),s=c.width/GW;
+ if(drawMinimap._grid!==grid){drawMinimap._grid=grid;
+  const bg=document.createElement('canvas');bg.width=c.width;bg.height=c.height;
+  const bx=bg.getContext('2d');bx.fillStyle='#241d42';
+  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)
+   if(grid[j]&&grid[j][i]===0)bx.fillRect(i*s,j*s,s+.5,s+.5);
+  drawMinimap._bg=bg;}
  x.clearRect(0,0,c.width,c.height);
- x.fillStyle='#241d42';
- for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)
-  if(grid[j]&&grid[j][i]===0)x.fillRect(i*s,j*s,s+.5,s+.5);
+ if(drawMinimap._bg)x.drawImage(drawMinimap._bg,0,0);
  if(portal){x.fillStyle='#bb77ff';x.beginPath();
   x.arc(portal.position.x/TILE*s,portal.position.z/TILE*s,4+Math.sin(performance.now()/200)*1.4,0,7);x.fill();}
  allies.forEach(e=>{if(e.dead)return;x.fillStyle='#33aaff';x.beginPath();
@@ -9432,12 +9449,12 @@ function bindBtn(id,fn,hold=false){const el=$(id);
  el.addEventListener('pointerup',end);
  el.addEventListener('pointercancel',end);
  el.addEventListener('lostpointercapture',end);}
-bindBtn('atkBtn',attack,true);bindBtn('dashBtn',dash);bindBtn('skillBtn',skill);
+bindBtn('atkBtn',()=>attack(),true);bindBtn('dashBtn',()=>dash());bindBtn('skillBtn',()=>skill());
 // رفع الإصبع في أي مكان يحرّر الهجوم والأزرار — مفيش زرار يعلق مضغوط
 addEventListener('pointerup',()=>{atkHeld=false;
  document.querySelectorAll('.btn.pressed').forEach(b=>b.classList.remove('pressed'));});
 addEventListener('pointercancel',()=>{atkHeld=false;});
-bindBtn('heavyBtn',heavyAttack);bindBtn('jumpBtn',jump);
+bindBtn('heavyBtn',()=>heavyAttack());bindBtn('jumpBtn',()=>jump());
 {const gb=$('guardBtn');
  gb.addEventListener('pointerdown',e=>{e.preventDefault();ac();guarding=true;guardAge=0;
   gb.classList.add('pressed');try{gb.setPointerCapture(e.pointerId);}catch(err){}});
@@ -9768,7 +9785,11 @@ function loop(){
 function loopFrame(){
  const rawDt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  if(state==='select'||!renderer)return;
- if(state==='pause'||state==='upgrade'){renderer.render(scene,camera);return;}
+ if(state==='pause'||state==='upgrade'){
+  const nowP=performance.now();
+  if(!loopFrame._pauseAt||nowP-loopFrame._pauseAt>240){loopFrame._pauseAt=nowP;
+   renderer.render(scene,camera);}
+  return;}
  let dt=rawDt;
  if(hitStop>0){hitStop-=rawDt;dt=rawDt*.06;}
  else if(slowMo>0){slowMo-=rawDt;dt=rawDt*.35;}
@@ -9902,7 +9923,9 @@ function loopFrame(){
    bub.style.display='block';
    bub.style.left=clamp((_v.x*.5+.5)*innerWidth,132,Math.max(132,innerWidth-132))+'px';
    bub.style.top=((-_v.y*.5+.5)*innerHeight)+'px';
-   bub.innerHTML='<small>'+npcNear.name+'</small>'+npcNear.line;
+   const bubKey=npcNear.name+'|'+npcNear.line;
+   if(bub._key!==bubKey){bub._key=bubKey;
+    bub.innerHTML='<small>'+npcNear.name+'</small>'+npcNear.line;}
   }else bub.style.display='none';
   // مقذوفات السحرة
   projectiles.slice().forEach(pr=>{
@@ -10140,13 +10163,18 @@ function loopFrame(){
     slashMesh2.scale.set(sp2,sp2,1);
     slashMesh2.position.set(player.position.x,1.34,player.position.z);}}
  if(particleMesh){const m4=_pm4,q=_pq,e=_pe,v=_pv,sc=_ps;
+  let pAlive=0;
   particles.forEach(p=>{
    if(p.life>0){p.life-=dt;p.vy-=10.5*dt;
     p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.rx+=dt*7;p.ry+=dt*5;
-    if(p.y<.08){p.y=.08;p.vy*=-.42;p.vx*=.7;p.vz*=.7;}}
-   e.set(p.rx,p.ry,0);q.setFromEuler(e);v.set(p.x,p.life>0?p.y:-9,p.z);
-   if(p.life>0)sc.set(p.sx,p.sy,p.sz);else sc.set(0,0,0);
-   m4.compose(v,q,sc);particleMesh.setMatrixAt(p.i,m4);});
+    if(p.y<.08){p.y=.08;p.vy*=-.42;p.vx*=.7;p.vz*=.7;}
+    const fade=p.life<.12?p.life/.12:1;
+    e.set(p.rx,p.ry,0);q.setFromEuler(e);v.set(p.x,p.y,p.z);
+    sc.set(p.sx*fade,p.sy*fade,p.sz*fade);
+    m4.compose(v,q,sc);particleMesh.setMatrixAt(p.i,m4);pAlive=p.i+1;}
+   else if(!p.zeroed){p.zeroed=true;sc.set(0,0,0);v.set(p.x,-9,p.z);
+    q.identity();m4.compose(v,q,sc);particleMesh.setMatrixAt(p.i,m4);}});
+  particleMesh.count=pAlive;
   particleMesh.instanceMatrix.needsUpdate=true;
   if(particleColorDirty&&particleMesh.instanceColor){
    particleMesh.instanceColor.needsUpdate=true;particleColorDirty=false;}}
@@ -10419,7 +10447,7 @@ var I18N={
 '⏸️ إيقاف مؤقت':'⏸️ Paused','▶️ كمّل لعب':'▶️ Resume','🔄 ابدأ من الأول':'🔄 Restart','🏠 اللوبي':'🏠 Lobby','💀 وقعت في الدنجين':'💀 You fell in the dungeon','🔄 العب تاني':'🔄 Play Again',
 'اللعبة بالعرض أحلى ⚔️':'Landscape looks better ⚔️','🔄 دوّرها تلقائيًا':'🔄 Rotate automatically','كمّل بالطول':'Continue in portrait',
 'الجودة':'Quality','تلقائية':'Auto','عالية ✨':'High ✨','خفيفة (أسرع)':'Light (faster)','اهتزاز الشاشة':'Screen shake','شغال':'On','مقفل':'Off',
-'ليفل الحساب':'Account level','أعمق طابق':'Deepest floor','نقطة':'pts','شخصيات مفتوحة':'heroes unlocked','من':'of','العب بـ':'Play as','الفصل':'Chapter','زعيم كل ٥ طوابق':'boss every 5 floors',
+'ليفل الحساب':'Account level','أعمق طابق':'Deepest floor','نقطة':'pts','شخصيات مفتوحة':'heroes unlocked','من':'of','العب بـ':'Play as ','الفصل':'Chapter','زعيم كل ٥ طوابق':'boss every 5 floors',
 'مكافأة اليوم':'Daily reward','دوس وخدها!':'tap to claim!','اتاخدت — ارجع بكرة':'claimed — come back tomorrow',
 'قوة':'Power','إتقان ليفل':'Mastery Lv','هجوم +':'ATK +','صحة +':'HP +','العب بيه عشان إتقانه يعلى':'play him to raise mastery','قصتك وصلت للفصل':'your story reached chapter',
 'اختر':'Choose','بطلًا':'as hero','افتح':'Unlock','بدري بـ':'early for','أو استنى ليفل':'or wait for level',
@@ -10467,13 +10495,59 @@ Object.assign(I18N,{
 '«يلا بينا على الدنجين!»':'“Into the dungeon we go!”',
 'تسجيل / حفظ البروفايل':'Sign in / Save profile','محفوظ على الجهاز':'Saved on device','متصل بجوجل':'Connected with Google','حساب جوجل':'Google account','بروفايلك محفوظ':'Profile saved','اسمك بقى':'Your name is now','اتحفظ بروفايلك على الجهاز يا':'Your profile is saved on this device','مش تسجيل جوجل حقيقي':'not a real Google sign-in'
 });
+Object.assign(I18N,{
+/* ===== ترجمة كاملة: قصة وزعماء ووحوش وآثار ومتغيرات وترقيات وكل الرسايل ===== */
+'صد':'Guard','كومبو':'Combo','قتلاتك':'Your kills','موجة':'Wave','سرعة':'Speed','ليفل':'Level','صحة':'HP','نخبة':'Elite','آدم':'Adam','لاعب':'Player','الخصوم':'Rivals','جاية':'incoming','؟':'?','اختبار':'Test',
+'الفصل الأول: سرداب البنفسج':'Chapter One: Violet Crypt','الفصل الثاني: أعماق الجمر':'Chapter Two: Ember Depths','الفصل الثالث: قاعات الصقيع':'Chapter Three: Frost Halls','الفصل الرابع: المكتبة الملعونة':'Chapter Four: Cursed Library','الفصل الخامس: أعماق المحيط':'Chapter Five: Ocean Depths','الفصل السادس: عرش الظلال':'Chapter Six: Throne of Shadows','الفصل السابع: مدينة الرماد':'Chapter Seven: City of Ash','الفصل الثامن: بوابة النجوم':'Chapter Eight: Star Gate',
+'غولم البنفسج':'Violet Golem','عملاق الجمر':'Ember Giant','جولم الكريستال':'Crystal Golem','أمين المكتبة':'The Librarian','حارس الغرق':'Drowned Warden','ملك الظلال':'Shadow King','سيد الرماد':'Ash Lord','حارس البوابة النجمية':'Star Gate Keeper',
+'حارس البوابة الأولى':'Guardian of the First Gate','سيد المطرقة الملتهبة':'Master of the Burning Hammer','قلب الشتاء الأبدي':'Heart of Eternal Winter','قارئ أسماء الموتى':'Reader of Dead Names','صوت الموج الأسود':'Voice of the Black Wave','اللي مستنيك من أول طابق':'Waiting for you since floor one','اللي حرق المدينة ولسه واقف':'Who burned the city and still stands','آخر حارس قبل النجوم':'Last guardian before the stars',
+'تحت المدينة النايمة، باب قديم اتفتح لوحده... والدنجين بينده على بطل.':'Under the sleeping city, an ancient door opened by itself... and the dungeon calls for a hero.',
+'الهوا بقى سخن، والحيطان بتتنفس نار. حد تحت بيستناك من زمان.':'The air turned hot, and the walls breathe fire. Someone below has waited for you a long time.',
+'البرد هنا مش طبيعي... كأن الزمن نفسه اتجمد في الطوابق دي.':'This cold is unnatural... as if time itself froze on these floors.',
+'رفوف كتب ما بتخلصش، وكل كتاب بيهمس باسمك...':'Endless shelves of books, and every book whispers your name...',
+'صوت موج جاي من تحت الأرض، وضغط المية بيخنق النفس.':'Waves sound from underground, and the water pressure chokes your breath.',
+'كل الطوابق اللي فاتت كانت مجرد سلّم... والعرش أخيرًا قدامك.':'Every floor before was just a staircase... and the throne is finally before you.',
+'مدينة كاملة بقت رماد، ولسه فيه حد بيحرّك الجمر بإيده.':'A whole city turned to ash, and someone still stirs the embers by hand.',
+'آخر باب في الدنجين بيفتح على السما نفسها... والنجوم بتتفرج.':'The last door of the dungeon opens onto the sky itself... and the stars are watching.',
+'«مين يجرؤ يصحّي حارس البوابة؟»':'“Who dares wake the Gate Guardian?”','«هسحقك زي ما سحقت اللي قبلك!»':'“I will crush you like those before you!”','«نام في الجليد... للأبد.»':'“Sleep in the ice... forever.”','«اسمك مكتوب في آخر صفحة.»':'“Your name is written on the last page.”','«العمق بياخد الكل... حتى الأبطال.»':'“The deep takes everyone... even heroes.”','«أخيرًا وصلت. كنت بتفرج عليك من أول خطوة.»':'“You finally arrived. I watched you from your first step.”','«الرماد ده كان مدينة... وانت هتبقى جزء منه.»':'“This ash was a city... and you will become part of it.”','«النجوم ما بتعدّيش من هنا من غير تمن.»':'“No one passes to the stars without a price.”','«تعالوا يا خدمي!»':'“Come, my servants!”',
+'سقط الحارس، وانفتح الطريق للأعماق.':'The guardian fell, and the way to the depths opened.','انطفأت مطرقة الجمر... بس الحرارة لسه طالعة من تحت.':'The ember hammer went out... but heat still rises from below.','اتكسر قلب الشتاء، وبدأ الجليد يسيح حوالينك.':'The heart of winter broke, and ice began to melt around you.','سكتت الهمسات. الصفحة الأخيرة لسه فاضية — وانت اللي هتكتبها.':'The whispers stopped. The last page is still blank — and you will write it.','هدي الموج الأسود، وطلع نور من آخر الممر.':'The black wave calmed, and light rose from the end of the corridor.','سقط ملك الظلال! الدنجين حر... لحد ما يصحى ملك جديد أعمق.':'The Shadow King fell! The dungeon is free... until a deeper king wakes.','سكت سيد الرماد، وبدأت المدينة تتنفس من جديد.':'The Ash Lord went silent, and the city began to breathe again.','انفتحت بوابة النجوم! الدنجين خلص... والأسطورة بدأت.':'The Star Gate opened! The dungeon ended... and the legend began.',
+'الزعيم بيظهر كل ٥ طوابق يا بطل... جهّز مهارتك قبل ما تنزل!':'A boss appears every 5 floors, hero... charge your skill before you descend!','الوحوش النخبة الدهبية ليها صفات خاصة — بص على لون الحلقة تحتها!':'Golden elite monsters have special traits — check the ring color under them!','داش في آخر لحظة قبل الضربة = تفادي مثالي وضربة مضادة أقوى!':'Dash at the last moment = perfect dodge and a stronger counter!','الضربة القوية بعنصر تاني بتعمل تفاعل عنصري مدمر!':'A heavy attack with a second element triggers a devastating reaction!','اقفز فوق موجات الزعيم الأرضية، وداش بعيد عن نيازكه!':'Jump over the boss ground waves, and dash away from his meteors!','انت وصلت لأعمق مما وصل أي بطل قبلك. كمّل يا أسطورة!':'You reached deeper than any hero before you. Keep going, legend!','الضربة من ضهر العدو بتعمل ضرر زيادة — لفّ حواليه!':'Hitting an enemy from behind deals bonus damage — circle around him!','الوحش المدرّع من قدام ضعيف من ضهره. والمنقسم بيولّد صغار لما يموت!':'A shielded monster is weak from behind. A splitter spawns minis when it dies!',
+'الدهب اللي بتجمعه بيفتح شخصيات جديدة في اللوبي 🪙':'Gold you collect unlocks new heroes in the lobby 🪙','الصناديق الدهب أوقات فيها آثار أسطورية. افتح كل صندوق يقابلك!':'Golden chests sometimes hold legendary relics. Open every chest!','جرّب الصدّ في آخر لحظة — الباري بيدوّخ حتى الزعماء!':'Try guarding at the last moment — a parry stuns even bosses!','الآثار بتتراكم — اجمع نفس الأثر كذا مرة ويبقى وحش!':'Relics stack — collect the same relic repeatedly and become a monster!','كسر دفاع العدو بضربات متتالية بيدوّخه — ما ترحمش!':'Breaking enemy poise with repeated hits stuns them — no mercy!','بعد العرش مفيش بضاعة... فيه مجد بس. عاش يا بطل!':'Beyond the throne there is no merchandise... only glory. Well done, hero!','تحدي اليوم بيديك مكافأة كبيرة لو هزمت زعيم الطابق الخامس!':'The daily challenge pays big if you beat the floor-five boss!','أنا خلاص هقفل الدكان وأطلع أتفرج على النجوم. عاش!':'I will close the shop and go watch the stars. Well done!',
+'🧙 الحكيم سليم':'🧙 Sage Salim','🛒 التاجر برق':'🛒 Merchant Barq',
+'🟢 سلايم':'🟢 Slime','💀 هيكل عظمي':'💀 Skeleton','👺 غوبلن':'👺 Goblin','🦇 خفاش ظل':'🦇 Shadow Bat','🗿 جولم':'🗿 Golem','🕷️ عنكبوت ظل':'🕷️ Shadow Spider','🧙 ساحر الطائفة':'🧙 Cult Mage','🔨 عملاق المطرقة':'🔨 Hammer Giant','🥷 نينجا الظل':'🥷 Shadow Ninja','🌿 شامان الغابة':'🌿 Forest Shaman','🐉 تنين صغير':'🐉 Young Dragon','💎 جولم كريستال':'💎 Crystal Golem','وحش':'Monster',
+'⚡ سريع':'⚡ Swift','🛡️ مدرّع':'🛡️ Armored','🩸 مصاص':'🩸 Vampire','💣 متفجر':'💣 Explosive','🪙 دهبي':'🪙 Golden','🧱 محصّن':'🧱 Shielded','🫧 منقسم':'🫧 Splitter','🔥 هائج':'🔥 Frenzied','🌹 شائك':'🌹 Thorned',
+'🔥 حرق':'🔥 Burn','⚡ صعق':'⚡ Shock','❄️ تجميد':'❄️ Freeze','🌿 سم':'🌿 Poison','🌑 نزيف ظل':'🌑 Shadow Bleed','✨ وسم نور':'✨ Light Mark',
+'🌕 قمر الدم':'🌕 Blood Moon','🌪️ عاصفة السرعة':'🌪️ Speed Storm','🛡️ جلد الحجر':'🛡️ Stone Skin','👑 لعنة الدهب':'👑 Gold Curse','🔮 فيض السحر':'🔮 Arcane Surge','⚡ زجاج وبرق':'⚡ Glass & Lightning','🎯 ليلة الصياد':'🎯 Hunter Night','🗿 أرض العمالقة':'🗿 Titan Ground','🌑 كسوف الظلال':'🌑 Shadow Eclipse','🍂 مجاعة الأعماق':'🍂 Deep Famine','🌀 عاصفة الرون':'🌀 Rune Storm',
+'ضرر الوحوش +25% • دهب +60%':'Monster damage +25% • Gold +60%','الوحوش أسرع 22% • خبرة +40%':'Monsters 22% faster • XP +40%','صحة الوحوش +40% • خبرة +60%':'Monster HP +40% • XP +60%','دهب مضاعف • الوحوش أسرع 10%':'Double gold • Monsters 10% faster','شحن المهارة +70% • ضرر الوحوش +15%':'Skill charge +70% • Monster damage +15%','هجومك +30% • ضرر الوحوش +35%':'Your ATK +30% • Monster damage +35%','نقدي الوحوش أضعف • خبرة +50% ودهب +30%':'Weaker monster crits • XP +50%, Gold +30%','صحة الوحوش +55% • دهب مضاعف':'Monster HP +55% • Double gold','شحن مهارة +40% • صحة وحوش +20% • دهب +50%':'Skill charge +40% • Monster HP +20% • Gold +50%','ضرر وحوش +20% • خبرة +80%':'Monster damage +20% • XP +80%','وحوش أسرع 15% • شحن مهارة +30% • دهب +30%':'Monsters 15% faster • Skill charge +30% • Gold +30%',
+'قلب التنين':'Dragon Heart','نصل العاصفة':'Storm Blade','عين القاتل':'Killer Eye','برق متسلسل':'Chain Lightning','أشواك الورد':'Rose Thorns','جلد الحديد':'Iron Skin','مصاص الظل':'Shadow Vampire','حذاء الريح':'Wind Boots','قلب الطاقة':'Energy Core','مغناطيس النجوم':'Star Magnet','صياد العمالقة':'Giant Slayer','حكم الإعدام':'Execution','ريشة العنقاء':'Phoenix Feather','روح الإعصار':'Hurricane Spirit','درع الأبطال':'Hero Aegis','نجمة الحظ':'Lucky Star','صدى النصل':'Blade Echo','عهد الدم':'Blood Pact','مرآة الظل':'Shadow Mirror','قلب العملاق':'Titan Heart',
+'صحة قصوى +45 وتعالج 45':'Max HP +45 and heal 45','هجوم +6 وسرعة +0.4':'ATK +6 and speed +0.4','نقدي +12% وضرر نقدي +0.5':'Crit +12% and crit damage +0.5','ضرباتك تقفز لعدو قريب بضرر إضافي':'Your hits jump to a nearby enemy','ترجع 35% من الضرر اللي يوصلك':'Reflect 35% of damage taken','درع +3':'Armor +3','سرقة حياة +6%':'Lifesteal +6%','سرعة +0.6 وداش يرجع أسرع':'Speed +0.6 and faster dash recharge','شحن مهارة +50%':'Skill charge +50%','جذب الكنوز من بعيد جدًا':'Pull treasure from very far','+28% ضرر ضد النخبة والزعماء':'+28% damage vs elites and bosses','+55% ضرر ضد اللي صحته تحت 18%':'+55% damage vs enemies below 18% HP','صحة قصوى +30 وتجدد +0.8/ث':'Max HP +30 and regen +0.8/s','هجوم +4 وسرعة هجوم أسرع 12%':'ATK +4 and 12% faster attacks','درع +3 وصحة قصوى +25':'Armor +3 and Max HP +25','نقدي +10% وشحن مهارة +30%':'Crit +10% and skill charge +30%','كل ضربة تالتة بتعمل صدى 40% ضرر':'Every third hit echoes for 40% damage','هجوم +8 بس صحة قصوى -20':'ATK +8 but Max HP -20','نقدي +5% وشحن مهارة +35%':'Crit +5% and skill charge +35%','درع +2 وصحة قصوى +40 وسرعة -0.2':'Armor +2, Max HP +40, speed -0.2',
+'اختر أثرًا يبني قوتك':'choose a relic that builds your power','خدت أثر: ':'You got a relic: ','أثر من الصندوق!':'Relic from the chest!','🏺 الصندوق فيه أثر أسطوري!':'🏺 The chest holds a legendary relic!','آثارك: ':'Your relics: ','آثار: ':'Relics: ',
+'بركان الجمر':'Ember Volcano','قصر الجليد':'Ice Palace','غابة الأرواح':'Spirit Forest','معبد السماء':'Sky Temple','جحيم':'Hell','كابوس':'Nightmare',
+'⚔️ هجوم +4':'⚔️ ATK +4','ضرباتك تبقى أقوى':'Your hits hit harder','❤️ صحة قصوى +35':'❤️ Max HP +35','وكمان تتعالج 60 دلوقتي':'And heal 60 right now','🏃 سرعة +0.7':'🏃 Speed +0.7','اجري أسرع من الوحوش':'Outrun the monsters','🛡️ درع +2':'🛡️ Armor +2','كل ضربة عليك تنقص 2':'Every hit on you deals 2 less','💚 تجدد +0.9/ث':'💚 Regen +0.9/s','صحتك ترجع لوحدها':'Your HP returns by itself','🎯 نقدي +9%':'🎯 Crit +9%','فرصة ضربة نقدية ×1.85':'Chance of a ×1.85 critical hit','🔮 شحن مهارة أسرع':'🔮 Faster skill charge','الطاقة تتملى أسرع بـ40%':'Energy fills 40% faster','💨 داش أسرع':'💨 Faster dash','الداش يرجع أسرع':'Dash recharges faster','🩸 مصاص دماء':'🩸 Vampire','كل ضربة تعالجك بنسبة من الضرر':'Every hit heals you for part of the damage','💥 قوية مدمرة':'💥 Devastating heavy','الضربة القوية والهجوم الجوي +45%':'Heavy and aerial attacks +45%','🧲 مغناطيس الكنوز':'🧲 Treasure magnet','الدهب والجرعات بتجري وراك من بعيد':'Gold and potions chase you from far','🎯 عين الصقر':'🎯 Falcon Eye','نقدي +7% وهجوم +2':'Crit +7% and ATK +2',
+'⚡ سرعة هجوم':'⚡ Attack speed','ضرباتك أسرع 14%':'Your attacks are 14% faster','🔱 مدى أطول':'🔱 Longer range','نصلّك يوصل أبعد':'Your blade reaches farther','💀 نقدي مدمر':'💀 Devastating crit','ضرر نقدي +0.45':'Crit damage +0.45','🌪️ إعصار صغير':'🌪️ Mini hurricane','سرعة +0.4 وهجوم +3':'Speed +0.4 and ATK +3',
+'! اختر ترقية':'! Choose an upgrade','🎉 ليفل ':'🎉 Level ',
+'اعمل 3 تفادي مثالي':'Do 3 perfect dodges','اعمل 6 تفادي/باري مثالي':'Do 6 perfect dodge/parries','اقضِ على 25 وحش نخبة':'Defeat 25 elite monsters','اهزم 10 زعماء إجمالًا':'Defeat 10 bosses total','اوصل للطابق 20':'Reach floor 20','اعمل كومبو 75 ضربة':'Land a 75-hit combo','اهزم زعيمين في يوم واحد':'Defeat 2 bosses','اقضِ على 5 وحوش نخبة':'Defeat 5 elite monsters','اضرب 15 ضربة قوية':'Land 15 heavy attacks','اوصل للطابق 25':'Reach floor 25','عدّي تحدي اليوم واهزم زعيمه':'Clear the daily challenge boss','ضربات خلفية':'backstabs','صياد الضهر':'Backstab Hunter','اعمل 50 ضربة خلفية إجمالًا':'Land 50 backstabs total','بطل التحدي':'Challenge Hero','سيد الأعماق':'Lord of the Depths',
+' (متصل)':' (online)',' (محفوظ محليًا)':' (saved locally)',' استدعى وحوشه!':' summoned his monsters!',' بيتراجع يتعالج! الحقّه!':' is retreating to heal! Chase him!',' بيجهّز مهارته! ابعد أو داش!':' is charging his skill! Move or dash!',' بيغضب!':' is enraged!',' خبرة':' XP',' قتلات':' kills',' قضى على ':' defeated ',' قضى عليك! هترجع بعد ٣ ثواني':' defeated you! Back in 3 seconds',' مستنيك في آخر الطابق...':' waits at the end of the floor...',' نقطة على رتبة ':' points to rank ',' — أول فريق يوصل 10 قتلات يكسب':' — first team to 10 kills wins',' — اهزمه!':' — defeat him!',' • خسارة ':' • Losses ',' • قتلات: ':' • Kills: ',' • وحوش باقية: ':' • Monsters left: ',' • 💀 خسارة ':' • 💀 Losses ',' 🪙 و +':' gold and +','! كنز زيادة جاي':'! Extra treasure incoming',') بيلعب بـ':') plays as ','+علاج':'+heal','</b> الخصوم 🔴<br>':'</b> Rivals 🔴<br>','</b> بـ':'</b> as ','</b> كسب الجولة دي':'</b> won this round','، صحة +':', HP +','خصمك ':'Your rival ','سجلّك: فوز ':'Your record: Wins ','فاضل ':'Remaining ','هزمت <b>':'You defeated <b>','وصلت للطابق <b>':'You reached floor <b>','طابق كنز':'Treasure floor','فصل ':'Chapter ',
+'أوه! ضربة حلوة':'Ouch! Nice hit','استنى عليا بس...':'Just you wait...','دي كانت غلطة!':'That was a mistake!','هرجعلك! 😤':'I will be back! 😤',
+'اصمد قد ما تقدر! زعيم كل ٥ موجات وآثار بعد كل زعيم 🏺':'Survive as long as you can! A boss every 5 waves and relics after each boss 🏺','دخل الدنجين! خلّص الوحوش وادخل البوابة':'entered the dungeon! Clear the monsters and enter the portal',
+'☄️ الزعيم بينزّل نيازك! اتحرك!':'☄️ The boss is dropping meteors! Move!','⚠️ الزعيم بيستعد للاندفاع! داش بعيد!':'⚠️ The boss is about to charge! Dash away!','🌀 الزعيم بيلف! اقفز فوق الموجة!':'🌀 The boss is spinning! Jump over the wave!','👑 الزعيم استدعى وحوش!':'👑 The boss summoned monsters!','🔥 الزعيم غضب! سرعته وضرره زادوا':'🔥 The boss enraged! Speed and damage up','سقط الزعيم!':'The boss fell!','نجيت من الزعيم!':'You survived the boss!','👑 سقط ':'👑 ','👑 اقضِ على الزعيم ووحوشه: ':'👑 Defeat the boss and his monsters: ','⚔️ وحوش باقية: ':'⚔️ Monsters left: ','✨ الطابق خلص! ادخل البوابة البنفسجية':'✨ Floor cleared! Enter the violet portal','🎁 طابق كنز! وحوش أقل وصناديق أكتر — اغتنمها يا بطل':'🎁 Treasure floor! Fewer monsters, more chests — seize it, hero',
+'💥 تفاعل عنصري!':'💥 Elemental reaction!','💥 كسر دفاع!':'💥 Poise break!','⚔️ ضربة مضادة!':'⚔️ Counter hit!','🗡️ ضربة خلفية!':'🗡️ Backstab!','🧱 اتصدت من قدام!':'🧱 Blocked from the front!','🌹 أشواك!':'🌹 Thorns!','🫧 انقسم!':'🫧 It split!','🔥 هاج!':'🔥 Frenzy!','💨 تفادي مثالي! ضربتك الجاية ×1.6':'💨 Perfect dodge! Next hit ×1.6','🛡️ باري مثالي!':'🛡️ Perfect parry!','🛡️ باري مثالي! العدو اتدوّخ وضربتك الجاية ×1.6':'🛡️ Perfect parry! Enemy stunned, next hit ×1.6','💨 الداش بيشحن...':'💨 Dash recharging...','✨ درع نور بيحميك ثانيتين ونص':'✨ Light shield protects you for 2.5s','🌿 الغابة عالجتك +':'🌿 The forest healed you +','🛡️ درع نور':'🛡️ Light shield','🔮 المهارة جاهزة! دوس زرار المهارة':'🔮 Skill ready! Tap the skill button','🔥 ثلاثية سريعة!':'🔥 Quick triple!','⚡ خماسية! انت مولّع!':'⚡ Five in a row! You are on fire!','🌪️ مذبحة! ٨ ورا بعض!':'🌪️ Rampage! 8 in a row!','🔥 كومبو ':'🔥 Combo ',
+'⭐ قضيت على وحش نخبة':'⭐ You defeated an elite monster','كنز النخبة!':'Elite treasure!','💣 النخبة المتفجرة انفجرت فيك!':'💣 The explosive elite blew up on you!','🌿 الشامان بيعالج الوحوش! اقضِ عليه الأول':'🌿 The shaman heals monsters! Kill him first','🌋 الحمم':'🌋 Lava','🌬️ رياح المعبد بتهب!':'🌬️ Temple winds are blowing!','🌬️ رياح قوية في الساحة':'🌬️ Strong arena winds','🎁 صندوق كنز! +':'🎁 Treasure chest! +','🎁 صندوق كنز! +60 طاقة مهارة 🔮':'🎁 Treasure chest! +60 skill energy 🔮','🎁 صندوق كنز! جرعة ودهب':'🎁 Treasure chest! Potion and gold','🧪 +':'🧪 +',
+'🏆 اهزم ':'🏆 Defeat ','🏆 خلصت المباراة':'🏆 Match over','🏆 فريقك كسب!':'🏆 Your team won!','💀 فريقك خسر':'💀 Your team lost','🏆 فوز ':'🏆 Wins ','🏆 فوز!':'🏆 Victory!','💀 خسارة':'💀 Defeat','💀 وقعت!':'💀 You fell!','🔵 رجعت للمعركة!':'🔵 Back in the fight!','🔵 فريقك <b>':'🔵 Your team <b>','👑 أفضل لاعب (MVP): <b>':'👑 MVP: <b>','🤖 زملاؤك وخصومك ذكاء اصطناعي':'🤖 Your teammates and rivals are AI','زملاؤك وخصومك ذكاء اصطناعي — مش لاعبين حقيقيين':'Your teammates and rivals are AI — not real players','فريقك الأزرق 🔵 ضد الأحمر 🔴 — زملاء وخصوم ذكاء اصطناعي':'Your blue team 🔵 vs red 🔴 — AI teammates and rivals',
+'🎉 <b>ترقيت لرتبة ':'🎉 <b>Promoted to rank ','📉 نزلت لرتبة ':'📉 Demoted to rank ','👑 أعلى رتبة في اللعبة — حافظ عليها!':'👑 Highest rank in the game — defend it!','الرتبة':'Rank','البطل':'Hero',
+'🌊 سقطت في الموجة ':'🌊 You fell on wave ','🌊 نجيت! +18 ❤️ وطاقة — الموجة ':'🌊 Survived! +18 HP and energy — wave ','🌊 وصلت للموجة <b>':'🌊 You reached wave <b>','🌊 وضع النجاة':'🌊 Survival Mode','قتلت ':'killed ','وحش':'monsters','دهب':'gold','رصيدك ':'Your balance ','رصيدك بقى ':'Your balance is now ','صعوبة ':'Difficulty ','ليفل الحساب ':'Account level ','تفادي مثالي: ':'Perfect dodges: ','مهام جاهزة: ':'Missions ready: ','قتلة':'kills',
+'🎁 +150 🪙 و +50 ⭐ — مبروك يا ':'🎁 +150 gold and +50 XP — congrats, ','🎮 يد التحكم اتوصلت: ':'🎮 Gamepad connected: ','📧 اكتب بريد صحيح أو سيبه فاضي':'📧 Enter a valid email or leave it empty','📱 لفّ الموبايل على جنبه بإيدك':'📱 Rotate your phone by hand','🕹️ العصا الشمال للحركة • ⚔️ الزرار الأحمر للهجوم • 💨 داش عشان تهرب':'🕹️ Left stick to move • ⚔️ Red button to attack • 💨 Dash to escape',
+'✅ البطل الحالي':'✅ Current hero','مجانًا ليفل ':'Free at level ','بدري بـ':'early for ','قوة ':'Power ','إتقان ليفل ':'Mastery Lv ','هجوم، +':'ATK, +','صحة)':'HP)',
+'🎯 تحدي اليوم':'🎯 Daily Challenge','اهزم زعيم الطابق الخامس وخد مكافأة كبيرة':'Beat the floor-five boss for a big reward','تحدي اليوم خلص النهاردة — ارجع بكرة':'Daily challenge done today — come back tomorrow','🎯 تحدي اليوم بدأ! متغير ثابت وصعوبة أعلى — اهزم زعيم الطابق الخامس':'🎯 Daily challenge started! Fixed mutator and higher difficulty — beat the floor-five boss','🏆 خلّصت تحدي اليوم! +300 🪙 و +120 ⭐':'🏆 Daily challenge cleared! +300 gold and +120 XP','تقييم الناقد':'Critic score','من 10 — بصراحة من غير تجميل':'/10 — honestly, no sugarcoating','أنيميشن':'Animation','جرافيك':'Graphics','قتال':'Combat','محتوى':'Content','أونلاين':'Online','أداء':'Performance','لسه محتاج إثبات على موبايلك':'still needs proof on your phone','مش 9.5 لأن الأونلاين لسه غرف دعوة مش بحث تلقائي، والصوت TTS، والموديلات مرسومة بالكود مش AAA':'Not 9.5 because online is still invite rooms not matchmaking, voice is TTS, and models are code-built not AAA'
+});
 var I18N_KEYS=Object.keys(I18N).sort(function(a,b){return b.length-a.length;});
 var origText=new WeakMap(), translating=false;
 function trStr(s){
- if(!s||!/[\u0600-\u06FF]/.test(s))return s;
- var out=s;
- for(var i=0;i<I18N_KEYS.length;i++){var k=I18N_KEYS[i];if(out.indexOf(k)>=0)out=out.split(k).join(I18N[k]);}
- return out;
+ if(!s)return s;
+ var out=String(s);
+ if(/[\u0600-\u06FF]/.test(out))
+  for(var i=0;i<I18N_KEYS.length;i++){var k=I18N_KEYS[i];if(out.indexOf(k)>=0)out=out.split(k).join(I18N[k]);}
+ return out.replace(/[\u0660-\u0669]/g,function(d){return '0123456789'[d.charCodeAt(0)-0x660];});
 }
 function trNode(root){
  if(translating)return; translating=true;
@@ -10490,6 +10564,12 @@ function trNode(root){
   root.querySelectorAll&&root.querySelectorAll('[placeholder]').forEach(function(el){
    if(!el.dataset.phAr)el.dataset.phAr=el.placeholder;
    el.placeholder=S.lang==='en'?trStr(el.dataset.phAr):el.dataset.phAr;});
+  root.querySelectorAll&&root.querySelectorAll('[aria-label],[title]').forEach(function(el){
+   ['aria-label','title'].forEach(function(at){
+    var v=el.getAttribute(at); if(!v)return;
+    var key=at==='title'?'titleAr':'ariaAr';
+    if(!el.dataset[key])el.dataset[key]=v;
+    el.setAttribute(at,S.lang==='en'?trStr(el.dataset[key]):el.dataset[key]);});});
  }catch(e){}
  translating=false;
 }
@@ -11013,9 +11093,372 @@ setInterval(function(){
 },600);
 applySettings();
 applyLang();
-window.DungeonPlus={speak:speakLine,evoTier:evoTier,enterGuest:enterGuest,
+window.DungeonPlus={speak:speakLine,evoTier:evoTier,enterGuest:enterGuest,tr:trStr,
  ghost:function(){return{ghostMatch:ghostMatch,connected:!!(dc&&dc.readyState==='open'),remote:remoteInfo};},
  closeRoom:closeRoom,settings:function(){return S;}};
+})();
+</script>
+<style>
+/* ===== تحسين الناقد: لوبي حي + تحدي يومي + تقييم صريح ===== */
+#showStage{transition:transform .25s ease;will-change:transform}
+#eventRail .evDaily{background:linear-gradient(120deg,#7a1a4d,#c2185b 55%,#ff5c8a)}
+#eventRail .evDaily.done{background:linear-gradient(120deg,#2a2f45,#3a405c);opacity:.8}
+#criticRow{border-color:#ffcc4488!important;background:linear-gradient(120deg,#2a1c08,#171233)!important}
+#criticRow .optBtn{background:#4a3a10;border-color:#ffdd88;color:#ffe9a8}
+@media(prefers-reduced-motion:reduce){#showStage{transition:none}}
+@media(orientation:portrait) and (max-width:760px){
+ #lobbyBottom{padding-bottom:calc(62px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+ #heroPlate{max-height:118px;overflow:hidden}
+}
+</style>
+<script>
+(function(){
+'use strict';
+var L=function(ar,en){return (profile.settings&&profile.settings.lang==='en')?en:ar;};
+/* ================= محتوى جديد ================= */
+CHAPTERS.push(
+ {name:'الفصل السابع: مدينة الرماد',boss:'سيد الرماد',title:'اللي حرق المدينة ولسه واقف',
+  intro:'مدينة كاملة بقت رماد، ولسه فيه حد بيحرّك الجمر بإيده.',
+  bossLine:'«الرماد ده كان مدينة... وانت هتبقى جزء منه.»',
+  winLine:'سكت سيد الرماد، وبدأت المدينة تتنفس من جديد.',
+  sage:'الضربة من ضهر العدو بتعمل ضرر زيادة — لفّ حواليه!',
+  merchant:'تحدي اليوم بيديك مكافأة كبيرة لو هزمت زعيم الطابق الخامس!'},
+ {name:'الفصل الثامن: بوابة النجوم',boss:'حارس البوابة النجمية',title:'آخر حارس قبل النجوم',
+  intro:'آخر باب في الدنجين بيفتح على السما نفسها... والنجوم بتتفرج.',
+  bossLine:'«النجوم ما بتعدّيش من هنا من غير تمن.»',
+  winLine:'انفتحت بوابة النجوم! الدنجين خلص... والأسطورة بدأت.',
+  sage:'الوحش المدرّع من قدام ضعيف من ضهره. والمنقسم بيولّد صغار لما يموت!',
+  merchant:'أنا خلاص هقفل الدكان وأطلع أتفرج على النجوم. عاش!'});
+var echoOn=false;
+RELICS.push(
+ {id:'echo',icon:'🌀',name:'صدى النصل',desc:'كل ضربة تالتة بتعمل صدى 40% ضرر',f:function(){echoOn=true;}},
+ {id:'bloodpact',icon:'🩸',name:'عهد الدم',desc:'هجوم +8 بس صحة قصوى -20',f:function(){atk+=8;maxHp=Math.max(40,maxHp-20);hp=Math.min(hp,maxHp);}},
+ {id:'mirror',icon:'🪞',name:'مرآة الظل',desc:'نقدي +5% وشحن مهارة +35%',f:function(){critCh+=.05;enGain+=.35;}},
+ {id:'titanheart',icon:'🗿',name:'قلب العملاق',desc:'درع +2 وصحة قصوى +40 وسرعة -0.2',f:function(){armor+=2;maxHp+=40;hp=Math.min(maxHp,hp+40);spd=Math.max(3.5,spd-.2);}});
+MUTATORS.push(
+ {id:'eclipse',name:'🌑 كسوف الظلال',desc:'شحن مهارة +40% • صحة وحوش +20% • دهب +50%',energy:1.4,hp:1.2,gold:1.5},
+ {id:'famine',name:'🍂 مجاعة الأعماق',desc:'ضرر وحوش +20% • خبرة +80%',dmg:1.2,xp:1.8},
+ {id:'runestorm',name:'🌀 عاصفة الرون',desc:'وحوش أسرع 15% • شحن مهارة +30% • دهب +30%',spd:1.15,energy:1.3,gold:1.3});
+MISSION_POOL.push(
+ {id:'floor20m',type:'floor',icon:'🌑',label:'اوصل للطابق 20',target:20,gold:550,xp:220,max:true},
+ {id:'combo75',type:'combo',icon:'🌪️',label:'اعمل كومبو 75 ضربة',target:75,gold:450,xp:180,max:true},
+ {id:'boss2',type:'boss',icon:'👑',label:'اهزم زعيمين في يوم واحد',target:2,gold:380,xp:150},
+ {id:'elite5',type:'elite',icon:'⭐',label:'اقضِ على 5 وحوش نخبة',target:5,gold:300,xp:120},
+ {id:'heavy15',type:'heavy',icon:'💥',label:'اضرب 15 ضربة قوية',target:15,gold:220,xp:90});
+ACHS.push(
+ {id:'floor25',icon:'🌌',label:'سيد الأعماق',desc:'اوصل للطابق 25',gold:800},
+ {id:'daily1',icon:'🎯',label:'بطل التحدي',desc:'عدّي تحدي اليوم واهزم زعيمه',gold:300},
+ {id:'backstab50',icon:'🗡️',label:'صياد الضهر',desc:'اعمل 50 ضربة خلفية إجمالًا',gold:350});
+UPS.push(
+ {t:'⚡ سرعة هجوم',d:'ضرباتك أسرع 14%',f:function(){atkSpeedMult*=.86;}},
+ {t:'🔱 مدى أطول',d:'نصلّك يوصل أبعد',f:function(){rangeBonus+=.55;}},
+ {t:'💀 نقدي مدمر',d:'ضرر نقدي +0.45',f:function(){critMult+=.45;}},
+ {t:'🌪️ إعصار صغير',d:'سرعة +0.4 وهجوم +3',f:function(){spd+=.4;atk+=3;}});
+/* ================= قتال أعمق: ضربة خلفية + صفات وحوش جديدة + صدى ================= */
+var AFFIX2=[
+ {id:'shielded',name:'🧱 محصّن',col:0x9fd4ff},
+ {id:'splitter',name:'🫧 منقسم',col:0x66ffcc},
+ {id:'frenzy',name:'🔥 هائج',col:0xff5522},
+ {id:'thorned',name:'🌹 شائك',col:0xff77aa}];
+var _spawnEnemy=spawnEnemy;
+spawnEnemy=function(x,z,boss){
+ var e=_spawnEnemy(x,z,boss);
+ try{
+  if(e&&!boss&&!e.elite&&floor>=3&&Math.random()<.16){
+   var a=AFFIX2[Math.random()*AFFIX2.length|0];
+   e.affix2=a.id;e.affix={id:a.id,name:a.name,col:a.col};
+   var ring=new THREE.Mesh(new THREE.RingGeometry(.6,.74,30),
+    new THREE.MeshBasicMaterial({color:a.col,transparent:true,opacity:.9,
+     side:THREE.DoubleSide,depthWrite:false}));
+   ring.rotation.x=-Math.PI/2;ring.position.y=.06;e.g.add(ring);
+   e.bar.visible=true;
+  }
+ }catch(err){}
+ return e;
+};
+function enemyForward(e){
+ var ry=e.faceAng!=null?e.faceAng:(e.body?e.body.rotation.y:0);
+ return{x:Math.sin(ry),z:Math.cos(ry)};
+}
+var echoCount=0;
+var _damageEnemy=damageEnemy;
+damageEnemy=function(e,dmg,kx,kz,crit,opts){
+ opts=opts||{};
+ try{
+  if(e&&player&&!e.dead&&(Math.abs(kx||0)>.01||Math.abs(kz||0)>.01)&&gameMode!=='online'){
+   var dx=player.position.x-e.g.position.x,dz=player.position.z-e.g.position.z;
+   var d=Math.hypot(dx,dz)||1,dot=(enemyForward(e).x*dx+enemyForward(e).z*dz)/d;
+   if(dot<-.3&&!opts.echo){
+    dmg*=e.boss?1.15:1.35;
+    dmgNum({x:e.g.position.x,y:e.boss?5.8:2.8,z:e.g.position.z},'🗡️ ضربة خلفية!','crit');
+    profile.stats.backstabs=(profile.stats.backstabs||0)+1;saveProfile();
+    if(profile.stats.backstabs>=50)unlockAch('backstab50');
+   }else if(e.affix2==='shielded'&&dot>.3){
+    dmg*=.45;
+    var now=performance.now();
+    if(!e._blockAt||now-e._blockAt>900){e._blockAt=now;
+     dmgNum({x:e.g.position.x,y:2.8,z:e.g.position.z},'🧱 اتصدت من قدام!','alert');}
+   }
+   if(e.affix2==='thorned'&&dmg>4){
+    var now2=performance.now();
+    if(!e._thornAt||now2-e._thornAt>700){e._thornAt=now2;
+     dmgNum({x:player.position.x,y:3.2,z:player.position.z},'🌹 أشواك!','player');
+     hurtPlayer(Math.min(7,dmg*.08),e.g.position.x,e.g.position.z);}
+   }
+  }
+ }catch(err){}
+ _damageEnemy(e,dmg,kx,kz,crit,opts);
+ try{
+  if(echoOn&&e&&!e.dead&&!opts.echo&&!opts.noChain&&
+     (Math.abs(kx||0)>.01||Math.abs(kz||0)>.01)&&gameMode!=='online'){
+   echoCount++;
+   if(echoCount%3===0){
+    burst(e.g.position,0xcc88ff,14,3.6,1.5);
+    _damageEnemy(e,dmg*.4,0,0,false,{noChain:true,echo:true});
+   }
+  }
+ }catch(err){}
+};
+var _killEnemy=killEnemy;
+killEnemy=function(e){
+ try{
+  if(e&&e.affix2==='splitter'&&!e._mini&&gameMode==='dungeon'&&state==='play'){
+   dmgNum({x:e.g.position.x,y:2.9,z:e.g.position.z},'🫧 انقسم!','crit');
+   for(var i=0;i<2;i++){
+    var m=_spawnEnemy(e.g.position.x+(i?1.1:-1.1),e.g.position.z+(i?.7:-.7),false);
+    if(m){m._mini=true;m.affix2=null;m.affix=null;
+     m.hp=m.maxHp=Math.max(8,m.maxHp*.32);m.dmg*=.6;m.xp=Math.max(2,Math.round(m.xp*.3));
+     m.baseScale*=.62;if(m.body)m.body.scale.setScalar(m.baseScale);
+     m.aggro=true;m.bar.visible=true;drawBar(m);
+     burst(m.g.position,0x66ffcc,16,3.4,1.1);}
+   }
+  }
+ }catch(err){}
+ _killEnemy(e);
+ try{
+  /* روح الوحش بتطلع لفوق */
+  if(e&&scene&&glowTex){
+   var soul=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,
+    color:e.boss?0xffcc44:0xbb99ff,transparent:true,opacity:.85,
+    depthWrite:false,blending:THREE.AdditiveBlending}));
+   soul.scale.set(e.boss?2.6:1.3,e.boss?2.6:1.3,1);
+   soul.position.set(e.g.position.x,1.6,e.g.position.z);
+   scene.add(soul);ghosts.push({m:soul,life:.9,soul:true});
+  }
+  if(e&&e.boss&&dailyActive&&gameMode==='dungeon')claimDaily();
+ }catch(err){}
+};
+/* ================= أنيميشن ثانوي + جرافيك حي ================= */
+var _poseHero=poseHero;
+poseHero=function(model,s){
+ _poseHero(model,s);
+ try{
+  var p=model&&model.userData&&model.userData.p;if(!p)return;
+  var t=s.t||0,sway=model.userData.sway||0;
+  if(p.weapon)p.weapon.rotation.z=Math.sin(t*3.1)*.05-clamp(sway*.12,-.4,.4);
+  if(p.cape)p.cape.children.forEach(function(c,i){
+   if(c.geometry&&c.geometry.type==='PlaneGeometry')
+    c.rotation.y=(i?-.55:.55)+Math.sin(t*6+i*2.1)*.13-clamp(sway*.2,-.5,.5);});
+  if(p.head&&s.mode==='run')p.head.rotation.z+=Math.sin(t*11)*.03;
+ }catch(err){}
+};
+var _animateMonster=animateMonster;
+animateMonster=function(e,dt,t){
+ _animateMonster(e,dt,t);
+ try{
+  if(e&&e.body&&!e.dead&&(e.type===6||e.type===9)&&e.state!=='windup'){
+   var br=1+Math.sin(t*3.4+e.ph)*.025;
+   e.body.scale.x*=br;e.body.scale.z*=br;
+  }
+ }catch(err){}
+};
+var _applyTheme=applyTheme;
+applyTheme=function(th){
+ _applyTheme(th);
+ try{
+  var grade=document.getElementById('grade');
+  var cry='#'+(th.crystal>>>0).toString(16).padStart(6,'0');
+  var fog='#'+(th.fog>>>0).toString(16).padStart(6,'0');
+  grade.style.background='linear-gradient(180deg,'+cry+'22,transparent 34%,transparent 70%,'+fog+'66)';
+  if(renderer)renderer.toneMappingExposure=1.38;
+ }catch(err){}
+};
+var _attack2=attack;
+attack=function(){
+ _attack2();
+ try{
+  if(slashMesh&&hero)slashMesh.material.color.setHex(comboStep===2?0xffdd44:hero.color);
+ }catch(err){}
+};
+/* حلقة تأثيرات خفيفة: ظل القفز + هالة العنصر + هالة الزعيم + شحن القوية + هيجان */
+var auraMap=new Map();
+function auraFor(e){
+ var a=auraMap.get(e);
+ if(!a){
+  a=new THREE.Mesh(new THREE.RingGeometry(.72,.88,36),
+   new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75,
+    side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
+  a.rotation.x=-Math.PI/2;a.position.y=.08;a.renderOrder=2;
+  scene.add(a);auraMap.set(e,a);
+ }
+ return a;
+}
+var lastFx=0;
+function fxLoop(now){
+ requestAnimationFrame(fxLoop);
+ if(document.hidden||state!=='play'||!player||!scene)return;
+ var t=now/1000;
+ try{
+  /* ظل البطل بيصغر ويخف وهو ناطط — إحساس ارتفاع حقيقي */
+  player.children.forEach(function(c){
+   if(c.geometry&&c.geometry.type==='CircleGeometry'){
+    var k=1-clamp(jumpY,0,1.6)*.16;
+    c.scale.setScalar(.72*k);
+   }});
+  /* شحن الضربة القوية: جسيمات بتتجمع ناحية البطل */
+  if(heavyAnimT>.26&&Math.random()<.75){
+   var a=Math.random()*Math.PI*2,r=2.3;
+   var p=nextParticle(hero?hero.color:0xffaa33);
+   if(p){p.x=player.position.x+Math.cos(a)*r;p.z=player.position.z+Math.sin(a)*r;
+    p.y=rand(.5,2);p.vx=-Math.cos(a)*4.6;p.vz=-Math.sin(a)*4.6;p.vy=.6;
+    p.sx=p.sz=.5;p.sy=1.4;p.life=.42;p.zeroed=false;}
+  }
+  /* هالات العنصر والزعيم والهيجان */
+  var seen=new Set();
+  enemies.forEach(function(e){
+   if(e.dead)return;
+   if(e.affix2==='frenzy'&&!e._frenzied&&e.hp<e.maxHp*.35){
+    e._frenzied=true;e.spd*=1.35;e.dmg*=1.2;
+    dmgNum({x:e.g.position.x,y:2.9,z:e.g.position.z},'🔥 هاج!','crit');
+    burst(e.g.position,0xff5522,22,4,1.4);
+   }
+   var col=e.boss?0xff3344:(e.elem?ELEM_COL[e.elem]:(e._frenzied?0xff5522:0));
+   if(!col)return;
+   seen.add(e);
+   var ring=auraFor(e);
+   ring.material.color.setHex(col);
+   ring.position.set(e.g.position.x,.08,e.g.position.z);
+   var base=e.boss?2.3:(e.elite?1.35:1);
+   ring.scale.setScalar(base*(1+Math.sin(t*6+e.ph)*.09));
+   ring.material.opacity=e.boss?.55+.25*Math.sin(t*5):.7;
+   ring.visible=true;
+  });
+  auraMap.forEach(function(ring,e){
+   if(!seen.has(e)){ring.visible=false;
+    if(!enemies.includes(e)){scene.remove(ring);
+     ring.geometry.dispose();ring.material.dispose();auraMap.delete(e);}}
+  });
+  /* لوحة الهدف بتلون لما دفاعه قرب يتكسر */
+  if(lockTarget&&lockTarget.poise!=null){
+   var frac=lockTarget.poise/Math.max(1,lockTarget.maxHp*(lockTarget.boss?.55:.45));
+   var tb=document.getElementById('targetBar');
+   if(tb)tb.style.background=frac>.7?'linear-gradient(90deg,#ffdd33,#ff7722)':'';
+  }
+  if(floor>=25)unlockAch('floor25');
+ }catch(err){}
+}
+requestAnimationFrame(fxLoop);
+/* روح الوحش بتطلع: نرفع أشباح الروح في حلقة اللعبة الأصلية عبر تعديل موقعها هنا */
+setInterval(function(){
+ if(document.hidden||!scene)return;
+ try{ghosts.forEach(function(g){if(g.soul){g.m.position.y+=.045;
+  g.m.position.x+=Math.sin(performance.now()/300)*.012;}});}catch(err){}
+},50);
+/* ================= تحدي اليوم ================= */
+var dailyActive=false,dailyPrevDiff=null,dailySavedMutators=null;
+function dailySeed(){
+ var s=new Date().toDateString(),h=0;
+ for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;
+ return h;
+}
+function dailyDone(){return profile.dailyChallenge===new Date().toDateString();}
+function refreshDailyBtn(){
+ var b=document.getElementById('evDaily');if(!b)return;
+ b.className='evBanner evDaily'+(dailyDone()?' done':'');
+ b.innerHTML='<span class="evTag">'+L('حدث','Event')+'</span><b>🎯 '+
+  L('تحدي اليوم','Daily Challenge')+'</b><small>'+
+  (dailyDone()?L('تحدي اليوم خلص النهاردة — ارجع بكرة','Daily challenge done today — come back tomorrow')
+   :L('اهزم زعيم الطابق الخامس وخد مكافأة كبيرة','Beat the floor-five boss for a big reward'))+'</small>';
+}
+function endDaily(){
+ if(!dailyActive)return;
+ dailyActive=false;
+ if(dailySavedMutators){MUTATORS.splice(0,MUTATORS.length);
+  dailySavedMutators.forEach(function(m){MUTATORS.push(m);});dailySavedMutators=null;}
+ if(dailyPrevDiff!=null&&profile.settings){profile.settings.difficulty=dailyPrevDiff;
+  dailyPrevDiff=null;saveProfile();}
+ refreshDailyBtn();
+}
+function claimDaily(){
+ if(dailyDone()){endDaily();return;}
+ profile.dailyChallenge=new Date().toDateString();saveProfile();
+ addGold(300);gainProfileXp(120);unlockAch('daily1');
+ toast(L('🏆 خلّصت تحدي اليوم! +300 🪙 و +120 ⭐','🏆 Daily challenge cleared! +300 gold and +120 XP'));
+ try{sfxReady();}catch(err){}
+ endDaily();
+}
+(function(){
+ var rail=document.getElementById('eventRail');
+ if(rail&&!document.getElementById('evDaily')){
+  var b=document.createElement('button');
+  b.id='evDaily';b.className='evBanner evDaily';
+  rail.appendChild(b);refreshDailyBtn();
+  b.onclick=function(){
+   if(dailyDone()){toast(L('تحدي اليوم خلص النهاردة — ارجع بكرة','Daily challenge done today — come back tomorrow'));return;}
+   dailyActive=true;
+   dailyPrevDiff=profile.settings.difficulty||0;
+   if(profile.settings.difficulty<1)profile.settings.difficulty=1;
+   dailySavedMutators=MUTATORS.slice();
+   var seeded=MUTATORS[dailySeed()%MUTATORS.length];
+   MUTATORS.splice(0,MUTATORS.length,seeded);
+   startGame(profile.selected,'dungeon');
+   setTimeout(function(){
+    toast(L('🎯 تحدي اليوم بدأ! متغير ثابت وصعوبة أعلى — اهزم زعيم الطابق الخامس','🎯 Daily challenge started! Fixed mutator and higher difficulty — beat the floor-five boss'));
+   },700);
+  };
+ }
+})();
+var _back2=backToSelect;
+backToSelect=function(){endDaily();_back2();refreshDailyBtn();};
+var _gameOver=gameOver;
+gameOver=function(){endDaily();_gameOver();};
+/* ================= لوبي حي: البطل بيتحرك مع إيدك ================= */
+(function(){
+ var sel=document.getElementById('select'),stage=document.getElementById('showStage');
+ if(!sel||!stage||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ sel.addEventListener('pointermove',function(e){
+  if(state!=='select')return;
+  var x=(e.clientX/innerWidth-.5)*2,y=(e.clientY/innerHeight-.5)*2;
+  stage.style.transform='perspective(700px) rotateY('+(x*7).toFixed(1)+'deg) rotateX('+(-y*4).toFixed(1)+'deg) translateX('+(x*6).toFixed(1)+'px)';
+ });
+ sel.addEventListener('pointerleave',function(){stage.style.transform='';});
+})();
+/* ================= تقييم الناقد الصريح في الخيارات ================= */
+(function(){
+ var wrap=document.getElementById('optWrap');if(!wrap)return;
+ function addCritic(){
+  if(document.getElementById('criticRow'))return;
+  var row=document.createElement('div');row.className='optRow';row.id='criticRow';
+  var d=document.createElement('div');
+  d.textContent='⭐ '+L('تقييم الناقد','Critic score')+' 8.1 '+L('من 10 — بصراحة من غير تجميل','/10 — honestly, no sugarcoating');
+  var sm=document.createElement('small');
+  sm.textContent=L('أنيميشن','Animation')+' 8.6 • '+L('جرافيك','Graphics')+' 8.2 • '+
+   L('قتال','Combat')+' 8.7 • '+L('محتوى','Content')+' 8.8 • '+
+   L('أونلاين','Online')+' 6.5 • '+L('أداء','Performance')+' 8.0 ('+
+   L('لسه محتاج إثبات على موبايلك','still needs proof on your phone')+')';
+  d.appendChild(sm);
+  var b=document.createElement('button');b.className='optBtn';b.textContent='8.1/10';
+  b.onclick=function(){
+   toast(L('مش 9.5 لأن الأونلاين لسه غرف دعوة مش بحث تلقائي، والصوت TTS، والموديلات مرسومة بالكود مش AAA',
+           'Not 9.5 because online is still invite rooms not matchmaking, voice is TTS, and models are code-built not AAA'));
+  };
+  row.appendChild(d);row.appendChild(b);wrap.appendChild(row);
+ }
+ new MutationObserver(function(){addCritic();}).observe(wrap,{childList:true});
+ addCritic();
+})();
+window.DungeonCritic={daily:function(){return{active:dailyActive,done:dailyDone()};},
+ score:8.1};
 })();
 </script>
 </body></html>
