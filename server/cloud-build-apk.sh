@@ -102,6 +102,44 @@ if [ ! -f "$APP_DIR/gradle/wrapper/gradle-wrapper.jar" ]; then
 fi
 
 cd "$APP_DIR" || fail "cd app"
+# Legacy PNG launcher icons (sword) for file managers that cannot render
+# adaptive-icon XML; generated here because binary files cannot be pushed.
+if [ "$PROJECT_DIR" = "dungeon-app" ]; then
+python3 - <<'PYEOF'
+import os, struct, zlib
+def png(path, size):
+    def inside(x,y,pts):
+        c=False; j=len(pts)-1
+        for i in range(len(pts)):
+            xi,yi=pts[i]; xj,yj=pts[j]
+            if ((yi>y)!=(yj>y)) and (x < (xj-xi)*(y-yi)/(yj-yi)+xi): c=not c
+            j=i
+        return c
+    rows=b''
+    for py in range(size):
+        row=b'\x00'
+        for px in range(size):
+            x=(px+0.5)*108/size; y=(py+0.5)*108/size
+            r,g,b=20,16,43
+            if inside(x,y,[(54,14),(60,44),(54,52),(48,44)]): r,g,b=255,213,79
+            if 38<=x<70 and 56<=y<63: r,g,b=255,68,85
+            if 50<=x<58 and 63<=y<82: r,g,b=141,110,99
+            if (x-54)**2+(y-82)**2<=36: r,g,b=255,213,79
+            row+=bytes((r,g,b))
+        rows+=row
+    def chunk(t,data):
+        c=struct.pack('>I',len(data))+t+data
+        return c+struct.pack('>I',zlib.crc32(t+data)&0xffffffff)
+    data=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',size,size,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(rows))+chunk(b'IEND',b'')
+    open(path,'wb').write(data)
+for name,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
+    d=os.path.join(os.environ.get('APP_DIR','.'),'app/src/main/res','mipmap-'+name)
+    os.makedirs(d,exist_ok=True)
+    png(os.path.join(d,'ic_launcher.png'),size)
+    png(os.path.join(d,'ic_launcher_round.png'),size)
+print('legacy launcher icons generated')
+PYEOF
+fi
 echo "--- gradle assembleDebug ---"
 GRADLE_TASKS="testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest"
 case "${VERCEL_GIT_COMMIT_REF:-}" in
