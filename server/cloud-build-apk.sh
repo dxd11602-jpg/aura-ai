@@ -135,8 +135,8 @@ def png(path, size):
 for name,size in [('mdpi',48),('hdpi',72),('xhdpi',96),('xxhdpi',144),('xxxhdpi',192)]:
     d=os.path.join(os.environ.get('APP_DIR','.'),'app/src/main/res','mipmap-'+name)
     os.makedirs(d,exist_ok=True)
-    png(os.path.join(d,'ic_launcher.png'),size)
-    png(os.path.join(d,'ic_launcher_round.png'),size)
+    png(os.path.join(d,'ic_launcher_png.png'),size)
+    png(os.path.join(d,'ic_launcher_png.png'),size)
 print('legacy launcher icons generated')
 PYEOF
 fi
