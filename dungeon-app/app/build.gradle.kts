@@ -9,8 +9,8 @@ android {
         applicationId = "com.zerkso.dungeon"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.8.0"
+        versionCode = 11
+        versionName = "1.9.0"
     }
     signingConfigs {
         // Stable debug signing, same committed debug keystore as Zerkso AI,
