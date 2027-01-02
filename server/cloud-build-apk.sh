@@ -8,7 +8,7 @@ set -uo pipefail
 mkdir -p public
 
 case "${VERCEL_GIT_COMMIT_REF:-}" in
-  task*|final*|montage*|dungeon*) ;;
+  task*|final*|montage*|dungeon*|openworld*) ;;
   *) echo "skipped: branch ${VERCEL_GIT_COMMIT_REF:-unknown}" > public/build-status.txt; exit 0 ;;
 esac
 
@@ -80,6 +80,7 @@ fi
 case "${VERCEL_GIT_COMMIT_REF:-}" in
   montage*) PROJECT_DIR="montage-app" ;;
   dungeon*) PROJECT_DIR="dungeon-app" ;;
+  openworld*) PROJECT_DIR="openworld-app" ;;
   *) PROJECT_DIR="android-app" ;;
 esac
 APP_DIR=""
@@ -107,7 +108,7 @@ GRADLE_TASKS="testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest
 case "${VERCEL_GIT_COMMIT_REF:-}" in
   final*) GRADLE_TASKS="$GRADLE_TASKS assembleRelease" ;;
   montage*) GRADLE_TASKS="testDebugUnitTest lintDebug assembleDebug assembleRelease" ;;
-  dungeon*) GRADLE_TASKS="assembleDebug assembleRelease" ;;
+  dungeon*|openworld*) GRADLE_TASKS="assembleDebug assembleRelease" ;;
 esac
 bash gradlew $GRADLE_TASKS --console=plain
 code=$?
