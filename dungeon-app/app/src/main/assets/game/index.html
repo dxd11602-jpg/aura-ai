@@ -10320,4 +10320,702 @@ window.__dbg={start:startGame,attack,dash,skill,descend,
  fillEnergy:()=>{energy=100;updateHUD();},
  teleport:(x,z)=>{if(player)player.position.set(x,0,z);}};
 </script>
+<!-- ===== تحديث: أونلاين حقيقي P2P + تمثيل صوتي + تطوّر موديلات + زائر + خيارات + عربي/إنجليزي ===== -->
+<style>
+#utilBar{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:58;display:flex;gap:7px;flex-wrap:wrap;justify-content:center;max-width:96vw}
+#utilBar button{font-size:14px;font-weight:900;padding:8px 14px;border-radius:999px;border:2px solid #ffffff44;background:#120e28e6;color:#fff;cursor:pointer;box-shadow:0 6px 18px #000a;white-space:nowrap}
+#utilBar button:active{transform:scale(.94)}
+#utilBar button.on{border-color:#ffdd88;background:#4a3a10e6;color:#ffe9a8}
+#onlinePanel,#optionsPanel{padding-top:64px}
+body.inGame #utilBar{display:none}
+.optWrap{width:min(620px,96vw);display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.optRow{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#ffffff10;border:1.5px solid #fff3;border-radius:15px;padding:11px 15px;font-weight:800;font-size:16px;text-align:start}
+.optRow small{display:block;opacity:.72;font-weight:700;font-size:12.5px;margin-top:2px;line-height:1.5}
+.optBtn{flex:none;font-size:15px;font-weight:900;padding:9px 16px;border-radius:12px;border:2px solid #aa66ff88;background:#241a4d;color:#fff;cursor:pointer;min-width:104px}
+.optBtn:active{transform:scale(.95)}
+.optRow input[type=range]{flex:none;width:130px;accent-color:#aa66ff}
+.roomBox{width:min(620px,96vw);background:#ffffff0d;border:1.5px solid #fff3;border-radius:17px;padding:14px 16px;text-align:start}
+.roomBox h2{font-size:19px;margin-bottom:7px}
+.roomBox p{font-size:13.5px;line-height:1.75;opacity:.88;font-weight:700}
+.roomCode{width:100%;min-height:74px;margin-top:9px;background:#07060f;border:2px solid #aa66ff66;border-radius:13px;color:#cdbfff;padding:10px;font-size:12px;direction:ltr;text-align:left;resize:vertical;word-break:break-all}
+.roomBtns{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+.roomBtns button{flex:1 1 150px;font-size:15.5px;font-weight:900;padding:12px 14px;border-radius:13px;border:2px solid #33aaff88;background:#0d2a4d;color:#fff;cursor:pointer}
+.roomBtns button:active{transform:scale(.96)}
+#roomStatus{margin-top:11px;font-weight:900;font-size:15px;line-height:1.7;text-align:center;color:#ffe9a8}
+#ghostHud{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:62;display:none;gap:14px;align-items:center;background:#0d0a1ee0;border:2px solid #33aaff88;border-radius:15px;padding:8px 16px;font-weight:900;font-size:15px;box-shadow:0 8px 24px #000a;max-width:94vw;text-align:center}
+#fpsChip{position:fixed;bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));left:10px;z-index:62;display:none;background:#000a;border:1.5px solid #fff4;border-radius:10px;padding:4px 10px;font-size:12.5px;font-weight:900;direction:ltr}
+body.noDmg #dmgLayer{display:none!important}
+body.noMap #minimap{display:none!important}
+body.ctlBig #controls .btn{transform:scale(1.22)}
+body.ctlSmall #controls .btn{transform:scale(.82)}
+#evoBadge{display:inline-block;margin-top:5px;font-size:13px;font-weight:900;color:#ffe9a8;background:#4a3a1066;border:1.5px solid #ffdd8877;border-radius:999px;padding:3px 12px}
+#showImg.evo1 img{filter:drop-shadow(0 0 16px var(--acc))!important}
+#showImg.evo2 img{filter:drop-shadow(0 0 26px var(--acc)) saturate(1.25)!important}
+#showImg.evo3 img{filter:drop-shadow(0 0 38px var(--acc)) saturate(1.45) brightness(1.08)!important}
+@media(max-width:760px){#utilBar{top:auto;bottom:calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));flex-wrap:nowrap;gap:4px;max-width:99vw}#utilBar button{font-size:11.5px;padding:7px 8px}}
+</style>
+<div id="utilBar">
+ <button id="utilOnline">🌐 غرف حقيقية</button>
+ <button id="utilGuest">👤 زائر</button>
+ <button id="utilLang">🌍 English</button>
+ <button id="utilVoice">🎙️ التمثيل الصوتي</button>
+ <button id="utilOptions">⚙️ خيارات أكتر</button>
+</div>
+<div id="ghostHud"></div><div id="fpsChip">FPS --</div>
+
+<div class="panel" id="onlinePanel">
+ <div class="panelHead"><h1 id="onlineTitle">🌐 أونلاين حقيقي — غرف وشبح لاعب</h1><button class="ghostBtn" id="onlineBack">↩️ اللوبي</button></div>
+ <div class="roomBox">
+  <h2 id="roomHowTitle">إزاي تلعب ضد صاحبك بجد؟</h2>
+  <p id="roomHow">١) واحد يعمل غرفة وينسخ كود الدعوة ويبعته لصاحبه (واتساب مثلًا). ٢) الصاحب يلصق الكود ويعمل كود رد ويرجّعه. ٣) صاحب الغرفة يلصق الرد وتتوصلّوا مباشرة — هتشوف شبح بطله بيتحرك وبيضربك بجد، وضرباتك بتوصله.</p>
+  <p id="roomHonest" style="margin-top:7px">بصراحة: الاتصال مباشر بين الجهازين (P2P) من غير سيرفر مباريات، فمفيش بحث تلقائي عن خصوم، وبعض الشبكات ممكن تمنع الاتصال. جدول الترتيب العالمي والحفظ السحابي شغالين على سيرفر اللعبة في Vercel من شاشة الرانكد. وضع 3 ضد 3 الحالي لسه ضد ذكاء اصطناعي.</p>
+  <div class="roomBtns">
+   <button id="roomCreate">🏠 اعمل غرفة (انسخ الدعوة)</button>
+   <button id="roomJoin">🚪 ادخل بكود دعوة</button>
+  </div>
+  <textarea class="roomCode" id="roomCodeOut" readonly placeholder="كود الدعوة / الرد هيظهر هنا — انسخه وابعهته لصاحبك"></textarea>
+  <div class="roomBtns"><button id="roomCopy">📋 انسخ الكود</button></div>
+  <textarea class="roomCode" id="roomCodeIn" placeholder="الصق هنا كود صاحبك (دعوة لو داخل، أو رد لو انت صاحب الغرفة)"></textarea>
+  <div class="roomBtns"><button id="roomAccept">✅ تأكيد الكود والاتصال</button><button id="roomLeave">📴 اقفل الغرفة</button></div>
+  <div id="roomStatus">لسه مش متصل — اعمل غرفة أو ادخل بكود صاحبك</div>
+ </div>
+ <div class="roomBox" style="margin-top:12px">
+  <h2 id="roomServerTitle">☁️ سيرفر اللعبة (Vercel)</h2>
+  <p id="roomServer">جدول الترتيب العالمي والحفظ السحابي حقيقيين على السيرفر. دوس تحديث عشان تشوف حالة الاتصال وعدد اللاعبين المسجلين.</p>
+  <div class="roomBtns"><button id="roomServerBtn">🔄 افحص السيرفر والجدول العالمي</button></div>
+  <div id="roomServerStatus" style="margin-top:9px;font-weight:800;text-align:center;line-height:1.7"></div>
+ </div>
+</div>
+
+<div class="panel" id="optionsPanel">
+ <div class="panelHead"><h1 id="optTitle">⚙️ خيارات أكتر</h1><button class="ghostBtn" id="optBack">↩️ اللوبي</button></div>
+ <div class="optWrap" id="optWrap"></div>
+</div>
+<script>
+(function(){
+'use strict';
+var S=profile.settings;
+var DEF={lang:'ar',voice:true,voiceVol:.9,subtitles:true,dmgNums:true,minimap:true,fps:false,ctlSize:1,vibrate:true};
+Object.keys(DEF).forEach(function(k){if(S[k]===undefined)S[k]=DEF[k];});
+function save(){try{saveProfile();}catch(e){}}
+function L(ar,en){return S.lang==='en'?en:ar;}
+/* ================= اللغة عربي / إنجليزي ================= */
+var I18N={
+'دنجين الأنمي 3D':'Anime Dungeon 3D','⚔️ دنجين الأنمي 3D':'⚔️ Anime Dungeon 3D',
+'اختر بطلك، خد مكافآت الأحداث، وانزل الدنجين — زعيم مستنيك كل ٥ طوابق 👑':'Pick your hero, claim event rewards, and dive in — a boss waits every 5 floors 👑',
+'الدنجين':'Dungeon','رانكد':'Ranked','أونلاين 3 ضد 3':'Online 3v3','النجاة':'Survival','الشخصيات':'Heroes','المهام والإنجازات':'Missions & Achievements',
+'طوابق ووحوش وزعيم كل ٥ طوابق':'Floors, monsters & a boss every 5 floors','ساحات قتال • خصوم ذكاء اصطناعي':'Battle arenas • AI rivals','ساحات • فريق ضد فريق ذكاء اصطناعي':'Arenas • team vs AI team','موجات وحوش لا نهائية • زعيم كل ٥ موجات':'Endless monster waves • boss every 5 waves','مهام يومية ومكافآت':'Daily missions & rewards',
+'حدث':'Event','موسم':'Season','جديد':'New','🎯 مهام اليوم':'🎯 Daily Missions','خلّصها وخد دهب وخبرة':'Finish them for gold & XP','🏆 موسم الرانكد':'🏆 Ranked Season','اصعد في جدول الترتيب':'Climb the leaderboard','🌊 حدث النجاة':'🌊 Survival Event','موجات وحوش لا نهائية':'Endless monster waves',
+'👥 الأصدقاء والترتيب':'👥 Friends & Ranking','تسجيل الدخول بجوجل':'Sign in with Google','العب الدنجين':'Play Dungeon','▶️ العب':'▶️ Play',
+'📱 لفّ موبايلك بالعرض عشان اللوبي يبقى زي فري فاير: بطل في النص وقوائم على الجناب وزر لعب كبير':'📱 Rotate your phone for a Free Fire-style lobby',
+'الصعوبة':'Difficulty','عادية':'Normal','سهلة':'Easy','صعبة':'Hard','مكافآت':'rewards','الساحة':'Arena','عشوائية':'Random',
+'🦸 الشخصيات':'🦸 Heroes','🏆 الرانكد':'🏆 Ranked','🎯 المهام والإنجازات':'🎯 Missions & Achievements','↩️ اللوبي':'↩️ Lobby',
+'الشخصيات المقفولة بتتفتح لما توصل لليفل المطلوب، أو اشتريها بالدهب 🪙':'Locked heroes unlock at their level, or buy them with gold 🪙',
+'🏆 ابدأ مباراة رانكد':'🏆 Start Ranked Match','📋 جدول ترتيب الخصوم (ذكاء اصطناعي)':'📋 Rival Leaderboard (AI)','🌐 جدول الترتيب العالمي الحقيقي':'🌐 Real Global Leaderboard','🔄 حدّث الجدول العالمي':'🔄 Refresh Global Board',
+'📅 مهام النهاردة':'📅 Today\'s Missions','🏅 الإنجازات':'🏅 Achievements','المهام بتتجدد كل يوم — خلّصها وارجع هنا استلم الدهب والخبرة 🪙':'Missions refresh daily — finish them and claim gold & XP 🪙',
+'🔄 مباراة تانية':'🔄 Rematch','🏠 ارجع اللوبي':'🏠 Back to Lobby','✏️ اسمك في اللعبة':'✏️ Your in-game name','اكتب اسمك':'Type your name','💾 احفظ':'💾 Save','إلغاء':'Cancel',
+'🔐 حسابك في اللعبة':'🔐 Your game account','☁️ تسجيل الدخول بجوجل (حقيقي)':'☁️ Sign in with Google (real)','اسمك في اللعبة':'In-game name','Gmail (اختياري)':'Gmail (optional)','احفظ بروفايلي على الجهاز':'Save my profile on this device',
+'👑 زعيم الدنجين':'👑 Dungeon Boss','🕹️ حركة':'🕹️ Move','هجوم':'Attack','داش':'Dash','مهارة':'Skill','قوية':'Heavy','قفز':'Jump','صدّ':'Guard',
+'⏸️ إيقاف مؤقت':'⏸️ Paused','▶️ كمّل لعب':'▶️ Resume','🔄 ابدأ من الأول':'🔄 Restart','🏠 اللوبي':'🏠 Lobby','💀 وقعت في الدنجين':'💀 You fell in the dungeon','🔄 العب تاني':'🔄 Play Again',
+'اللعبة بالعرض أحلى ⚔️':'Landscape looks better ⚔️','🔄 دوّرها تلقائيًا':'🔄 Rotate automatically','كمّل بالطول':'Continue in portrait',
+'الجودة':'Quality','تلقائية':'Auto','عالية ✨':'High ✨','خفيفة (أسرع)':'Light (faster)','اهتزاز الشاشة':'Screen shake','شغال':'On','مقفل':'Off',
+'ليفل الحساب':'Account level','أعمق طابق':'Deepest floor','نقطة':'pts','شخصيات مفتوحة':'heroes unlocked','من':'of','العب بـ':'Play as','الفصل':'Chapter','زعيم كل ٥ طوابق':'boss every 5 floors',
+'مكافأة اليوم':'Daily reward','دوس وخدها!':'tap to claim!','اتاخدت — ارجع بكرة':'claimed — come back tomorrow',
+'قوة':'Power','إتقان ليفل':'Mastery Lv','هجوم +':'ATK +','صحة +':'HP +','العب بيه عشان إتقانه يعلى':'play him to raise mastery','قصتك وصلت للفصل':'your story reached chapter',
+'اختر':'Choose','بطلًا':'as hero','افتح':'Unlock','بدري بـ':'early for','أو استنى ليفل':'or wait for level',
+'رتبة':'Rank','نقطة رانكد':'ranked points','برونز':'Bronze','فضة':'Silver','دهب':'Gold','بلاتيني':'Platinum','ألماسي':'Diamond','أسطوري':'Legendary',
+'كايتو':'Kaito','رين':'Ren','يوكي':'Yuki','ميدوري':'Midori','كورو':'Kuro','هيكاري':'Hikari','ساكورا':'Sakura','ميزو':'Mizu','كازي':'Kaze','تيتسو':'Tetsu','هوشي':'Hoshi','يامي':'Yami','هانا':'Hana','ريو':'Ryu','سورا':'Sora','كاجي':'Kage','ماجما':'Magma','فروست':'Frost','فولت':'Volt','لونا':'Luna','فينوم':'Venom','تايتان':'Titan','أكوما':'Akuma','كامي':'Kami','آمي':'Ame','تايو':'Taiyo','يورو':'Yoru','هونو':'Hono',
+'نار':'Fire','برق':'Lightning','جليد':'Ice','طبيعة':'Nature','ظلام':'Darkness','نور':'Light','ورد':'Blossom','ماء':'Water','رياح':'Wind','حديد':'Iron','نجوم':'Stars','ليل':'Night','زهرة':'Flower','تنين':'Dragon','سماء':'Sky','ظل':'Shadow','حمم':'Lava','صقيع':'Frost','كهرباء':'Electric','قمر':'Moon','سم':'Poison','عملاق':'Giant','شيطان':'Demon','إلهي':'Divine','مطر':'Rain','شمس':'Sun','منتصف الليل':'Midnight','لهب أزرق':'Blue Flame',
+'سيف اللهب':'Flame Sword','خناجر البرق':'Lightning Daggers','عصا الصقيع':'Frost Staff','رمح الغابة':'Forest Spear','منجل الظلال':'Shadow Scythe','سيف ودرع النور':'Light Sword & Shield',
+'انفجار لهب':'Flame Blast','عاصفة برق':'Lightning Storm','تجميد شامل':'Deep Freeze','غضب الغابة':'Forest Wrath','حصاد الظلال':'Shadow Harvest','حكم النور':'Light Judgment',
+'اللاعب':'Player','الليفل':'Level','الفوز':'Wins','النقاط':'Points','لسه...':'Not yet','استلم':'Claim','استلمتها':'Claimed','المكافأة':'Reward','التقدم':'Progress',
+'زائر':'Guest','غرف حقيقية':'Real Rooms','خيارات أكتر':'More Options','التمثيل الصوتي':'Voice Acting'
+};
+Object.assign(I18N,{
+'انفجار ناري يدمّر كل اللي حواليك':'A fiery blast that destroys everything around you','صواعق تضرب كل وحوش الطابق':'Lightning strikes every monster on the floor','يجمّد كل الوحوش ويجرحهم':'Freezes and wounds all monsters','جذور تثبّت كل الوحوش وتجرحهم وتعالجك':'Roots pin and wound all monsters and heal you','ضربات ظل على كل الوحوش ويسرق صحتهم ليك':'Shadow strikes on all monsters, stealing their health','أشعة نور على كل الوحوش + علاج ودرع نور':'Light beams on all monsters + heal and light shield','بتلات حادة تثبّت الوحوش وتعالجك':'Sharp petals pin monsters and heal you','موجة تجمّد وتجرح كل الوحوش':'A wave that freezes and wounds all monsters','صواعق رياح تضرب كل الوحوش بسرعة':'Wind lightning hits all monsters fast','انفجار حديدي يدمّر اللي حواليك':'An iron blast destroys everything around you','نجوم ساقطة على كل الوحوش + درع':'Falling stars on all monsters + shield','ظلال الليل تسرق صحة الوحوش ليك':'Night shadows steal monster health for you','جذور وزهور تثبّت الوحوش وتعالجك':'Roots and flowers pin monsters and heal you','لهب تنين يدمّر كل اللي حواليك':'Dragon flame destroys everything around you','أشعة سماوية + علاج ودرع':'Heavenly beams + heal and shield','ضربات خفية على كل الوحوش':'Hidden strikes on all monsters','انفجار حمم يدمّر اللي حواليك':'A lava blast destroys everything around you','تجميد شامل أقوى وأطول':'A stronger, longer deep freeze','صواعق كهرباء على كل الوحوش':'Electric bolts on all monsters','أشعة قمر + علاج ودرع نور':'Moon beams + heal and light shield','سم يثبّت الوحوش ويجرحهم ويعالجك':'Poison pins and wounds monsters and heals you','انفجار أرضي مدمر حوالينك':'A devastating ground blast around you','ظلال جحيم تسرق صحة كل الوحوش':'Hell shadows steal all monster health','أشعة إلهية + علاج ودرع قوي':'Divine beams + heal and strong shield','مطر جليدي يجمّد كل الوحوش ويجرحهم':'Icy rain freezes and wounds all monsters','أشعة شمس على كل الوحوش + علاج ودرع':'Sun beams on all monsters + heal and shield','ضربات ليلية خفية تسرق صحة الوحوش':'Hidden night strikes steal monster health','انفجار لهب أزرق يدمّر كل اللي حواليك':'Blue flame blast destroys everything around you',
+'عاصفة البتلات':'Petal Storm','موجة عاتية':'Tidal Wave','إعصار البرق':'Lightning Hurricane','انفجار المعدن':'Metal Blast','مطر النجوم':'Star Rain','حصاد الليل':'Night Harvest','غضب الزهور':'Flower Wrath','نفس التنين':'Dragon Breath','حكم السماء':'Sky Judgment','ضربات الظل':'Shadow Strikes','ثورة البركان':'Volcano Eruption','عصر جليدي':'Ice Age','صدمة كهربائية':'Electric Shock','نور القمر':'Moonlight','سحابة السم':'Poison Cloud','زلزال العملاق':'Titan Quake','حصاد الجحيم':'Hell Harvest','حكم الآلهة':'Divine Judgment','مطر الصقيع':'Frost Rain','انفجار شمسي':'Solar Blast','صيد منتصف الليل':'Midnight Hunt','جحيم أزرق':'Blue Hell',
+'خناجر البومة':'Owl Daggers','خناجر السم':'Poison Daggers','خناجر الظل':'Shadow Daggers','رمح السماء':'Sky Spear','رمح الكهرباء':'Electric Spear','رمح الورد':'Blossom Spear','سيف الآلهة':'Sword of Gods','سيف التنين':'Dragon Sword','سيف العاصفة':'Storm Sword','سيف اللهب الأزرق':'Blue Flame Sword','سيف ودرع الحديد':'Iron Sword & Shield','سيف ودرع الشمس':'Sun Sword & Shield','سيف ودرع الصقيع':'Frost Sword & Shield','سيف ودرع العملاق':'Titan Sword & Shield','عصا الحمم':'Lava Staff','عصا الزهور':'Flower Staff','عصا السحاب':'Cloud Staff','عصا القمر':'Moon Staff','عصا الموج':'Wave Staff','عصا النجوم':'Star Staff','منجل الشيطان':'Demon Scythe','منجل الليل':'Night Scythe','رمح الغابة':'Forest Spear',
+'سيف: نقدي':'Sword: crit','خناجر: هجوم أسرع':'Daggers: faster attacks','عصا: شحن مهارة':'Staff: skill charge','رمح: مدى هجوم أطول':'Spear: longer attack range','منجل: سرقة حياة':'Scythe: lifesteal','درع: درع':'Shield: armor',
+'سرداب البنفسج':'Violet Crypt','كهوف الطحالب':'Moss Caves','أعماق الجمر':'Ember Depths','قاعات الصقيع':'Frost Halls','عرش الزعيم':'Boss Throne','المكتبة الملعونة':'Cursed Library','أعماق المحيط':'Ocean Depths','حدائق السموم':'Poison Gardens','قصر الرمال':'Sand Palace',
+'الفصل الأول':'Chapter One','الفصل الثاني':'Chapter Two','الفصل الثالث':'Chapter Three','الفصل الرابع':'Chapter Four','الفصل الخامس':'Chapter Five','الفصل السادس':'Chapter Six',
+'اقضِ على':'Defeat','وحش':'monsters','اوصل للطابق':'Reach floor','اعمل كومبو':'Land a combo of','ضربة':'hits','تفادي مثالي':'perfect dodges','افتح':'Open','صندوقين كنز':'2 treasure chests','اهزم زعيم دنجين':'Defeat a dungeon boss','اكسب مباراتين (رانكد أو أونلاين)':'Win 2 matches (ranked or online)','خصوم في الأونلاين':'online rivals','وحشين نخبة (الدهبي)':'2 elite (golden) monsters','استخدم المهارة الخارقة':'Use your ultimate','مرات':'times','اوصل للموجة':'Reach wave','في النجاة':'in Survival','اعمل داش':'Dash','مرة':'times','اضرب':'Land','ضربات قوية':'heavy attacks','تفادي/باري مثالي':'perfect dodge/parry',
+'قاتل الزعماء':'Boss Slayer','اهزم أول زعيم دنجين':'Defeat your first dungeon boss','الغواص العميق':'Deep Diver','اوصل للطابق 10':'Reach floor 10','حصاد الوحوش':'Monster Harvest','إجمالًا':'total','أسطورة الدنجين':'Dungeon Legend','إعصار الضربات':'Hit Hurricane','كومبو 40 ضربة من غير ما تتضرب':'40-hit combo without taking damage','شبح لا يُمس':'Untouchable Ghost','صياد الكنوز':'Treasure Hunter','صناديق كنز':'treasure chests','صياد النخبة':'Elite Hunter','وحوش نخبة':'elite monsters','سلسلة نارية':'Fire Streak','اكسب 3 مباريات ورا بعض':'Win 3 matches in a row','الذهبي':'The Golden','اوصل لرتبة دهب في الرانكد':'Reach Gold rank','جامع الأبطال':'Hero Collector','افتح كل الشخصيات':'Unlock every hero','المخضرم':'The Veteran','اوصل لليفل حساب 10':'Reach account level 10','اللي ما بيغرقش':'The Unsinkable','اوصل للموجة 10 في النجاة':'Reach wave 10 in Survival','ملك الأعماق':'King of the Depths','رعب الزعماء':'Boss Terror','زعماء':'bosses','عدّي أول زعيم وادخل الفصل الثاني من القصة':'Beat the first boss and enter chapter two','قلب الظلال':'Heart of Shadows','وواجه ملك الظلال':'and face the Shadow King','اللي ما بيتلمسش':'The Untouchable','جلاد النخبة':'Elite Executioner',
+'الأصدقاء والترتيب':'Friends & Ranking','دول خصوم وزملاء ذكاء اصطناعي':'These are AI rivals and teammates','سيرفر اللعبة شغال للجدول العالمي والحفظ السحابي — المباريات الحية ضد لاعبين لسه جاية':'The game server runs the global board and cloud save — live matches vs players are coming',
+'بصراحة: خصم المباراة ذكاء اصطناعي بيطور معاك — لكن':'Honestly: your match rival is AI that grows with you — but','جدول الترتيب العالمي تحت حقيقي':'the global leaderboard below is real','من سيرفر اللعبة، وسجّل بجوجل عشان اسمك ونقاطك يظهروا فيه ويتحفظ تقدمك سحابيًا':'from the game server; sign in with Google to appear on it and save progress in the cloud',
+'متصل بسيرفر اللعبة':'Connected to the game server','دول لاعبين حقيقيين مسجلين':'these are real registered players','لسه مفيش لاعبين مسجلين في الجدول العالمي':'no players on the global board yet','سجّل بجوجل وكن أول اسم يظهر هنا':'sign in with Google and be the first name here','الحفظ على السيرفر مؤقت دلوقتي لحد ما تتفعل قاعدة البيانات الدائمة':'server storage is temporary until the permanent database is enabled','الحفظ مؤقت لحد ما تتفعل قاعدة البيانات الدائمة':'storage is temporary until the permanent database is enabled','مش قادرين نوصل لسيرفر اللعبة دلوقتي — اللعبة شغالة كاملة أوفلاين وتقدمك محفوظ على الجهاز':'cannot reach the game server right now — the game works fully offline and progress is saved on device','بنتصل بسيرفر اللعبة':'Connecting to the game server','بنحدّث الجدول العالمي':'Refreshing the global board',
+'المهارة لسه بتشحن':'Skill still charging','جاهز للقتال':'ready to fight','بقى بطلك':'is now your hero','اتفتحت شخصية جديدة':'New hero unlocked','ليفل حسابك بقى':'Your account level is now','فتحت':'Unlocked','يلا بينا':'let us go','بيتفتح مجانًا في ليفل':'unlocks free at level','أو افتحه بدري بـ':'or unlock early for','معاك':'you have',
+'مهمة خلصت':'Mission complete','استلم مكافأتك من اللوبي':'claim your reward in the lobby','عندك':'You have','مكافأة جاهزة للاستلام':'rewards ready to claim','مهام يومية ومكافآت دهب وخبرة':'Daily missions with gold & XP rewards','عاش يا':'Well done','إنجاز جديد':'New achievement','إتقان':'Mastery','بقى ليفل':'is now level','هجوم وصحة زيادة دايمة':'permanent ATK & HP bonus',
+'الطابق':'Floor','الموجة':'Wave','قتلة':'kills','قتلاتك':'Your kills','النتيجة':'Score','نقاط الرانكد':'Ranked points','هجوم':'ATK','درع':'Armor','نقدي':'Crit','آثارك':'Your relics','أداء':'Performance','رسمة/فريم':'draws/frame','مثلث':'triangles',
+'فزت في الأونلاين':'You won online','تعادل':'Draw','خسرت المباراة':'You lost the match','مباراة أونلاين تانية':'Another online match','العب أونلاين 3 ضد 3':'Play Online 3v3','العب رانكد':'Play Ranked','العب النجاة':'Play Survival',
+'داش في آخر لحظة قبل الضربة =':'Dash at the last moment =','تفادي مثالي':'perfect dodge','وضربتك الجاية أقوى':'and your next hit is stronger','اهجم وانت ناطط = ضربة أرضية مدمرة':'Attack while jumping = devastating ground slam','اكسر الصناديق والبراميل الخشب هتلاقي جواها كنوز':'Break crates and barrels for treasure','اقفز فوق موجات الزعيم':'Jump over boss waves','يد تحكم':'Gamepad','عصا للحركة':'stick to move',
+'عصا شمال للحركة + أزرار ضرب يمين: هجوم وقوية وقفز وداش ومهارة':'Left stick to move + right buttons: attack, heavy, jump, dash, skill','للحركه':'to move','للحركة':'to move','مسافة هجوم':'Space attack','ضربة قوية':'heavy attack','قفز':'jump','داش':'dash','مهارة':'skill','داش في آخر لحظة = تفادي مثالي':'Last-moment dash = perfect dodge','صدّ في آخر لحظة = باري يدوّخ العدو':'Last-moment guard = parry that stuns','الضربة القوية بعنصر تاني = تفاعل عنصري':'Heavy attack with another element = elemental reaction',
+'لفّ موبايلك على جنبه عشان اللوبي والأزرار والساحات تبقى زي ألعاب القتال الكبيرة':'Rotate your phone so the lobby, buttons and arenas feel like big fighting games',
+'سجّل بجوجل عشان تقدمك يتحفظ على سيرفر اللعبة وتظهر في':'Sign in with Google so progress saves on the game server and you appear on the','جدول الترتيب العالمي':'global leaderboard','لو التسجيل ما اشتغلش من مكان فتح اللعبة ده، احفظ بروفايلك':'If sign-in does not work from here, save your profile','على جهازك':'on your device','من تحت واللعبة هتكمل عادي من غير نت':'below and keep playing offline',
+'أهلًا بيك يا':'Welcome','تقدمك بيتحفظ على السيرفر واسمك في الجدول العالمي':'your progress saves on the server and your name is on the global board','التسجيل ما كملش — هتكمل أوفلاين وتقدمك محفوظ على الجهاز':'sign-in did not finish — you continue offline with progress on device','بنفتح تسجيل جوجل':'Opening Google sign-in','دوس زرار جوجل اللي ظهر واختر حسابك':'tap the Google button and pick your account','تسجيل جوجل مش متاح من هنا دلوقتي — احفظ بروفايلك على الجهاز وكمل':'Google sign-in unavailable here — save your profile on device and continue','سجلت خروجك — تقدمك المحلي لسه محفوظ':'signed out — local progress kept','تسجيل جوجل محتاج نسخة الويب — تقدمك محفوظ على الجهاز':'Google sign-in needs the web version — progress saved on device','انت مسجل أصلًا يا':'you are already signed in',
+'حصل خطأ في اللعبة — حدّث الصفحة ولو اتكرر قولّي':'A game error happened — refresh the page','خطأ غير معروف':'unknown error','حصلت مشكلة في تحميل محرك 3D، حدّث الصفحة':'3D engine failed to load, refresh the page',
+'اكسب دهب من المهام':'Earn gold from missions','غيّر اسمك':'Change your name','الصوت':'Sound','إيقاف':'Pause','البطل اللي بعده':'Next hero','البطل اللي قبله':'Previous hero','اختر بطلك':'Pick your hero','الأحداث والمكافآت':'Events and rewards','تسجيل / حفظ البروفايل':'Sign in / save profile','حفظ البروفايل على الجهاز':'Save profile on device',
+'الأسطورة زين':'Legend Zain','كابوس':'Nightmare','نور الفجر':'Dawn Light','ملكة الجليد':'Ice Queen','ذئب الظلام':'Dark Wolf','قناص البرق':'Lightning Sniper','زهرة الغابة':'Forest Flower','سيف النار':'Fire Sword','الصقر':'The Falcon','ظل الليل':'Night Shadow','انت':'you'
+});
+
+Object.assign(I18N,{
+'«النار ما بتخافش من الضلمة... النار بتاكلها.»':'“Fire does not fear the dark... fire devours it.”',
+'«لو شفت البرق، يبقى أنا عديت خلاص.»':'“If you saw the lightning, I already passed.”',
+'«الهدوء قبل العاصفة الجليدية.»':'“Calm before the frozen storm.”',
+'«الغابة بتحمي اللي بيحميها.»':'“The forest protects those who protect it.”',
+'«الظلال مش عدوي... الظلال بيتي.»':'“Shadows are not my enemy... shadows are my home.”',
+'«طول ما فيه نور، فيه طريق.»':'“As long as there is light, there is a way.”',
+'«يلا بينا على الدنجين!»':'“Into the dungeon we go!”',
+'تسجيل / حفظ البروفايل':'Sign in / Save profile','محفوظ على الجهاز':'Saved on device','متصل بجوجل':'Connected with Google','حساب جوجل':'Google account','بروفايلك محفوظ':'Profile saved','اسمك بقى':'Your name is now','اتحفظ بروفايلك على الجهاز يا':'Your profile is saved on this device','مش تسجيل جوجل حقيقي':'not a real Google sign-in'
+});
+var I18N_KEYS=Object.keys(I18N).sort(function(a,b){return b.length-a.length;});
+var origText=new WeakMap(), translating=false;
+function trStr(s){
+ if(!s||!/[\u0600-\u06FF]/.test(s))return s;
+ var out=s;
+ for(var i=0;i<I18N_KEYS.length;i++){var k=I18N_KEYS[i];if(out.indexOf(k)>=0)out=out.split(k).join(I18N[k]);}
+ return out;
+}
+function trNode(root){
+ if(translating)return; translating=true;
+ try{
+  var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  var nodes=[]; while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(function(n){
+   if(n.parentNode&&(n.parentNode.tagName==='SCRIPT'||n.parentNode.tagName==='STYLE'||n.parentNode.tagName==='TEXTAREA'))return;
+   if(S.lang==='en'){
+     if(!origText.has(n))origText.set(n,n.nodeValue);
+     var t=trStr(origText.get(n)); if(n.nodeValue!==t)n.nodeValue=t;
+   }else if(origText.has(n)&&n.nodeValue!==origText.get(n)){n.nodeValue=origText.get(n);}
+  });
+  root.querySelectorAll&&root.querySelectorAll('[placeholder]').forEach(function(el){
+   if(!el.dataset.phAr)el.dataset.phAr=el.placeholder;
+   el.placeholder=S.lang==='en'?trStr(el.dataset.phAr):el.dataset.phAr;});
+ }catch(e){}
+ translating=false;
+}
+var mo=new MutationObserver(function(muts){
+ if(S.lang!=='en'||translating)return;
+ muts.forEach(function(m){
+   if(m.type==='characterData'){var n=m.target;origText.set(n,n.nodeValue);var t=trStr(n.nodeValue);if(t!==n.nodeValue){translating=true;n.nodeValue=t;translating=false;}}
+   else m.addedNodes&&m.addedNodes.forEach(function(n){if(n.nodeType===1)trNode(n);else if(n.nodeType===3){origText.set(n,n.nodeValue);var t=trStr(n.nodeValue);if(t!==n.nodeValue){translating=true;n.nodeValue=t;translating=false;}}});
+ });
+});
+mo.observe(document.body,{subtree:true,childList:true,characterData:true});
+function applyLang(){
+ document.documentElement.lang=S.lang;
+ document.documentElement.dir=S.lang==='en'?'ltr':'rtl';
+ document.title=L('دنجين الأنمي 3D ⚔️','Anime Dungeon 3D ⚔️');
+ trNode(document.body);
+ refreshUtil(); renderOptions(); refreshRoomTexts();
+ try{refreshLobby();}catch(e){}
+ if(S.lang==='en')trNode(document.body);
+}
+
+/* ================= التمثيل الصوتي TTS ================= */
+var VOICE={
+ red:{pitch:.95,rate:1.05,intro:['النار ما بتخافش من الضلمة... يلا بينا!','Let the flames lead the way!'],skill:['انفجار اللهب!','Flame Blast!'],low:['لسه واقف... النار ما بتطفيش!','Still standing... my fire never dies!'],win:['احترقوا كلهم. كده خلصنا.','All burned down. We are done here.'],lose:['النار... هترجع تولع تاني.','The fire... will rise again.']},
+ gold:{pitch:1.15,rate:1.18,intro:['أسرع من البرق، وأخطر منه!','Faster than lightning, and deadlier!'],skill:['عاصفة البرق!','Lightning Storm!'],low:['مش هتلحقني حتى وأنا تعبان!','You still cannot catch me!'],win:['خلصت قبل ما ترمش.','Done before you could blink.'],lose:['البرق... بيضرب مرتين.','Lightning... strikes twice.']},
+ blue:{pitch:1.1,rate:.92,intro:['الهدوء قبل العاصفة الثلجية.','Calm before the frozen storm.'],skill:['تجميد شامل!','Deep Freeze!'],low:['الجليد بيتصدع... بس ما بيقعش.','Ice may crack... but never falls.'],win:['ناموا في الجليد للأبد.','Sleep in the ice forever.'],lose:['الشتا... هيرجع.','Winter... will return.']},
+ nature:{pitch:1.2,rate:.98,intro:['الغابة معايا، فأنا مش لوحدي أبدًا.','The forest is with me, I am never alone.'],skill:['غضب الغابة!','Forest Wrath!'],low:['الجذور ماسكاني... لسه مكملة.','The roots hold me... I keep going.'],win:['الطبيعة دايمًا بتكسب.','Nature always wins.'],lose:['البذرة... هتنبت من جديد.','The seed... will sprout again.']},
+ dark:{pitch:.65,rate:.9,intro:['الظلال جعانة الليلة.','The shadows are hungry tonight.'],skill:['حصاد الظلال!','Shadow Harvest!'],low:['الألم... بيغذيني.','Pain... only feeds me.'],win:['أرواحكم بقت ملكي.','Your souls are mine now.'],lose:['الظلام... لا يموت.','Darkness... never dies.']},
+ light:{pitch:1.05,rate:.95,intro:['بنور الحق، هطهر المكان ده!','By the light, I will cleanse this place!'],skill:['حكم النور!','Light Judgment!'],low:['النور جوايا أقوى من جروحي.','The light in me is stronger than my wounds.'],win:['النور انتصر، كالعادة.','Light prevails, as always.'],lose:['حتى الشمس... بتغرب أحيانًا.','Even the sun... sometimes sets.']}
+};
+var lastSpeak=0;
+function pickVoice(lang){
+ try{var vs=speechSynthesis.getVoices()||[];
+  return vs.filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(lang)===0;})[0]||null;}catch(e){return null;}
+}
+function speakLine(kind,force){
+ if(!S.voice||!('speechSynthesis' in window))return;
+ var now=Date.now(); if(!force&&now-lastSpeak<1400)return; lastSpeak=now;
+ var hd=(typeof hero!=='undefined'&&hero)?hero:HEROES[profile.selected];
+ var v=VOICE[hd.kind||hd.key]||VOICE.red;
+ var line=(v[kind]||v.intro)[S.lang==='en'?1:0];
+ try{
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(line);
+  u.lang=S.lang==='en'?'en-US':'ar-EG';
+  var pv=pickVoice(S.lang==='en'?'en':'ar'); if(pv)u.voice=pv;
+  u.pitch=v.pitch; u.rate=v.rate; u.volume=Math.max(0,Math.min(1,S.voiceVol));
+  speechSynthesis.speak(u);
+ }catch(e){}
+ if(S.subtitles){try{showStory(hd.icon+' '+hd.name,line,3400);}catch(e){}}
+}
+if('speechSynthesis' in window){try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=function(){};}catch(e){}}
+/* ================= تطوّر الموديلات مع المستوى ================= */
+function evoTier(hd){
+ var ml=0; try{ml=masteryLevel(hd.key);}catch(e){}
+ var lv=profile.pLevel||1;
+ if(lv>=10||ml>=7)return 3;
+ if(lv>=6||ml>=4)return 2;
+ if(lv>=3||ml>=2)return 1;
+ return 0;
+}
+function evoName(t){return [L('الموديل الأساسي','Base Model'),L('تطوّر ١: دروع الطاقة','Evolution I: Energy Armor'),L('تطوّر ٢: أجنحة العنصر','Evolution II: Elemental Wings'),L('تطوّر ٣: الهيئة الأسطورية','Evolution III: Legendary Form')][t];}
+function evoNext(hd){
+ var t=evoTier(hd);
+ if(t>=3)return L('وصلت لأعلى تطوّر 👑','Max evolution reached 👑');
+ var need=[L('ليفل حساب ٣ أو إتقان ٢','Account Lv3 or Mastery 2'),L('ليفل حساب ٦ أو إتقان ٤','Account Lv6 or Mastery 4'),L('ليفل حساب ١٠ أو إتقان ٧','Account Lv10 or Mastery 7')][t];
+ return L('التطوّر الجاي: ','Next evolution: ')+need;
+}
+var evoOrbs=[];
+var _buildHeroModel=buildHeroModel;
+buildHeroModel=function(hd){
+ var model=_buildHeroModel(hd);
+ try{
+  var t=evoTier(hd);
+  /* خصوم أبطال أقوى شكليًا حسب قوتهم */
+  if(hd.key!==HEROES[profile.selected].key&&(!hero||hd.key!==hero.key))
+    t=Math.max(t,hd.unlockLevel>=12?2:hd.unlockLevel>=7?1:0);
+  model.userData.evoTier=t;
+  if(t<=0||typeof THREE==='undefined')return model;
+  var p=model.userData.p, col=hd.color;
+  var glow=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.9,roughness:.3,metalness:.35});
+  var goldM=new THREE.MeshStandardMaterial({color:0xffcc44,emissive:0xaa7700,emissiveIntensity:.45,roughness:.28,metalness:.75});
+  function add(parent,geo,mat,x,y,z,rx,ry,rz,sx,sy,sz){
+   var m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);
+   m.rotation.set(rx||0,ry||0,rz||0);m.scale.set(sx||1,sy||1,sz||1);
+   m.castShadow=true;parent.add(m);return m;}
+  /* تطوّر ١: أكتاف درع + طوق طاقة + سلاح أكبر */
+  [-1,1].forEach(function(sd){
+   add(p.hips,new THREE.SphereGeometry(.24,12,9),glow,.46*sd,.68,0,0,0,sd*.35,1.15,.72,1.15);
+   add(p.hips,new THREE.ConeGeometry(.09,.34,6),goldM,.55*sd,.86,0,0,0,-sd*.5);
+  });
+  add(p.hips,new THREE.TorusGeometry(.4,.045,8,24),glow,0,.34,0,Math.PI/2);
+  if(p.weapon)p.weapon.scale.multiplyScalar(1+.13*t);
+  if(t>=2){
+   /* تطوّر ٢: أجنحة عنصر + قرون/تاج + حلقة هالة أرضية */
+   [-1,1].forEach(function(sd){
+    add(p.hips,new THREE.ConeGeometry(.3,1.25,6),glow,.62*sd,.62,-.34,.25,0,sd*1.9,1,1,.22);
+    add(p.hips,new THREE.ConeGeometry(.2,.9,6),glow,.58*sd,.28,-.36,.3,0,sd*2.25,1,1,.2);
+    add(p.head,new THREE.ConeGeometry(.07,.42,6),goldM,.3*sd,.62,-.05,0,0,-sd*.55);
+   });
+   var ring=add(model,new THREE.TorusGeometry(.78,.035,8,36),
+     new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.75}),0,.06,0,Math.PI/2);
+   ring.castShadow=false;
+  }
+  if(t>=3){
+   /* تطوّر ٣: هالة + ٣ كرات طاقة دوّارة + حجم أسطوري */
+   add(p.head,new THREE.TorusGeometry(.34,.04,8,28),goldM,0,.88,0,Math.PI/2-.3);
+   for(var i=0;i<3;i++){
+    var orb=add(model,new THREE.SphereGeometry(.11,10,8),glow,0,1.6,0);
+    orb.castShadow=false; evoOrbs.push({m:orb,ph:i*2.09,root:model});
+   }
+   model.scale.setScalar(1.07);
+  }
+ }catch(e){}
+ return model;
+};
+(function orbLoop(){
+ requestAnimationFrame(orbLoop);
+ var t=performance.now()/1000;
+ evoOrbs=evoOrbs.filter(function(o){return o.root&&o.root.parent;});
+ evoOrbs.forEach(function(o){
+  o.m.position.set(Math.cos(t*2.2+o.ph)*.85,1.55+Math.sin(t*3+o.ph)*.22,Math.sin(t*2.2+o.ph)*.85);
+ });
+})();
+/* ================= وضع الزائر ================= */
+function isGuest(){return !!profile.guest;}
+function enterGuest(){
+ if(!profile.guestId)profile.guestId='G'+Math.floor(1000+Math.random()*9000);
+ profile.guest=true;
+ if(!profile.name||profile.name==='آدم')profile.name=L('زائر','Guest')+'-'+profile.guestId.slice(1);
+ save(); try{refreshLobby();}catch(e){} refreshUtil();
+ toast(L('👤 دخلت كزائر — كل الأوضاع مفتوحة، وتقدمك محفوظ على الجهاز ده بس. سجّل بجوجل لما تحب تحفظه سحابيًا وتظهر في الجدول العالمي.','👤 Guest mode — all modes open, progress saved on this device only. Sign in with Google for cloud save & the global board.'));
+ speakLine('intro',true);
+}
+function exitGuest(){
+ profile.guest=false; save(); refreshUtil(); try{refreshLobby();}catch(e){}
+ var gm=document.getElementById('googleModal'); if(gm)gm.style.display='flex';
+ toast(L('🔐 سجّل بجوجل عشان تقدمك يتحفظ سحابيًا','🔐 Sign in with Google for cloud save'));
+}
+/* ================= خيارات أكتر ================= */
+function optRow(label,sub,btnText,fn){
+ var row=document.createElement('div');row.className='optRow';
+ var d=document.createElement('div');d.textContent=label;if(sub){var sm=document.createElement('small');sm.textContent=sub;d.appendChild(sm);}
+ var b=document.createElement('button');b.className='optBtn';b.textContent=btnText;b.onclick=function(){fn();};
+ row.appendChild(d);row.appendChild(b);return row;
+}
+function onOff(v){return v?L('✅ شغال','✅ On'):L('⛔ مقفل','⛔ Off');}
+function renderOptions(){
+ var wrap=document.getElementById('optWrap'); if(!wrap)return;
+ wrap.innerHTML='';
+ document.getElementById('optTitle').textContent=L('⚙️ خيارات أكتر','⚙️ More Options');
+ document.getElementById('optBack').textContent=L('↩️ اللوبي','↩️ Lobby');
+ wrap.appendChild(optRow(L('🌍 اللغة','🌍 Language'),L('واجهة اللعبة كلها عربي أو إنجليزي','Full UI in Arabic or English'),
+   S.lang==='en'?'العربية':'English',function(){S.lang=S.lang==='en'?'ar':'en';save();applyLang();}));
+ wrap.appendChild(optRow(L('🎙️ التمثيل الصوتي','🎙️ Voice Acting'),L('البطل بيتكلم بصوته: بداية ومهارة وفوز وخسارة (صوت الجهاز)','Your hero speaks: intro, skill, win & lose (device voice)'),
+   onOff(S.voice),function(){S.voice=!S.voice;save();renderOptions();refreshUtil();if(S.voice)speakLine('intro',true);}));
+ var volRow=document.createElement('div');volRow.className='optRow';
+ var vd=document.createElement('div');vd.textContent=L('🔊 مستوى صوت التمثيل','🔊 Voice volume');volRow.appendChild(vd);
+ var rng=document.createElement('input');rng.type='range';rng.min=0;rng.max=100;rng.value=Math.round(S.voiceVol*100);
+ rng.oninput=function(){S.voiceVol=rng.value/100;save();};
+ rng.onchange=function(){speakLine('skill',true);};
+ volRow.appendChild(rng);wrap.appendChild(volRow);
+ wrap.appendChild(optRow(L('💬 ترجمة الكلام على الشاشة','💬 Voice subtitles'),'',onOff(S.subtitles),
+   function(){S.subtitles=!S.subtitles;save();renderOptions();}));
+ wrap.appendChild(optRow(L('👤 وضع الزائر','👤 Guest mode'),L('العب من غير حساب — التقدم على الجهاز بس','Play without an account — progress on device only'),
+   isGuest()?L('👤 زائر حاليًا','👤 Guest now'):L('ادخل كزائر','Play as guest'),
+   function(){if(isGuest())exitGuest();else enterGuest();renderOptions();}));
+ var hd=HEROES[profile.selected];
+ wrap.appendChild(optRow(L('🧬 تطوّر موديل بطلك','🧬 Hero model evolution'),
+   evoName(evoTier(hd))+' • '+evoNext(hd)+L(' • كل تطوّر: شكل أقوى + هجوم وصحة زيادة',' • Each evolution: stronger look + bonus ATK/HP'),
+   'Lv '+profile.pLevel,function(){toast(evoName(evoTier(hd))+' — '+evoNext(hd));speakLine('intro',true);}));
+ wrap.appendChild(optRow(L('🎨 جودة الجرافيك','🎨 Graphics quality'),'',document.getElementById('qualityBtn').textContent.replace(/^🎨\s*/,''),
+   function(){document.getElementById('qualityBtn').click();renderOptions();}));
+ wrap.appendChild(optRow(L('📳 اهتزاز الشاشة','📳 Screen shake'),'',onOff(!!S.shake),
+   function(){document.getElementById('shakeBtn').click();renderOptions();}));
+ wrap.appendChild(optRow(L('🔥 الصعوبة','🔥 Difficulty'),'',document.getElementById('diffBtn').textContent.replace(/^🔥\s*/,''),
+   function(){document.getElementById('diffBtn').click();renderOptions();}));
+ wrap.appendChild(optRow(L('🔢 أرقام الضرر','🔢 Damage numbers'),'',onOff(S.dmgNums),
+   function(){S.dmgNums=!S.dmgNums;save();applySettings();renderOptions();}));
+ wrap.appendChild(optRow(L('🗺️ الخريطة المصغرة','🗺️ Minimap'),'',onOff(S.minimap),
+   function(){S.minimap=!S.minimap;save();applySettings();renderOptions();}));
+ wrap.appendChild(optRow(L('📊 عدّاد FPS','📊 FPS counter'),L('عشان تعرف أداء موبايلك بجد','See your phone performance for real'),onOff(S.fps),
+   function(){S.fps=!S.fps;save();applySettings();renderOptions();}));
+ wrap.appendChild(optRow(L('🕹️ حجم أزرار التحكم','🕹️ Control button size'),'',
+   [L('صغير','Small'),L('عادي','Normal'),L('كبير','Large')][S.ctlSize],
+   function(){S.ctlSize=(S.ctlSize+1)%3;save();applySettings();renderOptions();}));
+ wrap.appendChild(optRow(L('📴 اهتزاز الموبايل عند الضرب','📴 Vibration when hit'),'',onOff(S.vibrate),
+   function(){S.vibrate=!S.vibrate;save();renderOptions();if(S.vibrate&&navigator.vibrate)navigator.vibrate(60);}));
+ wrap.appendChild(optRow(L('🔇 كتم المؤثرات الصوتية','🔇 Mute sound effects'),'',onOff(!!muted),
+   function(){document.getElementById('muteBtn').click();renderOptions();}));
+}
+function applySettings(){
+ document.body.classList.toggle('noDmg',!S.dmgNums);
+ document.body.classList.toggle('noMap',!S.minimap);
+ document.body.classList.toggle('ctlBig',S.ctlSize===2);
+ document.body.classList.toggle('ctlSmall',S.ctlSize===0);
+ document.getElementById('fpsChip').style.display=S.fps?'block':'none';
+}
+(function fpsLoop(){
+ var frames=0,last=performance.now();
+ function tick(now){requestAnimationFrame(tick);frames++;
+  if(now-last>=500){var fps=Math.round(frames*1000/(now-last));frames=0;last=now;
+   if(S.fps)document.getElementById('fpsChip').textContent='FPS '+fps;}}
+ requestAnimationFrame(tick);
+})();
+/* ================= أونلاين حقيقي: غرف P2P + شبح لاعب ================= */
+var pc=null,dc=null,isHost=false,remoteInfo=null,ghost=null,ghostTarget=null,
+    atkSeq=0,skillSeq=0,remoteAtkSeq=0,remoteSkillSeq=0,ghostMatch=false,ghostRewarded=false,sendTimer=null;
+function roomStatus(t){document.getElementById('roomStatus').textContent=t;}
+function refreshRoomTexts(){
+ document.getElementById('onlineTitle').textContent=L('🌐 أونلاين حقيقي — غرف وشبح لاعب','🌐 Real Online — Rooms & Player Ghost');
+ document.getElementById('onlineBack').textContent=L('↩️ اللوبي','↩️ Lobby');
+ document.getElementById('roomHowTitle').textContent=L('إزاي تلعب ضد صاحبك بجد؟','How to fight your friend for real?');
+ document.getElementById('roomHow').textContent=L('١) واحد يعمل غرفة وينسخ كود الدعوة ويبعته لصاحبه (واتساب مثلًا). ٢) الصاحب يلصق الكود ويعمل كود رد ويرجّعه. ٣) صاحب الغرفة يلصق الرد وتتوصلّوا مباشرة — هتشوف شبح بطله بيتحرك وبيضربك بجد، وضرباتك بتوصله.','1) One player creates a room and sends the invite code to a friend. 2) The friend pastes it and returns an answer code. 3) The host pastes the answer and you connect directly — you will see his hero ghost move and hit you for real, and your hits reach him.');
+ document.getElementById('roomHonest').textContent=L('بصراحة: الاتصال مباشر بين الجهازين (P2P) من غير سيرفر مباريات، فمفيش بحث تلقائي عن خصوم، وبعض الشبكات ممكن تمنع الاتصال. جدول الترتيب العالمي والحفظ السحابي شغالين على سيرفر اللعبة في Vercel من شاشة الرانكد. وضع 3 ضد 3 الحالي لسه ضد ذكاء اصطناعي.','Honestly: this is a direct device-to-device (P2P) connection with no matchmaking server, so there is no automatic opponent search and some networks may block it. The global leaderboard and cloud save run on the Vercel game server (Ranked screen). The current 3v3 mode is still vs AI.');
+ document.getElementById('roomCreate').textContent=L('🏠 اعمل غرفة (انسخ الدعوة)','🏠 Create room (copy invite)');
+ document.getElementById('roomJoin').textContent=L('🚪 ادخل بكود دعوة','🚪 Join with invite code');
+ document.getElementById('roomCopy').textContent=L('📋 انسخ الكود','📋 Copy code');
+ document.getElementById('roomAccept').textContent=L('✅ تأكيد الكود والاتصال','✅ Confirm code & connect');
+ document.getElementById('roomLeave').textContent=L('📴 اقفل الغرفة','📴 Close room');
+ document.getElementById('roomCodeOut').placeholder=L('كود الدعوة / الرد هيظهر هنا — انسخه وابعهته لصاحبك','Invite / answer code appears here — copy and send it');
+ document.getElementById('roomCodeIn').placeholder=L('الصق هنا كود صاحبك (دعوة لو داخل، أو رد لو انت صاحب الغرفة)','Paste your friend code here (invite if joining, answer if hosting)');
+ document.getElementById('roomServerTitle').textContent=L('☁️ سيرفر اللعبة (Vercel)','☁️ Game server (Vercel)');
+ document.getElementById('roomServer').textContent=L('جدول الترتيب العالمي والحفظ السحابي حقيقيين على السيرفر. دوس تحديث عشان تشوف حالة الاتصال وعدد اللاعبين المسجلين.','The global leaderboard and cloud save are real on the server. Tap to check connection and registered players.');
+ if(!pc)roomStatus(L('لسه مش متصل — اعمل غرفة أو ادخل بكود صاحبك','Not connected yet — create a room or join with a friend code'));
+ document.getElementById('roomServerBtn').textContent=L('🔄 افحص السيرفر والجدول العالمي','🔄 Check server & global board');
+}
+function encodeCode(obj){return 'DGN1.'+btoa(unescape(encodeURIComponent(JSON.stringify(obj))));}
+function decodeCode(s){
+ s=(s||'').trim(); if(s.indexOf('DGN1.')===0)s=s.slice(5);
+ return JSON.parse(decodeURIComponent(escape(atob(s))));
+}
+function newPC(){
+ closeRoom(true);
+ pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+ pc.oniceconnectionstatechange=function(){
+  if(!pc)return;
+  if(pc.iceConnectionState==='failed')
+   roomStatus(L('❌ الاتصال فشل — الشبكة دي غالبًا مانعة الاتصال المباشر. جرّب واي فاي تاني أو بيانات موبايل.','❌ Connection failed — this network likely blocks direct P2P. Try another Wi-Fi or mobile data.'));
+  else if(pc.iceConnectionState==='disconnected')
+   roomStatus(L('⚠️ الاتصال بيقطع... استنى أو اقفل الغرفة واعمل واحدة جديدة.','⚠️ Connection unstable... wait or recreate the room.'));
+ };
+ return pc;
+}
+function waitIce(){
+ return new Promise(function(res){
+  if(!pc||pc.iceGatheringState==='complete')return res();
+  var done=false; var fin=function(){if(!done){done=true;res();}};
+  pc.onicegatheringstatechange=function(){if(pc.iceGatheringState==='complete')fin();};
+  setTimeout(fin,3500);
+ });
+}
+function wireChannel(ch){
+ dc=ch;
+ dc.onopen=function(){
+  roomStatus(L('✅ اتصلتوا بجد! بنبدأ مباراة الشبح...','✅ Connected for real! Starting the ghost duel...'));
+  sendMsg({t:'hello',name:profile.name,hero:profile.selected,level:profile.pLevel,guest:isGuest()});
+ };
+ dc.onclose=function(){roomStatus(L('📴 صاحبك قفل الاتصال.','📴 Your friend disconnected.'));endGhost(false);};
+ dc.onmessage=function(ev){
+  var m; try{m=JSON.parse(ev.data);}catch(e){return;}
+  if(m.t==='hello'){
+   remoteInfo={name:String(m.name||'Player').slice(0,20),hero:Math.max(0,Math.min(HEROES.length-1,m.hero|0)),level:Math.max(1,Math.min(99,m.level|0||1)),guest:!!m.guest};
+   toast(L('🌐 ','🌐 ')+m.name+L(' دخل الغرفة! المباراة بتبدأ',' joined the room! Duel starting'));
+   setTimeout(startGhostDuel,700);
+  }else if(m.t==='state'){
+   ghostTarget=m;
+   if(m.atk>remoteAtkSeq){remoteAtkSeq=m.atk;remoteHit(m,1);}
+   if(m.skill>remoteSkillSeq){remoteSkillSeq=m.skill;remoteHit(m,2.6);}
+   updateGhostHud(m);
+  }else if(m.t==='hit'){
+   if(state==='play'&&player)try{hurtPlayer(m.dmg||8,m.x,m.z);}catch(e){}
+  }else if(m.t==='dead'){
+   if(!ghostRewarded){ghostRewarded=true;
+    banner(L('🏆 كسبت مباراة الشبح!','🏆 You won the ghost duel!'));
+    speakLine('win',true);
+    try{addGold(120);gainProfileXp(60);}catch(e){}
+    toast(L('🎁 +120 🪙 و +60 ⭐ — فوز حقيقي على لاعب حقيقي!','🎁 +120 gold & +60 XP — a real win vs a real player!'));
+   }
+  }
+ };
+}
+function sendMsg(o){if(dc&&dc.readyState==='open'){try{dc.send(JSON.stringify(o));}catch(e){}}}
+function remoteHit(m,mult){
+ if(!ghostMatch||state!=='play'||!player)return;
+ var dx=player.position.x-m.x,dz=player.position.z-m.z;
+ var d=Math.sqrt(dx*dx+dz*dz);
+ if(d<3.4)try{hurtPlayer(Math.round((10+(remoteInfo?remoteInfo.level:1))*mult),m.x,m.z);}catch(e){}
+}
+function startGhostDuel(){
+ if(!remoteInfo)return;
+ ghostMatch=true;ghostRewarded=false;remoteAtkSeq=0;remoteSkillSeq=0;atkSeq=0;skillSeq=0;
+ document.getElementById('onlinePanel').style.display='none';
+ try{startGame(profile.selected,'online');}catch(e){}
+ setTimeout(function(){
+  try{
+   if(ghost&&scene)scene.remove(ghost);
+   var hd=HEROES[remoteInfo.hero]||HEROES[0];
+   ghost=new THREE.Group();
+   var model=buildHeroModel(hd);
+   model.traverse(function(o){if(o.material){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=.82;}});
+   ghost.add(model); ghost.userData.model=model;
+   var ring=new THREE.Mesh(new THREE.RingGeometry(.44,.6,32),
+     new THREE.MeshBasicMaterial({color:0x33aaff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false}));
+   ring.rotation.x=-Math.PI/2;ring.position.y=.06;ghost.add(ring);
+   ghost.position.set(player?player.position.x+4:4,0,player?player.position.z:0);
+   scene.add(ghost);
+   banner('🌐 '+remoteInfo.name+' — '+hd.name);
+   speakLine('intro',true);
+   document.getElementById('ghostHud').style.display='flex';
+   updateGhostHud(null);
+  }catch(e){}
+ },450);
+ clearInterval(sendTimer);
+ sendTimer=setInterval(function(){
+  if(!ghostMatch||!player)return;
+  sendMsg({t:'state',x:+player.position.x.toFixed(2),z:+player.position.z.toFixed(2),
+   face:+facing.toFixed(2),pose:curPose,hp:Math.max(0,Math.round(hp)),maxHp:maxHp,
+   atk:atkSeq,skill:skillSeq});
+  if(hp<=0&&!ghostRewarded){ghostRewarded=true;sendMsg({t:'dead'});speakLine('lose',true);}
+ },100);
+}
+function updateGhostHud(m){
+ var el=document.getElementById('ghostHud'); if(!el||!remoteInfo)return;
+ el.textContent='👤 '+String(profile.name).slice(0,20)+' ❤️ '+Math.max(0,Math.round(hp))+'/'+maxHp+
+  '  ⚔️  🌐 '+String(remoteInfo.name).slice(0,20)+' ❤️ '+(m?m.hp+'/'+m.maxHp:'--');
+}
+function endGhost(silent){
+ ghostMatch=false; clearInterval(sendTimer);
+ if(ghost&&scene){try{scene.remove(ghost);}catch(e){} ghost=null;}
+ document.getElementById('ghostHud').style.display='none';
+ if(!silent)roomStatus(L('المباراة خلصت — اعمل غرفة جديدة عشان تلعب تاني.','Duel over — create a new room to play again.'));
+}
+function closeRoom(silent){
+ endGhost(true);
+ try{if(dc)dc.close();}catch(e){}
+ try{if(pc)pc.close();}catch(e){}
+ dc=null;pc=null;remoteInfo=null;
+ if(!silent)roomStatus(L('📴 الغرفة اتقفلت.','📴 Room closed.'));
+}
+(function ghostLoop(){
+ requestAnimationFrame(ghostLoop);
+ if(ghost&&ghostTarget&&ghostMatch){
+  ghost.position.x+=(ghostTarget.x-ghost.position.x)*.22;
+  ghost.position.z+=(ghostTarget.z-ghost.position.z)*.22;
+  if(ghost.userData.model){
+   ghost.userData.model.rotation.y=ghostTarget.face;
+   try{poseHero(ghost.userData.model,{mode:ghostTarget.pose==='run'?'run':'idle',t:performance.now()/1000,dt:.016,speed:1,face:ghostTarget.face});}catch(e){}
+  }
+ }
+})();
+document.getElementById('roomCreate').onclick=async function(){
+ try{
+  isHost=true; newPC();
+  wireChannel(pc.createDataChannel('dungeon'));
+  var offer=await pc.createOffer(); await pc.setLocalDescription(offer); await waitIce();
+  document.getElementById('roomCodeOut').value=encodeCode({k:'offer',sdp:pc.localDescription.sdp});
+  roomStatus(L('🏠 الغرفة جاهزة — انسخ كود الدعوة وابعهته لصاحبك، وبعدين الصق كود الرد بتاعه تحت ودوس تأكيد.','🏠 Room ready — copy the invite, send it to your friend, then paste his answer below and confirm.'));
+ }catch(e){roomStatus(L('❌ معرفناش نعمل غرفة من المتصفح ده.','❌ Could not create a room in this browser.'));}
+};
+document.getElementById('roomJoin').onclick=function(){
+ document.getElementById('roomCodeIn').focus();
+ roomStatus(L('🚪 الصق كود الدعوة بتاع صاحبك تحت ودوس تأكيد — هيطلعلك كود رد تبعتهوله.','🚪 Paste your friend invite below and confirm — you will get an answer code to send back.'));
+};
+document.getElementById('roomAccept').onclick=async function(){
+ var raw=document.getElementById('roomCodeIn').value;
+ var data; try{data=decodeCode(raw);}catch(e){
+  roomStatus(L('❌ الكود مش مظبوط — اتأكد إنك نسخته كامل.','❌ Invalid code — make sure you copied it fully.'));return;}
+ try{
+  if(data.k==='offer'){
+   isHost=false; newPC();
+   pc.ondatachannel=function(ev){wireChannel(ev.channel);};
+   await pc.setRemoteDescription({type:'offer',sdp:data.sdp});
+   var ans=await pc.createAnswer(); await pc.setLocalDescription(ans); await waitIce();
+   document.getElementById('roomCodeOut').value=encodeCode({k:'answer',sdp:pc.localDescription.sdp});
+   roomStatus(L('✅ كود الرد جاهز فوق — انسخه وابعته لصاحب الغرفة، والمباراة هتبدأ أول ما يأكده.','✅ Answer code ready above — copy it to the host; the duel starts once he confirms.'));
+  }else if(data.k==='answer'){
+   if(!pc){roomStatus(L('❌ اعمل غرفة الأول وبعدين الصق الرد.','❌ Create a room first, then paste the answer.'));return;}
+   await pc.setRemoteDescription({type:'answer',sdp:data.sdp});
+   roomStatus(L('⏳ بنتوصل بصاحبك...','⏳ Connecting to your friend...'));
+  }
+ }catch(e){roomStatus(L('❌ الاتصال ما كملش — جرّب أكواد جديدة من الأول.','❌ Connection failed — try fresh codes.'));}
+};
+document.getElementById('roomCopy').onclick=function(){
+ var el=document.getElementById('roomCodeOut');
+ if(!el.value){toast(L('لسه مفيش كود — اعمل غرفة أو أكّد دعوة الأول','No code yet — create a room or confirm an invite first'));return;}
+ el.select();
+ function done(){toast(L('📋 اتنسخ! ابعته لصاحبك','📋 Copied! Send it to your friend'));}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(el.value).then(done,function(){try{document.execCommand('copy');done();}catch(e){}});
+ else{try{document.execCommand('copy');done();}catch(e){}}
+};
+document.getElementById('roomLeave').onclick=function(){closeRoom(false);};
+document.getElementById('roomServerBtn').onclick=function(){
+ var el=document.getElementById('roomServerStatus');
+ el.textContent=L('⏳ بنفحص السيرفر...','⏳ Checking server...');
+ fetch('https://aura-ai-server-rust.vercel.app/api/game-leaderboard')
+  .then(function(r){return r.json();})
+  .then(function(d){
+   var n=(d.leaderboard||[]).length;
+   el.textContent=L('✅ السيرفر شغال — ','✅ Server online — ')+n+
+     L(' لاعب مسجل في الجدول العالمي',' players on the global board')+
+     (d.persistent?L(' • الحفظ دائم',' • persistent storage'):L(' • ⚠️ الحفظ مؤقت لحد ما تتفعل قاعدة البيانات الدائمة',' • ⚠️ storage temporary until the permanent database is enabled'));
+  })
+  .catch(function(){el.textContent=L('📴 مش قادرين نوصل للسيرفر دلوقتي — اللعبة والغرف المباشرة شغالين من غيره.','📴 Server unreachable right now — the game and direct rooms still work.');});
+};
+/* ================= ربط الأحداث: صوت + تطوّر + شبح ================= */
+var _startGame=startGame;
+startGame=function(i,mode){
+ _startGame(i,mode);
+ document.body.classList.add('inGame');
+ var hd=HEROES[i],t=evoTier(hd);
+ if(t>0){try{maxHp+=t*8;hp=maxHp;atk+=t*2;updateHUD();}catch(e){}}
+ setTimeout(function(){
+  speakLine('intro');
+  if(t>0)toast('🧬 '+evoName(t)+L(' — هجوم +',' — ATK +')+(t*2)+L(' وصحة +',' HP +')+(t*8));
+ },650);
+};
+var _skill=skill;
+skill=function(){
+ var before=energy; _skill();
+ if(before>=100){skillSeq++;speakLine('skill',true);}
+};
+var _attack=attack;
+attack=function(){_attack();atkSeq++;ghostMelee(1);};
+var _heavy=heavyAttack;
+heavyAttack=function(){_heavy();atkSeq++;ghostMelee(1.8);};
+function ghostMelee(mult){
+ if(!ghostMatch||!ghost||!player)return;
+ var dx=ghost.position.x-player.position.x,dz=ghost.position.z-player.position.z;
+ if(Math.sqrt(dx*dx+dz*dz)<3.2)
+  sendMsg({t:'hit',dmg:Math.round(atk*mult),x:player.position.x,z:player.position.z});
+}
+var _back=backToSelect;
+backToSelect=function(){_back();document.body.classList.remove('inGame');endGhost(true);refreshUtil();};
+var _hurt=hurtPlayer;
+hurtPlayer=function(d,fx,fz){
+ _hurt(d,fx,fz);
+ if(S.vibrate&&navigator.vibrate&&state==='play')try{navigator.vibrate(45);}catch(e){}
+ if(state==='play'&&hp>0&&hp<maxHp*.3&&!hurtPlayer._low){hurtPlayer._low=true;speakLine('low',true);}
+ if(hp>=maxHp*.5)hurtPlayer._low=false;
+};
+var _showHero=showHero;
+showHero=function(i,animate){
+ _showHero(i,animate);
+ try{
+  var hd=HEROES[showIdx],t=evoTier(hd);
+  var img=document.getElementById('showImg');
+  img.className='evo'+t;
+  var pw=document.getElementById('showPower');
+  if(pw&&!pw.querySelector('#evoBadge')){
+   var b=document.createElement('span');b.id='evoBadge';
+   b.textContent='🧬 '+evoName(t)+' • '+evoNext(hd);
+   pw.appendChild(document.createElement('br'));pw.appendChild(b);
+  }
+ }catch(e){}
+};
+var _refreshLobby=refreshLobby;
+refreshLobby=function(){
+ _refreshLobby();
+ try{
+  if(isGuest()){
+   var pl=document.getElementById('profLevel');
+   if(pl&&pl.textContent.indexOf('👤')<0)pl.textContent+=' • 👤 '+L('زائر','Guest');
+  }
+ }catch(e){}
+ refreshUtil();
+};
+/* ================= شريط الأدوات والتهيئة ================= */
+function refreshUtil(){
+ var g=document.getElementById('utilGuest'),v=document.getElementById('utilVoice');
+ document.getElementById('utilOnline').textContent=L('🌐 غرف','🌐 Rooms');
+ g.textContent=isGuest()?L('👤 زائر ✓','👤 Guest ✓'):L('👤 زائر','👤 Guest');
+ g.classList.toggle('on',isGuest());
+ document.getElementById('utilLang').textContent=S.lang==='en'?'🌍 عربي':'🌍 EN';
+ v.textContent=L('🎙️ تمثيل صوتي','🎙️ Voice')+(S.voice?' ✓':'');
+ v.classList.toggle('on',!!S.voice);
+ document.getElementById('utilOptions').textContent=L('⚙️ خيارات','⚙️ Options');
+}
+function openPanelX(id){
+ ['onlinePanel','optionsPanel'].forEach(function(p){
+  document.getElementById(p).style.display=(p===id)?'flex':'none';});
+}
+document.getElementById('utilOnline').onclick=function(){openPanelX('onlinePanel');refreshRoomTexts();};
+document.getElementById('utilOptions').onclick=function(){openPanelX('optionsPanel');renderOptions();};
+document.getElementById('onlineBack').onclick=function(){openPanelX(null);try{refreshLobby();}catch(e){}};
+document.getElementById('optBack').onclick=function(){openPanelX(null);try{refreshLobby();}catch(e){}};
+document.getElementById('utilLang').onclick=function(){
+ S.lang=S.lang==='en'?'ar':'en';save();applyLang();
+ toast(S.lang==='en'?'🌍 English UI on':'🌍 الواجهة بقت عربي');
+};
+document.getElementById('utilVoice').onclick=function(){
+ S.voice=!S.voice;save();refreshUtil();
+ if(S.voice)speakLine('intro',true);
+ else if('speechSynthesis' in window)speechSynthesis.cancel();
+ toast(S.voice?L('🎙️ التمثيل الصوتي شغال','🎙️ Voice acting on'):L('🔇 التمثيل الصوتي مقفل','🔇 Voice acting off'));
+};
+document.getElementById('utilGuest').onclick=function(){
+ if(isGuest()){openPanelX('optionsPanel');renderOptions();}
+ else enterGuest();
+};
+/* زرار زائر جوه نافذة الحساب كمان */
+(function(){
+ var gm=document.getElementById('googleModal');
+ if(gm&&!document.getElementById('guestBtn')){
+  var b=document.createElement('button');b.id='guestBtn';b.className='bigBtn';
+  b.textContent=L('👤 العب كزائر من غير حساب','👤 Play as guest, no account');
+  b.onclick=function(){gm.style.display='none';enterGuest();};
+  gm.appendChild(b);
+ }
+})();
+/* فوز/خسارة بصوت البطل */
+var lastState=state;
+setInterval(function(){
+ if(state!==lastState){
+  if(state==='over'&&lastState==='play'){
+   var won=document.getElementById('rankResultTitle');
+   if(gameMode==='dungeon'||gameMode==='survival')speakLine('lose');
+  }
+  lastState=state;
+ }
+},600);
+applySettings();
+applyLang();
+window.DungeonPlus={speak:speakLine,evoTier:evoTier,enterGuest:enterGuest,
+ ghost:function(){return{ghostMatch:ghostMatch,connected:!!(dc&&dc.readyState==='open'),remote:remoteInfo};},
+ closeRoom:closeRoom,settings:function(){return S;}};
+})();
+</script>
 </body></html>
